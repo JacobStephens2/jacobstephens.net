@@ -131,6 +131,54 @@
         .source-list li + li {
             margin-top: 0.55rem;
         }
+
+        dialog.chart-lightbox {
+            width: 100vw;
+            max-width: 100vw;
+            height: 100vh;
+            max-height: 100vh;
+            margin: 0;
+            padding: 1.5rem 1.25rem;
+            border: 0;
+            background: transparent;
+            box-sizing: border-box;
+        }
+
+        dialog.chart-lightbox[open] {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        dialog.chart-lightbox::backdrop {
+            background: rgba(12, 28, 32, 0.90);
+            backdrop-filter: blur(2px);
+        }
+
+        html:has(dialog.chart-lightbox[open]) {
+            overflow: hidden;
+        }
+
+        dialog.chart-lightbox .image-lightbox-img {
+            max-height: 85vh;
+            background: #fafbfd;
+        }
+
+        .chart-lightbox-caption {
+            margin: 0;
+            max-width: 72ch;
+            color: #fef9ee;
+            font-family: "Work Sans", sans-serif;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            text-align: center;
+        }
+
+        .chart-lightbox-caption:empty {
+            display: none;
+        }
     </style>
 </head>
 
@@ -170,8 +218,8 @@
     </ul>
 
     <figure class="chart-figure">
-        <a href="01-refined-marriage-vs-divorce-1900-2024.png">
-            <img src="01-refined-marriage-vs-divorce-1900-2024.png" alt="Two-panel chart showing the U.S. refined marriage rate per 1,000 unmarried women and the refined divorce rate per 1,000 married women from 1900 to 2024, with a shaded data gap from 1991/1994 to 2007.">
+        <a class="chart-trigger" href="01-refined-marriage-vs-divorce-1900-2024.png">
+            <img class="zoomable" src="01-refined-marriage-vs-divorce-1900-2024.png" alt="Two-panel chart showing the U.S. refined marriage rate per 1,000 unmarried women and the refined divorce rate per 1,000 married women from 1900 to 2024, with a shaded data gap from 1991/1994 to 2007.">
         </a>
         <figcaption>Chart 1. Refined marriage rate (top) and refined divorce rate (bottom), 1900-2024. NCHS discontinued detailed certificate collection in 1996, and the Census ACS did not add past-12-month marital questions until 2008, so the 1991/1994-2007 gap is left shaded rather than interpolated.</figcaption>
     </figure>
@@ -187,8 +235,8 @@
     <p>Calling that ratio a "marriage failure rate" is naive for the same reason dividing <em>deaths this year by births this year</em> does not tell you how long people live. This year's divorces come out of more than three decades of existing marriages, whereas the denominator counts only this year's shrinking pool of new weddings. When marriage rates drop fast, <code>divorces / weddings</code> stays near 50% even while annual divorce risk among married couples is falling.</p>
 
     <figure class="chart-figure">
-        <a href="02-indexed-trends-and-50-percent-illusion.png">
-            <img src="02-indexed-trends-and-50-percent-illusion.png" alt="Two-panel chart: left panel indexes refined marriage and divorce rates to 1980 equals 100 from 1970 to 2024; right panel shows the naive crude divorce-to-marriage ratio hovering near 50% from 1979 to 2011 before falling to 36.5% in 2024.">
+        <a class="chart-trigger" href="02-indexed-trends-and-50-percent-illusion.png">
+            <img class="zoomable" src="02-indexed-trends-and-50-percent-illusion.png" alt="Two-panel chart: left panel indexes refined marriage and divorce rates to 1980 equals 100 from 1970 to 2024; right panel shows the naive crude divorce-to-marriage ratio hovering near 50% from 1979 to 2011 before falling to 36.5% in 2024.">
         </a>
         <figcaption>Chart 2. Left: refined rates indexed to 1980 = 100 (1970-2024). Right: the naive crude ratio (divorces per 100 weddings) hovered near 50% from 1979 (51%) through 2010-2011 (53%) because marriage fell right alongside divorce.</figcaption>
     </figure>
@@ -208,8 +256,8 @@
     <p>Looking at Chart 1, it is easy to wonder how much divorce simply rises and falls with marriage intensity - after all, both spiked in 1946 and both eased down after 2008. One way to test that intuition is to plot the <strong>exit-to-entry ratio</strong> (<code>100 * refined divorce / refined marriage</code>) across time and map both rates chronologically in phase space.</p>
 
     <figure class="chart-figure">
-        <a href="05-refined-divorce-to-marriage-ratio-and-phase-space.png">
-            <img src="05-refined-divorce-to-marriage-ratio-and-phase-space.png" alt="Two-panel chart: left panel shows 100 times refined divorce divided by refined marriage from 1900 to 2024, peaking at 62.4 in 2011; right panel plots refined marriage on the x-axis against refined divorce on the y-axis colored by five historical eras.">
+        <a class="chart-trigger" href="05-refined-divorce-to-marriage-ratio-and-phase-space.png">
+            <img class="zoomable" src="05-refined-divorce-to-marriage-ratio-and-phase-space.png" alt="Two-panel chart: left panel shows 100 times refined divorce divided by refined marriage from 1900 to 2024, peaking at 62.4 in 2011; right panel plots refined marriage on the x-axis against refined divorce on the y-axis colored by five historical eras.">
         </a>
         <figcaption>Chart 5. Left: refined divorce per 100 units of refined marriage (exit-to-entry velocity). Right: chronological phase space showing four distinct post-1940 correlation regimes.</figcaption>
     </figure>
@@ -223,8 +271,8 @@
     <p>That selectivity shows up starkly once you break the national average apart by age, schooling, and marriage order.</p>
 
     <figure class="chart-figure">
-        <a href="03-age-divergence-and-gray-divorce.png">
-            <img src="03-age-divergence-and-gray-divorce.png" alt="Two-panel chart: left panel compares 1990 vs 2023 refined divorce rates by 10-year age brackets showing steep drops under age 45 and increases at 45+; right panel tracks gray divorce rates for ages 50-64, 50+, and 65+ from 1970 to 2019.">
+        <a class="chart-trigger" href="03-age-divergence-and-gray-divorce.png">
+            <img class="zoomable" src="03-age-divergence-and-gray-divorce.png" alt="Two-panel chart: left panel compares 1990 vs 2023 refined divorce rates by 10-year age brackets showing steep drops under age 45 and increases at 45+; right panel tracks gray divorce rates for ages 50-64, 50+, and 65+ from 1970 to 2019.">
         </a>
         <figcaption>Chart 3. Left: NCFMR FP-25-24 age-specific refined divorce rates (1990 NCHS vs. 2023 ACS). Right: Brown &amp; Lin (2022) half-century gray divorce trends (Year 2000 unavailable due to the NCHS gap).</figcaption>
     </figure>
@@ -232,8 +280,8 @@
     <p>Between 1990 and 2023 (NCFMR Family Profile FP-25-24), refined divorce rates <strong>dropped 59% for ages 15-24</strong> (47.2 to 19.2), <strong>44% for ages 25-34</strong> (33.3 to 18.7), and <strong>19% for ages 35-44</strong> (22.6 to 18.3). Over those exact same decades, divorce <strong>rose</strong> for every group 45 and older: up 27% for ages 45-54, up 124% for ages 55-64, and up <strong>239% for ages 65+</strong> (1.8 to 6.1 overall; women 65+ rose more than fourfold from 1.4 to 6.7). In Susan L. Brown and I-Fen Lin's 2022 half-century study (<em>Journals of Gerontology: Series B</em>, <code>PMC9434459</code>), adults aged 50 and older went from <strong>7.8%</strong> of all divorcing Americans in 1970 to <strong>36%</strong> (710,815 adults) in 2019. If older Americans saw divorce rising all around them after 1980, they were not imagining it - it was concentrated in their own age cohorts.</p>
 
     <figure class="chart-figure">
-        <a href="04-education-selectivity-and-risk-multipliers.png">
-            <img src="04-education-selectivity-and-risk-multipliers.png" alt="Two-panel chart: left panels show 2023 first marriage and first divorce rates across six education tiers; right panel plots odds ratios from Cohen 2019 Table 3 showing lower divorce odds for Bachelor's+ and older marriage age and doubled odds for second marriages.">
+        <a class="chart-trigger" href="04-education-selectivity-and-risk-multipliers.png">
+            <img class="zoomable" src="04-education-selectivity-and-risk-multipliers.png" alt="Two-panel chart: left panels show 2023 first marriage and first divorce rates across six education tiers; right panel plots odds ratios from Cohen 2019 Table 3 showing lower divorce odds for Bachelor's+ and older marriage age and doubled odds for second marriages.">
         </a>
         <figcaption>Chart 4. Left: NCFMR FP-25-01 and FP-25-02 (2023 ACS adults 18+). Right: Cohen (2019) Table 3 odds ratios for annual divorce in marriages under 10 years (N = 168,090, all p &lt; .01).</figcaption>
     </figure>
@@ -295,6 +343,58 @@
     <p class="center footer">&copy; 2026 <a href="https://jacobstephens.net">Jacob Stephens</a> |
         <a href="/privacy-policy">Privacy Policy</a>
     </p>
+    <dialog id="chart-lightbox" class="chart-lightbox" closedby="any" aria-label="Enlarged chart">
+        <button type="button" class="image-lightbox-close" aria-label="Close enlarged chart">&times;</button>
+        <img class="image-lightbox-img" alt="">
+        <p class="chart-lightbox-caption"></p>
+    </dialog>
+    <script>
+        (function () {
+            var dialog = document.getElementById('chart-lightbox');
+            if (!dialog || typeof dialog.showModal !== 'function') return;
+            var lbImg = dialog.querySelector('.image-lightbox-img');
+            var lbCap = dialog.querySelector('.chart-lightbox-caption');
+            var closeBtn = dialog.querySelector('.image-lightbox-close');
+
+            document.querySelectorAll('figure.chart-figure a.chart-trigger').forEach(function (link) {
+                link.addEventListener('click', function (event) {
+                    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                        return;
+                    }
+                    var img = link.querySelector('img');
+                    if (!img) return;
+                    event.preventDefault();
+                    lbImg.src = img.currentSrc || img.src;
+                    lbImg.alt = img.alt || '';
+                    var fig = link.closest('figure');
+                    var cap = fig ? fig.querySelector('figcaption') : null;
+                    lbCap.textContent = cap ? cap.textContent : '';
+                    dialog.showModal();
+                });
+            });
+
+            closeBtn.addEventListener('click', function () {
+                dialog.close();
+            });
+
+            dialog.addEventListener('click', function (event) {
+                if (event.target === dialog) {
+                    dialog.close();
+                    return;
+                }
+                if (!('closedBy' in HTMLDialogElement.prototype) && event.target !== lbImg && event.target !== lbCap && event.target !== closeBtn) {
+                    var rect = dialog.getBoundingClientRect();
+                    var inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+                        rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+                    if (!inside) dialog.close();
+                }
+            });
+
+            dialog.addEventListener('close', function () {
+                lbImg.removeAttribute('src');
+            });
+        })();
+    </script>
     <script src="https://stephens.page/blog/newsletter-widget.js" data-list="personal" data-mode="link" defer></script>
 </body>
 
