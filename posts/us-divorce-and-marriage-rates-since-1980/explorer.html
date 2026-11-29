@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+    } catch {}
+  </script>
+  <title>U.S. Refined Divorce &amp; Marriage Rates Explorer (1900–2024) | Jacob Stephens</title>
+  <!-- Umami (self-hosted) - analytics + session replay -->
+  <script defer src="https://analytics.stephens.page/script.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+  <script defer src="https://analytics.stephens.page/recorder.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+  <link rel="icon" href="/favicon-32x32.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <span class="eyebrow"><a href="./">&larr; Back to post</a> &middot; <a href="/posts/">All posts</a> &middot; Nov 29, 2026</span>
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
+          <span class="theme-to-dark">&#9790; Dark mode</span>
+          <span class="theme-to-light">&#9728; Light mode</span>
+        </button>
+      </div>
+      <h1>A Century of U.S. Marriage &amp; Divorce: Refined Rates (1900–2024)</h1>
+      <p class="lead">
+        Comparing the <strong>refined divorce rate</strong> (divorces per 1,000 currently married women aged 15+) against the
+        <strong>refined marriage rate</strong> (marriages per 1,000 unmarried women aged 15+) across NCHS vital statistics,
+        U.S. Census ACS estimates, and peer-reviewed demographic audits.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Refined Divorce (1980 &rarr; 2024)</div>
+          <div class="kpi-value is-divorce tnum">&minus;37.2%</div>
+          <div class="kpi-sub tnum">22.6 &rarr; 14.2 per 1,000 married women (1979 peak: 22.8)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Refined Marriage (1980 &rarr; 2024)</div>
+          <div class="kpi-value is-marriage tnum">&minus;49.2%</div>
+          <div class="kpi-sub tnum">61.4 &rarr; 31.2 per 1,000 unmarried women (1946 peak: 118.1)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gray Divorce Share (Age 50+)</div>
+          <div class="kpi-value is-amber tnum">36%</div>
+          <div class="kpi-sub tnum">710,815 divorcing adults 50+ in 2019 (up from 7.8% in 1970)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">2nd Marriage Early Risk (&lt;10 yrs)</div>
+          <div class="kpi-value is-teal tnum">2.05&times;</div>
+          <div class="kpi-sub tnum">OR = 2.05 vs. 1st marriage (BA+ degree OR = 0.74; Cohen 2019)</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="jump-nav" aria-label="Report sections">
+    <div class="container">
+      <ul class="jump-list">
+        <li><a href="#century">1. Century Timeline</a></li>
+        <li><a href="#relationship">2. Marriage–Divorce Ratio</a></li>
+        <li><a href="#illusion">3. ACS &amp; &ldquo;50% Ratio&rdquo; Myth</a></li>
+        <li><a href="#age">4. Age &amp; Gray Divorce</a></li>
+        <li><a href="#education">5. Education &amp; Remarriage</a></li>
+        <li><a href="#tables">6. Primary Data Tables</a></li>
+        <li><a href="#evidence">7. Audit &amp; Sources</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container">
+    <!-- SECTION 1: CENTURY TIMELINE -->
+    <section id="century" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>1. A Century of Refined Marriage &amp; Divorce (1900–2024)</h2>
+          <p>Hover or focus any point to inspect exact annual rates, event counts, and 90% margins of error. Gap bands mark the 1991/1994–2007 NCHS-to-ACS transition without false interpolation.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-lightbox-src="01-refined-marriage-vs-divorce-1900-2024.png"
+          data-lightbox-title="Chart 1: A Century of U.S. Marriage & Divorce (1900–2024)"
+          data-lightbox-caption="300-DPI print chart exported from primary NCHS (Plateris 1973; Clarke 1995a/b) and NCFMR/ACS (Westrick-Payne 2025a,c) tables."
+        >Open 300-DPI Print PNG</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Interactive Long-Run Comparison</h3>
+            <p class="card-subtitle">Switch between absolute refined rates (two denominators) and 1980-indexed relative change.</p>
+          </div>
+          <div class="controls-row">
+            <fieldset class="segmented">
+              <legend>Chart display mode</legend>
+              <label><input type="radio" name="century-mode" value="stacked" checked>Stacked Refined Rates</label>
+              <label><input type="radio" name="century-mode" value="indexed">Indexed (1980 = 100)</label>
+            </fieldset>
+            <label class="check-toggle">
+              <input type="checkbox" id="toggle-markers" checked>
+              Show historical markers
+            </label>
+          </div>
+        </div>
+        <div id="chart-century" class="chart-host"></div>
+        <p class="chart-note">
+          <strong>Key contrast:</strong> Refined divorce peaked in <strong>1979 (22.8)</strong> and plateaued near <strong>20.5</strong> when ACS launched in 2008 before falling to <strong>14.2</strong> in 2024. Refined marriage fell much earlier and deeper—losing nearly half its 1980 rate (<strong>61.4 &rarr; 31.2</strong>).
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 2: REFINED MARRIAGE-DIVORCE RELATIONSHIP & PHASE SPACE -->
+    <section id="relationship" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>2. Relating Refined Divorce to Refined Marriage (1900–2024)</h2>
+          <p>Normalizing refined divorce by refined marriage strips out broad shifts in marital formation &mdash; revealing both how WWII&rsquo;s marriage boom dampened relative exit velocity and how modern co-movement differs from the 1960–1980 Divorce Revolution.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-lightbox-src="05-refined-divorce-to-marriage-ratio-and-phase-space.png"
+          data-lightbox-title="Chart 5: Refined Divorce-to-Marriage Ratio & Chronological Phase-Space Trajectory (1900–2024)"
+          data-lightbox-caption="300-DPI print chart comparing the refined exit-to-entry ratio (100 × D/M) against the chronological marriage-vs-divorce phase space across five U.S. demographic eras."
+        >Open 300-DPI Print PNG</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">A. Refined Divorce Relative to Refined Marriage</h3>
+              <p class="card-subtitle">Exit rate divided by entry rate (100 &times; D / M), 7-year lag, or steady-state exit share.</p>
+            </div>
+            <fieldset class="segmented">
+              <legend>Ratio definition</legend>
+              <label><input type="radio" name="refined-ratio-mode" value="same-year" checked>Same-Year (D / M)</label>
+              <label><input type="radio" name="refined-ratio-mode" value="lagged-7">7-Yr Lagged (D<sub>t</sub> / M<sub>t-7</sub>)</label>
+              <label><input type="radio" name="refined-ratio-mode" value="exit-share">Exit Share D / (M+D)</label>
+            </fieldset>
+          </div>
+          <div id="chart-refined-ratio" class="chart-host"></div>
+          <p class="chart-note">
+            <strong>What normalizing by marriage reveals:</strong> In <strong>1946</strong>, the divorce spike (17.9) was paired with a historic marriage boom (118.1), keeping the ratio mild (<strong>15.2 per 100</strong>). As marriage fell steeply after 1970, the ratio climbed to a <strong>2011 peak of 62.4</strong> before dropping <strong>&minus;27% to 45.5 in 2024</strong> (still +24% above 1980&rsquo;s 36.8).
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">B. Marriage vs. Divorce Phase Space (1900–2024)</h3>
+              <p class="card-subtitle">Teal: 1940–60 (r=+0.75) &middot; Red: 1960–80 (r=&minus;0.69) &middot; Amber: 1980–90 (r=+0.87) &middot; Blue: 2008–24 (r=+0.66).</p>
+            </div>
+          </div>
+          <div id="chart-phase-space" class="chart-host"></div>
+          <p class="chart-note is-amber">
+            <strong>Important causal caveat:</strong> Because the refined divorce rate <em>already</em> divides by currently married women, it does not mechanically depend on marriage volume. Instead, falling marriage affects divorce mainly via <strong>selectivity</strong>: fewer non-college young couples marry, explaining ~half of the 2008–2017 decline (Cohen 2019).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ACS & 50% RATIO ILLUSION -->
+    <section id="illusion" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>3. The Post-2008 ACS Decline &amp; Why the &ldquo;50% Ratio&rdquo; Persisted</h2>
+          <p>Why did popular perception lag behind demographic reality? Because falling marriage rates kept the naive annual ratio near 50% until 2012, while pre-2008 vital stats undercounted divorces.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-lightbox-src="02-indexed-trends-and-50-percent-illusion.png"
+          data-lightbox-title="Chart 2: Relative Decline Since 1980 & The 50% Ratio Illusion"
+          data-lightbox-caption="300-DPI print chart comparing 1980-indexed refined trends against the naive crude divorces-to-marriages ratio (CDC/NCHS NVSS)."
+        >Open 300-DPI Print PNG</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">A. Annual ACS Rates with 90% MOE (2008–2024)</h3>
+              <p class="card-subtitle">NCFMR Charting Series (Westrick-Payne 2025a, 2025c).</p>
+            </div>
+            <fieldset class="segmented">
+              <legend>Population group</legend>
+              <label><input type="radio" name="acs-group" value="women" checked>Women</label>
+              <label><input type="radio" name="acs-group" value="men">Men</label>
+              <label><input type="radio" name="acs-group" value="total">Total</label>
+            </fieldset>
+          </div>
+          <div id="chart-acs" class="chart-host"></div>
+          <p class="chart-note">
+            <strong>Kennedy &amp; Ruggles (2014) correction:</strong> NCHS appeared &minus;21% (22.6 &rarr; 17.8) by 2008, but ACS (20.5) revealed flat unstandardized rates and a <strong>+25% to +40% age-standardized rise</strong> (1980&rarr;2008). The genuine broad drop happened after 2008.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">B. Naive Crude Ratio: Divorces / Marriages (1940–2024)</h3>
+              <p class="card-subtitle">Crude divorce rate &divide; crude marriage rate (roughly: total divorces &divide; total new weddings in the same year, CDC/NCHS NVSS; 45 states + DC in 2017–2024).</p>
+            </div>
+          </div>
+          <div id="chart-ratio" class="chart-host"></div>
+          <div class="chart-note is-amber">
+            <p style="margin:0 0 0.45rem;"><strong>What the naive crude ratio is:</strong> It divides the annual <em>crude divorce rate</em> (divorces per 1,000 total U.S. residents, including children and single adults) by the annual <em>crude marriage rate</em> (new weddings per 1,000 total residents). Because both share the total population denominator, it approximates <strong>total divorces this year &divide; total new weddings this year</strong> (e.g., 2011: <code>3.6 &divide; 6.8 = 52.9%</code>; 2024: <code>2.3 &divide; 6.3 = 36.5%</code>).</p>
+            <p style="margin:0 0 0.45rem;"><strong>Why it is &ldquo;naive&rdquo; (and not a divorce probability):</strong> This year&rsquo;s divorces come from <strong>30+ past decades of existing marriages</strong>, whereas the denominator counts <strong>only this year&rsquo;s shrinking pool of new weddings</strong>&mdash;like dividing deaths this year by births this year (if births drop, <code>deaths / births</code> jumps even when life expectancy is rising).</p>
+            <p style="margin:0;"><strong>How it differs from Section 2A:</strong> Section 2A compares <em>at-risk refined rates</em> (divorces per 1,000 <em>married</em> women vs. marriages per 1,000 <em>unmarried</em> women), whereas this crude shortcut is the source of the popular &ldquo;50% of marriages fail&rdquo; headline (1979: 51%; 2010–11: 53%).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: AGE & GRAY DIVORCE -->
+    <section id="age" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>4. Beneath the National Average: Young-Adult Drop vs. &ldquo;Gray Divorce&rdquo;</h2>
+          <p>The aggregate decline conceals an extraordinary age crossover: steep drops for adults under 45 alongside a doubling to quadrupling for adults 50+.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-lightbox-src="03-age-divergence-and-gray-divorce.png"
+          data-lightbox-title="Chart 3: Young-Adult Divergence (1990 vs. 2023) & Gray Divorce (1970–2019)"
+          data-lightbox-caption="300-DPI print chart combining NCFMR FP-25-24 age-specific refined divorce rates with Brown & Lin (2022) PMC9434459."
+        >Open 300-DPI Print PNG</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">A. Refined Divorce Rate by Age: 1990 vs. 2023</h3>
+              <p class="card-subtitle">NCFMR FP-25-24 (1990 NCHS vs. 2023 ACS 1-year estimates).</p>
+            </div>
+            <fieldset class="segmented">
+              <legend>Sex filter</legend>
+              <label><input type="radio" name="age-group" value="total" checked>Total</label>
+              <label><input type="radio" name="age-group" value="women">Women</label>
+              <label><input type="radio" name="age-group" value="men">Men</label>
+            </fieldset>
+          </div>
+          <div id="chart-age" class="chart-host"></div>
+          <p class="chart-note">
+            <strong>Age crossover:</strong> Divorce fell <strong>&minus;59%</strong> for ages 15–24 (47.2 &rarr; 19.2) and <strong>&minus;44%</strong> for 25–34, while more than tripling for 65+ overall (1.8 &rarr; 6.1) and rising <strong>&gt;4&times;</strong> for women 65+ (1.4 &rarr; 6.7).
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">B. Half Century of Gray Divorce (Brown &amp; Lin 2022)</h3>
+              <p class="card-subtitle">Divorcing persons per 1,000 married persons aged 50+ (Year 2000 unavailable).</p>
+            </div>
+          </div>
+          <div id="chart-gray" class="chart-host"></div>
+          <p class="chart-note is-rose">
+            <strong>Growing share of all U.S. divorces:</strong> Adults aged 50+ accounted for <strong>7.8%</strong> of divorcing Americans in 1970, <strong>8.7%</strong> in 1990, <strong>27%</strong> in 2010, and <strong>36%</strong> (710,815 adults) in 2019.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: EDUCATION & MARRIAGE ORDER -->
+    <section id="education" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>5. The Selectivity Engine &amp; Counterweights: Education vs. Remarriage</h2>
+          <p>Roughly half of the post-2008 raw divorce decline reflects rising educational and age selectivity into marriage—while remarriage remains a sharp counterweight.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-lightbox-src="04-education-selectivity-and-risk-multipliers.png"
+          data-lightbox-title="Chart 4: Education Divide (2023) & Predictors of Divorce <10 Years (Cohen 2019)"
+          data-lightbox-caption="300-DPI print chart combining NCFMR FP-25-01/FP-25-02 with Cohen (2019) Table 3 regression odds ratios."
+        >Open 300-DPI Print PNG</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">A. 2023 First Marriage vs. First Divorce by Education</h3>
+              <p class="card-subtitle">NCFMR FP-25-01 &amp; FP-25-02 (Adults 18+, 2023 ACS). Gold diamonds = men when showing both.</p>
+            </div>
+            <fieldset class="segmented">
+              <legend>Sex view</legend>
+              <label><input type="radio" name="edu-sex" value="both" checked>Both</label>
+              <label><input type="radio" name="edu-sex" value="women">Women</label>
+              <label><input type="radio" name="edu-sex" value="men">Men</label>
+            </fieldset>
+          </div>
+          <div id="chart-education" class="chart-host"></div>
+          <p class="chart-note">
+            <strong>Two-tier pattern:</strong> Bachelor&rsquo;s+ and Master&rsquo;s+ adults enter first marriages at <strong>2.5–3&times;</strong> the rate of non-college adults and experience roughly <strong>30–45% lower</strong> first-divorce rates.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">B. Annual Divorce Odds in First &lt;10 Years (Cohen 2019)</h3>
+              <p class="card-subtitle">Odds ratios &amp; 95% CIs converted from Table 3 (2017 ACS, N = 168,090, all p &lt; .01).</p>
+            </div>
+          </div>
+          <div id="chart-cohen" class="chart-host"></div>
+          <p class="chart-note">
+            <strong>Counterweight across the life course:</strong> Even at age 50+ in Brown &amp; Lin (2022), adults in remarriages divorced at nearly twice the rate of those in first marriages (<strong>14.21 vs. 7.59</strong> per 1,000).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: RESPONSIVE TABLES -->
+    <section id="tables" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>6. Verified Primary Data Tables</h2>
+          <p>Full tabular reference with sticky headers; collapses into labeled cards on narrow viewports.</p>
+        </div>
+      </div>
+
+      <div class="table-stack">
+        <div tabindex="0" role="region" aria-labelledby="milestone-table-caption" class="table-wrapper">
+          <table id="milestone-table">
+            <caption id="milestone-table-caption">Table 1. U.S. Refined &amp; Crude Marriage and Divorce Rates — Milestone Years (1900–2024)</caption>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="num-col">Refined Marriage<br>(/1k unmar. women)</th>
+                <th class="num-col">Refined Divorce<br>(/1k mar. women)</th>
+                <th class="num-col">Crude Marriage<br>(/1k pop.)</th>
+                <th class="num-col">Crude Divorce<br>(/1k pop.)</th>
+                <th class="num-col">Naive Ratio<br>(Div / Mar)</th>
+                <th>Primary Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th>1900</th><td class="num-col">68.2</td><td class="num-col">4.1</td><td class="num-col">9.3</td><td class="num-col">0.7</td><td class="num-col">7.5%</td><td>Plateris (1973), Tables 1, 3, 4</td></tr>
+              <tr><th>1920</th><td class="num-col">92.3</td><td class="num-col">8.0</td><td class="num-col">12.0</td><td class="num-col">1.6</td><td class="num-col">13.3%</td><td>Plateris (1973), Tables 1, 3, 4</td></tr>
+              <tr><th>1930</th><td class="num-col">67.8</td><td class="num-col">7.5</td><td class="num-col">9.2</td><td class="num-col">1.6</td><td class="num-col">17.4%</td><td>Plateris (1973), Tables 1, 3, 4</td></tr>
+              <tr><th>1946</th><td class="num-col">118.1</td><td class="num-col">17.9</td><td class="num-col">16.4</td><td class="num-col">4.3</td><td class="num-col">26.2%</td><td>Clarke (1995a,b), Table 1 (Post-WWII peak)</td></tr>
+              <tr><th>1960</th><td class="num-col">73.5</td><td class="num-col">9.2</td><td class="num-col">8.5</td><td class="num-col">2.2</td><td class="num-col">25.9%</td><td>Clarke (1995a,b), Table 1</td></tr>
+              <tr><th>1970</th><td class="num-col">76.5</td><td class="num-col">14.9</td><td class="num-col">10.6</td><td class="num-col">3.5</td><td class="num-col">33.0%</td><td>Clarke (1995a,b), Table 1</td></tr>
+              <tr><th>1979</th><td class="num-col">63.6</td><td class="num-col"><strong>22.8</strong></td><td class="num-col">10.4</td><td class="num-col"><strong>5.3</strong></td><td class="num-col">51.0%</td><td>Clarke (1995a,b), Table 1 (All-time divorce peak)</td></tr>
+              <tr><th>1980</th><td class="num-col">61.4</td><td class="num-col">22.6</td><td class="num-col">10.6</td><td class="num-col">5.2</td><td class="num-col">49.1%</td><td>Clarke (1995a,b), Table 1</td></tr>
+              <tr><th>1990</th><td class="num-col">54.5</td><td class="num-col">20.9</td><td class="num-col">9.8</td><td class="num-col">4.7</td><td class="num-col">48.0%</td><td>Clarke (1995a,b), Table 1</td></tr>
+              <tr><th>2000</th><td class="num-col">&mdash; (NCHS gap)</td><td class="num-col">&mdash; (NCHS gap)</td><td class="num-col">8.2</td><td class="num-col">4.0</td><td class="num-col">48.8%</td><td>CDC/NCHS NVSS (2000–2024 table)</td></tr>
+              <tr><th>2008</th><td class="num-col">34.8 (&plusmn;0.37)</td><td class="num-col">20.5 (&plusmn;0.32)</td><td class="num-col">7.1</td><td class="num-col">3.5</td><td class="num-col">49.3%</td><td>Westrick-Payne (2025a,c) ACS; NVSS</td></tr>
+              <tr><th>2011</th><td class="num-col">31.1 (&plusmn;0.37)</td><td class="num-col">19.4 (&plusmn;0.34)</td><td class="num-col">6.8</td><td class="num-col">3.6</td><td class="num-col">52.9%</td><td>Westrick-Payne (2025a,c) ACS; NVSS</td></tr>
+              <tr><th>2017</th><td class="num-col">32.2 (&plusmn;0.36)</td><td class="num-col">16.1 (&plusmn;0.28)</td><td class="num-col">6.9</td><td class="num-col">2.9</td><td class="num-col">42.0%</td><td>Westrick-Payne (2025a,c) ACS; Cohen (2019)</td></tr>
+              <tr><th>2020</th><td class="num-col">28.1 (Exp. PUMS)</td><td class="num-col">14.0 (Exp. PUMS)</td><td class="num-col">5.1</td><td class="num-col">2.3</td><td class="num-col">45.1%</td><td>Westrick-Payne (2025a,c); NVSS</td></tr>
+              <tr><th>2022</th><td class="num-col">31.2 (&plusmn;0.41)</td><td class="num-col">14.6 (&plusmn;0.29)</td><td class="num-col">6.2</td><td class="num-col">2.4</td><td class="num-col">38.7%</td><td>Westrick-Payne (2025a,c); NVSS</td></tr>
+              <tr><th>2023</th><td class="num-col">31.5 (&plusmn;0.43)</td><td class="num-col">14.1 (&plusmn;0.25)*</td><td class="num-col">6.1</td><td class="num-col">2.4</td><td class="num-col">39.3%</td><td>Westrick-Payne (2025a,c); NVSS</td></tr>
+              <tr><th>2024</th><td class="num-col"><strong>31.2</strong> (&plusmn;0.38)</td><td class="num-col"><strong>14.2</strong> (&plusmn;0.32)</td><td class="num-col"><strong>6.3</strong></td><td class="num-col"><strong>2.3</strong></td><td class="num-col"><strong>36.5%</strong></td><td>Westrick-Payne (2025a,c); NVSS</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="acs-table-caption" class="table-wrapper">
+          <table id="acs-table">
+            <caption id="acs-table-caption">Table 2. Complete Annual NCFMR / U.S. Census ACS 1-Year Refined Divorce &amp; Marriage Series (2008–2024)</caption>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="num-col">Women Div. Rate (MOE)</th>
+                <th class="num-col">Women Divorced</th>
+                <th class="num-col">Men Div. Rate</th>
+                <th class="num-col">Total Div. Rate</th>
+                <th class="num-col">Women Mar. Rate (MOE)</th>
+                <th class="num-col">Women Married</th>
+                <th class="num-col">Men Mar. Rate</th>
+                <th class="num-col">Total Mar. Rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th>2008</th><td class="num-col">20.5 (&plusmn;0.32)</td><td class="num-col">1,309,921</td><td class="num-col">18.2</td><td class="num-col">19.4</td><td class="num-col">34.8 (&plusmn;0.37)</td><td class="num-col">2,227,084</td><td class="num-col">40.5</td><td class="num-col">37.5</td></tr>
+              <tr><th>2009</th><td class="num-col">19.1 (&plusmn;0.28)</td><td class="num-col">1,219,656</td><td class="num-col">17.0</td><td class="num-col">18.0</td><td class="num-col">34.0 (&plusmn;0.37)</td><td class="num-col">2,208,971</td><td class="num-col">39.0</td><td class="num-col">36.4</td></tr>
+              <tr><th>2010</th><td class="num-col">19.4 (&plusmn;0.30)</td><td class="num-col">1,250,086</td><td class="num-col">17.2</td><td class="num-col">18.3</td><td class="num-col">31.9 (&plusmn;0.34)</td><td class="num-col">2,113,521</td><td class="num-col">36.0</td><td class="num-col">33.8</td></tr>
+              <tr><th>2011</th><td class="num-col">19.4 (&plusmn;0.34)</td><td class="num-col">1,251,239</td><td class="num-col">17.7</td><td class="num-col">18.6</td><td class="num-col">31.1 (&plusmn;0.37)</td><td class="num-col">2,096,359</td><td class="num-col">35.3</td><td class="num-col">33.1</td></tr>
+              <tr><th>2012</th><td class="num-col">19.6 (&plusmn;0.30)</td><td class="num-col">1,265,277</td><td class="num-col">17.6</td><td class="num-col">18.6</td><td class="num-col">31.5 (&plusmn;0.33)</td><td class="num-col">2,156,833</td><td class="num-col">35.8</td><td class="num-col">33.5</td></tr>
+              <tr><th>2013</th><td class="num-col">18.5 (&plusmn;0.28)</td><td class="num-col">1,197,095</td><td class="num-col">16.5</td><td class="num-col">17.5</td><td class="num-col">31.2 (&plusmn;0.37)</td><td class="num-col">2,155,669</td><td class="num-col">35.4</td><td class="num-col">33.2</td></tr>
+              <tr><th>2014</th><td class="num-col">17.6 (&plusmn;0.26)</td><td class="num-col">1,145,110</td><td class="num-col">15.6</td><td class="num-col">16.6</td><td class="num-col">31.9 (&plusmn;0.35)</td><td class="num-col">2,241,036</td><td class="num-col">35.9</td><td class="num-col">33.8</td></tr>
+              <tr><th>2015</th><td class="num-col">16.9 (&plusmn;0.26)</td><td class="num-col">1,110,579</td><td class="num-col">15.3</td><td class="num-col">16.1</td><td class="num-col">32.3 (&plusmn;0.36)</td><td class="num-col">2,298,977</td><td class="num-col">36.3</td><td class="num-col">34.2</td></tr>
+              <tr><th>2016</th><td class="num-col">16.7 (&plusmn;0.26)</td><td class="num-col">1,098,805</td><td class="num-col">15.1</td><td class="num-col">15.9</td><td class="num-col">31.9 (&plusmn;0.36)</td><td class="num-col">2,286,230</td><td class="num-col">35.6</td><td class="num-col">33.6</td></tr>
+              <tr><th>2017</th><td class="num-col">16.1 (&plusmn;0.28)</td><td class="num-col">1,075,500</td><td class="num-col">14.6</td><td class="num-col">15.3</td><td class="num-col">32.2 (&plusmn;0.36)</td><td class="num-col">2,319,672</td><td class="num-col">35.7</td><td class="num-col">33.9</td></tr>
+              <tr><th>2018</th><td class="num-col">15.7 (&plusmn;0.28)</td><td class="num-col">1,052,151</td><td class="num-col">14.1</td><td class="num-col">14.9</td><td class="num-col">31.3 (&plusmn;0.37)</td><td class="num-col">2,268,129</td><td class="num-col">34.7</td><td class="num-col">32.9</td></tr>
+              <tr><th>2019</th><td class="num-col">15.5 (&plusmn;0.28)</td><td class="num-col">1,042,174</td><td class="num-col">13.9</td><td class="num-col">14.7</td><td class="num-col">30.5 (&plusmn;0.38)</td><td class="num-col">2,231,263</td><td class="num-col">33.9</td><td class="num-col">32.1</td></tr>
+              <tr><th>2020 (PUMS)</th><td class="num-col">14.0 (N.C.)</td><td class="num-col">960,014</td><td class="num-col">12.6</td><td class="num-col">13.3</td><td class="num-col">28.1 (N.C.)</td><td class="num-col">2,031,107</td><td class="num-col">30.7</td><td class="num-col">29.3</td></tr>
+              <tr><th>2021</th><td class="num-col">14.0 (&plusmn;0.28)</td><td class="num-col">948,862</td><td class="num-col">12.8</td><td class="num-col">13.4</td><td class="num-col">28.0 (&plusmn;0.38)</td><td class="num-col">2,052,806</td><td class="num-col">31.4</td><td class="num-col">29.3</td></tr>
+              <tr><th>2022</th><td class="num-col">14.6 (&plusmn;0.29)</td><td class="num-col">990,301</td><td class="num-col">12.7</td><td class="num-col">13.6</td><td class="num-col">31.2 (&plusmn;0.41)</td><td class="num-col">2,322,727</td><td class="num-col">35.5</td><td class="num-col">33.3</td></tr>
+              <tr><th>2023</th><td class="num-col">14.1 (&plusmn;0.25)*</td><td class="num-col">992,677</td><td class="num-col">12.7</td><td class="num-col">13.4</td><td class="num-col">31.5 (&plusmn;0.43)</td><td class="num-col">2,361,030</td><td class="num-col">35.8</td><td class="num-col">33.6</td></tr>
+              <tr><th>2024</th><td class="num-col">14.2 (&plusmn;0.32)</td><td class="num-col">986,810</td><td class="num-col">12.4</td><td class="num-col">13.3</td><td class="num-col">31.2 (&plusmn;0.38)</td><td class="num-col">2,390,482</td><td class="num-col">34.8</td><td class="num-col">32.9</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: EPISTEMICALLY PARTITIONED ACCORDION -->
+    <section class="accordion report-section" id="evidence-accordion" aria-labelledby="evidence-heading">
+      <div id="evidence" class="accordion-header">
+        <h2 id="evidence-heading">7. Epistemically Partitioned Findings &amp; Primary Bibliography</h2>
+        <button type="button" class="btn-secondary" commandfor="evidence-accordion" command="--toggle-all" aria-expanded="false">
+          <span class="expand">Expand all</span>
+          <span class="collapse">Collapse all</span>
+        </button>
+      </div>
+
+      <details open>
+        <summary>(A) Directly Observed Primary Evidence &amp; Exact Definitions</summary>
+        <div class="details-body">
+          <ul>
+            <li><strong>Refined Divorce Rate Formula</strong> <span class="tag">[NCFMR-primary]</span>: <code>Divorced in past 12 mos / (Divorced in past 12 mos + Currently married 15+) &times; 1,000</code> using Census ACS 1-year tables <code>B12503</code> and <code>B12001</code> (2008–2024). Pre-1991 NCHS series measures divorces and annulments per 1,000 married women aged 15+.</li>
+            <li><strong>Refined Marriage Rate Formula</strong> <span class="tag">[NCFMR-primary]</span>: <code>Married in past 12 mos / (Married in past 12 mos + Currently unmarried 15+) &times; 1,000</code> using Census ACS 1-year tables <code>B12501</code> and <code>B12001</code>.</li>
+            <li><strong>Cohen (2019, N = 6,878,909 ACS women 2008–2017)</strong> <span class="tag">[PMC-full-text]</span>: Unadjusted refined divorce dropped <strong>21%</strong> and demographically adjusted odds dropped <strong>10%</strong> (<code>2017 b = &minus;.111, SE = .018, p &lt; .01</code>), while among newly married women (<code>N = 210,829</code>), mean age rose <code>32.1 &rarr; 33.4</code>, BA+ share jumped <code>30% &rarr; 39%</code>, and first-marriage share rose <code>69% &rarr; 74%</code>.</li>
+            <li><strong>2023 Discrepancy Audit</strong> <span class="tag">[NCFMR-primary]</span>: Westrick-Payne&rsquo;s <em>Charting 2008–2024</em> Table 1 lists <code>14.1</code> (&plusmn;0.25) for <code>992,677</code> women divorced in 2023, whereas companion profiles FP-24-26 and FP-25-31 report <code>14.4</code> (&plusmn;0.3) with the identical numerator.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>(B) Counter-Evidence, Measurement Breaks &amp; Methodological Limits</summary>
+        <div class="details-body">
+          <ul>
+            <li><strong>Pre-2008 NCHS Underreporting</strong> <span class="tag">[PMC-full-text]</span>: <strong>Kennedy &amp; Ruggles (2014)</strong> proved NCHS vital statistics were <code>18.3%</code> lower than ACS in 2008 (<code>13.2%</code> in 2009; <code>14.9%</code> in 2010), turning an apparent <code>&minus;21%</code> raw 1980&rarr;2008 drop into just <code>&minus;2%</code> unstandardized (<code>22.6 &rarr; 22.1</code>) and a <strong>+25% to +40% age-standardized rise</strong> before 2008.</li>
+            <li><strong>NCHS State Exclusions (2017–2024)</strong> <span class="tag">[NCHS-primary]</span>: Provisional NVSS divorce counts exclude <strong>California, Hawaii, Indiana, Minnesota, and New Mexico</strong> (~284.4M of 340.1M total population in 2024), making ACS-based NCFMR rates essential for modern national comparisons.</li>
+            <li><strong>Cohabitation Omission &amp; Stock Polarization</strong> <span class="tag">[PMC-full-text]</span> <span class="tag">[NCFMR-primary]</span>: <strong>Raley &amp; Sweeney (2020)</strong> note nonmarital breakups filter unstable unions out of marriage denominators. By 2022 (FP-24-10), <code>58%</code> of BA+ women were currently married vs. <code>26%</code> of women without a high school diploma.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>(C) Bounded Synthesis: Why the Post-1980 Decline Feels Surprising</summary>
+        <div class="details-body">
+          <p>
+            Popular impressions of ever-rising divorce persisted for three concrete reasons even as the refined rate peaked in 1979–1980 and fell 37% by 2024:
+          </p>
+          <ol>
+            <li><strong>Marriage dropped faster than divorce</strong> (&minus;49.2% vs. &minus;37.2% since 1980), keeping the naive annual <code>divorces / marriages</code> ratio near 50% right through 2011.</li>
+            <li><strong>Older cohorts experienced the opposite trend:</strong> Baby Boomer &ldquo;gray divorce&rdquo; pushed the 50+ share of all U.S. divorcing adults from <code>7.8%</code> (1970) to <code>36%</code> (2019), while divorce among adults under 45 plummeted.</li>
+            <li><strong>Attitudes liberalized while marriage became more selective:</strong> GSS support for easier divorce rose ~20 percentage points (2004–2018), even as marriage shifted toward older, college-educated first-time couples—while second marriages still carry double the early annual odds (<code>OR = 2.05</code>).</li>
+          </ol>
+        </div>
+      </details>
+
+      <details>
+        <summary>Primary Bibliography (15 Verified Sources)</summary>
+        <div class="details-body">
+          <ol>
+            <li>Plateris, A. A. (1973). <em>100 Years of Marriage and Divorce Statistics United States, 1867–1967</em>. NCHS Series 21, No. 24. <span class="tag">[NCHS-primary]</span></li>
+            <li>Clarke, S. C. (1995a, 1995b). <em>Advance Report of Final Marriage / Divorce Statistics, 1989 and 1990</em>. MVSR 43(12S) &amp; 43(9S). NCHS. <span class="tag">[NCHS-primary]</span></li>
+            <li>CDC / NCHS NVSS (2026). <em>National Marriage and Divorce Rate Trends, 2000–2024</em>. <span class="tag">[NCHS-primary]</span></li>
+            <li>Westrick-Payne, K. K. (2025a,b). <em>Charting the Refined Divorce Rate, 2008–2024</em> &amp; <em>FP-25-31</em>. NCFMR, BGSU. <span class="tag">[NCFMR-primary]</span></li>
+            <li>Westrick-Payne, K. K. (2025c,d). <em>Charting the Refined Marriage Rate, 2008–2024</em> &amp; <em>FP-25-30</em>. NCFMR, BGSU. <span class="tag">[NCFMR-primary]</span></li>
+            <li>Westrick-Payne, K. K. (2025e). <em>Age Variation in the Refined Divorce Rate, 1990 &amp; 2023</em> (FP-25-24). NCFMR, BGSU. <span class="tag">[NCFMR-primary]</span></li>
+            <li>Bankey, N. (2025a,b). <em>First Marriage Rate, 2023</em> (FP-25-01) &amp; <em>First Divorce Rate, 2023</em> (FP-25-02). NCFMR, BGSU. <span class="tag">[NCFMR-primary]</span></li>
+            <li>Loo, J. (2024a,b). <em>Marriage / Divorce: More than a Century of Change, 1900–2022</em> (FP-24-10, FP-24-11). NCFMR, BGSU. <span class="tag">[NCFMR-primary]</span></li>
+            <li>Kennedy, S., &amp; Ruggles, S. (2014). Breaking Up Is Hard to Count: The Rise of Divorce in the United States, 1980–2010. <em>Demography</em>, 51(2), 587–598. <code>PMC3972308</code> <span class="tag">[PMC-full-text]</span></li>
+            <li>Cohen, P. N. (2019). The Coming Divorce Decline. <em>Socius</em>, 5, 1–6. <code>PMC7351120</code> <span class="tag">[PMC-full-text]</span></li>
+            <li>Brown, S. L., &amp; Lin, I.-F. (2022). The Graying of Divorce: A Half Century of Change. <em>J. Gerontol. B</em>, 77(9), 1710–1720. <code>PMC9434459</code> <span class="tag">[PMC-full-text]</span></li>
+            <li>Raley, R. K., &amp; Sweeney, M. M. (2020). Divorce, Repartnering, and Stepfamilies: A Decade in Review. <em>J. Marriage Fam.</em>, 82(1), 81–99. <code>PMC10817771</code> <span class="tag">[PMC-full-text]</span></li>
+          </ol>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      &copy; 2026 <a href="https://jacobstephens.net">Jacob Stephens</a> &middot;
+      <a href="./">Back to post</a> &middot;
+      <a href="/posts/">All posts</a> &middot;
+      <a href="/privacy-policy">Privacy Policy</a> &mdash;
+      Zero interpolated values; gaps reflect discontinued federal registration series.
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal Dialog (per modern-web-guidance light-dismiss-a-dialog) -->
+  <dialog id="chart-lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <form method="dialog" class="dialog-inner">
+      <div class="dialog-bar">
+        <h3 id="lightbox-title">300-DPI Chart View</h3>
+        <div class="dialog-actions">
+          <a id="lightbox-download" class="btn-secondary" href="01-refined-marriage-vs-divorce-1900-2024.png" target="_blank" rel="noopener">Open Raw PNG</a>
+          <button type="submit" class="btn-secondary">Close</button>
+        </div>
+      </div>
+      <div class="dialog-img-wrap">
+        <img id="lightbox-img" src="01-refined-marriage-vs-divorce-1900-2024.png" alt="300-DPI Chart View">
+      </div>
+      <p id="lightbox-caption" class="dialog-caption"></p>
+    </form>
+  </dialog>
+
+  <div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

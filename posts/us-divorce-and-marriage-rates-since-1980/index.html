@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/styles/theme.js"></script>
+    <meta name="theme-color" content="#fef9ee">
+    <title>Why the U.S. Divorce Rate Has Mostly Fallen Since 1980 | Jacob Stephens' Personal Site</title>
+    <meta name="description" content="The U.S. refined divorce rate fell 37% from 1980 to 2024 while the refined marriage rate fell 49%. Five charts and primary demographic data explain why the 50% myth stuck around - and what is actually happening underneath.">
+    <meta property="og:title" content="Why the U.S. Divorce Rate Has Mostly Fallen Since 1980">
+    <meta property="og:description" content="The U.S. refined divorce rate fell 37% from 1980 to 2024 while the refined marriage rate fell 49%. Five charts and primary demographic data explain why the 50% myth stuck around - and what is actually happening underneath.">
+    <meta property="og:type" content="article">
+    <meta property="og:image" content="https://jacobstephens.net/posts/us-divorce-and-marriage-rates-since-1980/01-refined-marriage-vs-divorce-1900-2024.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="Jacob Stephens">
+    <meta name="twitter:title" content="Why the U.S. Divorce Rate Has Mostly Fallen Since 1980">
+    <meta name="twitter:description" content="The U.S. refined divorce rate fell 37% from 1980 to 2024 while the refined marriage rate fell 49%. Five charts and primary demographic data explain why.">
+    <meta name="twitter:image" content="https://jacobstephens.net/posts/us-divorce-and-marriage-rates-since-1980/01-refined-marriage-vs-divorce-1900-2024.png">
+    <!-- Umami (self-hosted) - analytics + session replay -->
+    <script defer src="https://analytics.stephens.page/script.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+    <script defer src="https://analytics.stephens.page/recorder.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+    <link rel="icon" href="/favicon-32x32.png" type="image/png">
+    <link rel="stylesheet" href="/styles/reset.css">
+    <link rel="stylesheet" href="/styles/style.css?v=23">
+    <style>
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+            gap: 1.1rem;
+            margin: 1.5rem 0 2rem;
+            max-width: var(--max-width);
+        }
+
+        .tool-card {
+            background: var(--paper-deep);
+            padding: 1.25rem 1.35rem;
+            border-radius: 0.125rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .tool-card h3 {
+            margin: 0;
+        }
+
+        .tool-card p {
+            margin: 0;
+            font-size: 0.98rem;
+            line-height: 1.58;
+            color: var(--ink-soft);
+        }
+
+        .tool-link {
+            margin-top: auto;
+            padding-top: 0.4rem;
+            font-family: "Work Sans", sans-serif;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        figure.chart-figure {
+            margin: 1.5rem 0 1.9rem;
+            max-width: min(100%, 54rem);
+        }
+
+        figure.chart-figure img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 1px solid rgba(24, 69, 77, 0.14);
+            border-radius: 0.125rem;
+            background: #fafbfd;
+        }
+
+        html[data-theme="dark"] figure.chart-figure img {
+            border-color: rgba(230, 239, 232, 0.18);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            html:not([data-theme="light"]) figure.chart-figure img {
+                border-color: rgba(230, 239, 232, 0.18);
+            }
+        }
+
+        figure.chart-figure figcaption {
+            margin-top: 0.5rem;
+            font-family: "Work Sans", sans-serif;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: var(--ink-soft);
+        }
+
+        .stat-table th,
+        .stat-table td {
+            text-align: left;
+            padding: 0.55rem 0.7rem 0.55rem 0;
+            vertical-align: top;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-table thead th {
+            font-family: "Work Sans", sans-serif;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+
+        .stat-table tbody tr {
+            background: transparent;
+        }
+
+        .stat-table tbody tr:nth-child(odd) {
+            background: var(--paper-deep);
+        }
+
+        .stat-table tbody tr th,
+        .stat-table tbody tr td {
+            padding-left: 0.5rem;
+        }
+
+        .source-list {
+            max-width: var(--max-width);
+            font-size: 0.94rem;
+            line-height: 1.6;
+        }
+
+        .source-list li + li {
+            margin-top: 0.55rem;
+        }
+    </style>
+</head>
+
+<body>
+    <h1 class="title">Why the U.S. Divorce Rate Has Mostly Fallen Since 1980</h1>
+    <p class="center">
+        <span>
+            <a href="https://jacobstephens.net">Jacob&nbsp;Stephens</a>
+        </span>&emsp;
+        <span>November&nbsp;29,&nbsp;2026</span>&emsp;
+        <span>~2,050&nbsp;words</span>&emsp;
+        <span>General</span>&emsp;
+        <span>AI-assisted</span>
+    </p>
+    <p class="post-meta-nav"><a href="/posts/">All posts</a> &middot; <a href="/posts/#general">General</a> &middot; <a href="/posts/#ai-assisted">AI-assisted</a></p>
+    <p class="post-meta-nav"><a href="/posts/scouting-my-dad-on-chess-com/">Previous post: Scouting My Dad on Chess.com</a></p>
+
+    <p>The U.S. refined divorce rate peaked in 1979 at 22.8 divorces per 1,000 married women and has fallen to 14.2 in 2024 - down 37.2% since 1980, while the refined marriage rate dropped even harder, down 49.2% from 61.4 to 31.2 per 1,000 unmarried women. That came as a surprise to me. Like most people who grew up hearing that "more than half of marriages end in divorce," I assumed the line kept marching upward after 1980. Putting the primary federal vital statistics, Census American Community Survey (ACS) tables, and peer-reviewed demographic audits side by side shows why the aggregate curve fell, where the pre-2008 data actually concealed a plateau, and how much division lies underneath that single national number.</p>
+
+    <p class="option-tldr-fork"><strong>If you want to inspect the numbers directly:</strong> open the <a href="explorer.html">Interactive U.S. Marriage &amp; Divorce Explorer</a> to switch between stacked and 1980-indexed timelines, toggle Women/Men/Total ACS estimates with 90% margins of error, and read all 72 paired years in full tables.</p>
+
+    <div class="tool-grid" aria-label="Interactive chart explorer">
+        <section class="tool-card">
+            <h3>Interactive Chart Explorer (1900-2024)</h3>
+            <p>Seven interactive SVG views covering the 1900-2024 refined series, 1980-indexed drops, the naive crude ratio, exit-to-entry phase space, age crossover, gray divorce, education selectivity, and early-marriage odds ratios - plus full data tables and 300-DPI downloads.</p>
+            <p class="tool-link"><a href="explorer.html">Open the interactive explorer &rarr;</a></p>
+        </section>
+    </div>
+
+    <h2 id="what-refined-rates-measure">What the refined rates actually measure</h2>
+
+    <p>Before comparing any two lines over a century, the denominators have to be pinned down. A <strong>crude rate</strong> divides annual marriages or divorces by the entire U.S. population - including infants, teenagers, and people who are already married or single and cannot experience the event in that year. By contrast, a <strong>refined rate</strong> (reported by the National Center for Health Statistics before the mid-1990s and by Bowling Green State University's National Center for Family &amp; Marriage Research, NCFMR, from 2008 onward) restricts the denominator to the population actually at risk:</p>
+
+    <ul>
+        <li><strong>Refined marriage rate:</strong> marriages in the past 12 months per 1,000 <em>unmarried</em> women aged 15 and older (never married, widowed, or divorced).</li>
+        <li><strong>Refined divorce rate:</strong> divorces in the past 12 months per 1,000 <em>currently married</em> women aged 15 and older.</li>
+    </ul>
+
+    <figure class="chart-figure">
+        <a href="01-refined-marriage-vs-divorce-1900-2024.png">
+            <img src="01-refined-marriage-vs-divorce-1900-2024.png" alt="Two-panel chart showing the U.S. refined marriage rate per 1,000 unmarried women and the refined divorce rate per 1,000 married women from 1900 to 2024, with a shaded data gap from 1991/1994 to 2007.">
+        </a>
+        <figcaption>Chart 1. Refined marriage rate (top) and refined divorce rate (bottom), 1900-2024. NCHS discontinued detailed certificate collection in 1996, and the Census ACS did not add past-12-month marital questions until 2008, so the 1991/1994-2007 gap is left shaded rather than interpolated.</figcaption>
+    </figure>
+
+    <p>Viewed across 124 years, two things jump out immediately. First, the post-World War II spike in 1946 hits both panels at once: marriage jumped to an all-time annual high of 118.1 per 1,000 unmarried women while divorce spiked to 17.9, then fell back to 9.2 by 1960 before climbing through the 1960s and 1970s to its 1979 peak of 22.8 (22.6 in 1980 and 1981). Second, the refined marriage rate started sliding earlier and fell much farther - from 90.2 in 1950 to 76.5 in 1970, 61.4 in 1980, 34.8 in 2008, a pandemic trough of 28.0 in 2021, and 31.2 in 2024.</p>
+
+    <h2 id="why-the-50-percent-myth-stuck-around">Why the 50% myth stuck around</h2>
+
+    <p>If divorce peaked in 1979-1980, why did "50% of marriages end in divorce" stay standard common sense for the next thirty years? Much of the answer sits in a tempting shortcut called the <strong>naive crude ratio</strong>.</p>
+
+    <p>The naive crude ratio takes the CDC/NCHS annual <em>crude divorce rate</em> (divorces per 1,000 total U.S. residents) and divides it by the annual <em>crude marriage rate</em> (new weddings per 1,000 total residents). Because both numbers share the same total-population denominator, population cancels out - leaving roughly <strong>total divorces this year divided by total new weddings this year</strong>. In 2011, the crude divorce rate was 3.6 per 1,000 and the crude marriage rate was 6.8 per 1,000, giving <code>3.6 / 6.8 = 52.9%</code>. In 2024, those figures were 2.3 and 6.3, giving <code>36.5%</code>.</p>
+
+    <p>Calling that ratio a "marriage failure rate" is naive for the same reason dividing <em>deaths this year by births this year</em> does not tell you how long people live. This year's divorces come out of more than three decades of existing marriages, whereas the denominator counts only this year's shrinking pool of new weddings. When marriage rates drop fast, <code>divorces / weddings</code> stays near 50% even while annual divorce risk among married couples is falling.</p>
+
+    <figure class="chart-figure">
+        <a href="02-indexed-trends-and-50-percent-illusion.png">
+            <img src="02-indexed-trends-and-50-percent-illusion.png" alt="Two-panel chart: left panel indexes refined marriage and divorce rates to 1980 equals 100 from 1970 to 2024; right panel shows the naive crude divorce-to-marriage ratio hovering near 50% from 1979 to 2011 before falling to 36.5% in 2024.">
+        </a>
+        <figcaption>Chart 2. Left: refined rates indexed to 1980 = 100 (1970-2024). Right: the naive crude ratio (divorces per 100 weddings) hovered near 50% from 1979 (51%) through 2010-2011 (53%) because marriage fell right alongside divorce.</figcaption>
+    </figure>
+
+    <h2 id="did-divorce-really-fall-1980-to-2008">Did divorce really fall between 1980 and 2008?</h2>
+
+    <p>Here is where popular summaries of "declining since 1980" need a sharp correction. In 2014, demographers Sheela Kennedy and Steven Ruggles (<em>Demography</em>, <code>PMC3972308</code>) audited the apparent post-1980 drop in federal vital statistics and proved that a big piece of the 1980-2008 decline was an artifact of broken state reporting.</p>
+
+    <p>After NCHS stopped funding detailed Divorce Registration Area records in 1996, major states (including California, Georgia, Hawaii, Indiana, Louisiana, and Minnesota at various points; 2017-2024 provisional NVSS divorce counts still exclude CA, HI, IN, MN, and NM) dropped out or undercounted filings. On raw vital statistics alone, the refined divorce rate looked like it had fallen 21% from 1980 (22.6) to 2008 (17.8). When the Census Bureau launched its nationwide ACS marital-events survey across all 50 states in 2008, the ACS refined divorce rate came in at <strong>20.5</strong> - 18.3% higher than vital statistics in the same reporting states. That cut the unstandardized 1980-to-2008 decline from 21% down to just 2% (22.6 to 22.1 in Kennedy and Ruggles' adjusted series).</p>
+
+    <p>Even more strikingly, married couples in 2008 were older on average than married couples in 1980 because young adults were waiting longer to marry. Holding age composition constant across the Divorce Registration Area, Kennedy and Ruggles found that the <strong>age-standardized divorce rate actually rose 25% to 40% between 1980 and 2008</strong>.</p>
+
+    <p>The real, broad-based decline happened <strong>after 2008</strong>. Analyzing 6,878,909 women in the 2008-2017 ACS, sociologist Philip N. Cohen (2019, <em>Socius</em>, <code>PMC7351120</code>) documented a 21% unadjusted drop (and a 10% decline after controlling for age, marital duration, marriage order, education, nativity, and race/ethnicity, <code>b = -0.111, p &lt; .01</code>). NCFMR's ACS series extends that downward run through 2024 (14.2 per 1,000 married women).</p>
+
+    <h2 id="relating-divorce-to-marriage">What happens when you divide divorce by marriage</h2>
+
+    <p>Looking at Chart 1, it is easy to wonder how much divorce simply rises and falls with marriage intensity - after all, both spiked in 1946 and both eased down after 2008. One way to test that intuition is to plot the <strong>exit-to-entry ratio</strong> (<code>100 * refined divorce / refined marriage</code>) across time and map both rates chronologically in phase space.</p>
+
+    <figure class="chart-figure">
+        <a href="05-refined-divorce-to-marriage-ratio-and-phase-space.png">
+            <img src="05-refined-divorce-to-marriage-ratio-and-phase-space.png" alt="Two-panel chart: left panel shows 100 times refined divorce divided by refined marriage from 1900 to 2024, peaking at 62.4 in 2011; right panel plots refined marriage on the x-axis against refined divorce on the y-axis colored by five historical eras.">
+        </a>
+        <figcaption>Chart 5. Left: refined divorce per 100 units of refined marriage (exit-to-entry velocity). Right: chronological phase space showing four distinct post-1940 correlation regimes.</figcaption>
+    </figure>
+
+    <p>Normalizing divorce by marriage immediately irons out the 1946 spike: because refined marriage hit 118.1 that year, the exit-to-entry ratio stayed a mild 15.2 per 100 (barely above 1940's 10.6). Then, as marriage fell continuously after 1970, the ratio climbed from 19.5 (1970) and 36.8 (1980) to a <strong>2011 peak of 62.4</strong> before dropping 27% to <strong>45.5 in 2024</strong> - still 24% higher than in 1980. Using a 7-year lag (divorce in year <em>t</em> divided by marriage in year <em>t - 7</em>, near median marital duration) gives a similar modern curve: 50.5 in 2017 down to 44.1 in 2024.</p>
+
+    <p>The phase-space panel explains why the eye sees co-movement in some decades and divergence in others. Within 1940-1960 (<code>r = +0.75</code>), 1980-1990 (<code>r = +0.87</code>), and 2008-2024 (<code>r = +0.66</code>), marriage and divorce really did drift up or down together. Only during the 1960-1980 "divorce revolution" (<code>r = -0.69</code>) did they move sharply opposite. One demographic safeguard belongs here: because the refined divorce rate <em>already</em> divides by currently married women, it does not mechanically fall just because fewer weddings take place. Instead, falling marriage affects divorce mainly through <strong>selectivity</strong> - changing who gets married in the first place.</p>
+
+    <h2 id="split-underneath-the-average">The split underneath the average: age, education, and remarriage</h2>
+
+    <p>That selectivity shows up starkly once you break the national average apart by age, schooling, and marriage order.</p>
+
+    <figure class="chart-figure">
+        <a href="03-age-divergence-and-gray-divorce.png">
+            <img src="03-age-divergence-and-gray-divorce.png" alt="Two-panel chart: left panel compares 1990 vs 2023 refined divorce rates by 10-year age brackets showing steep drops under age 45 and increases at 45+; right panel tracks gray divorce rates for ages 50-64, 50+, and 65+ from 1970 to 2019.">
+        </a>
+        <figcaption>Chart 3. Left: NCFMR FP-25-24 age-specific refined divorce rates (1990 NCHS vs. 2023 ACS). Right: Brown &amp; Lin (2022) half-century gray divorce trends (Year 2000 unavailable due to the NCHS gap).</figcaption>
+    </figure>
+
+    <p>Between 1990 and 2023 (NCFMR Family Profile FP-25-24), refined divorce rates <strong>dropped 59% for ages 15-24</strong> (47.2 to 19.2), <strong>44% for ages 25-34</strong> (33.3 to 18.7), and <strong>19% for ages 35-44</strong> (22.6 to 18.3). Over those exact same decades, divorce <strong>rose</strong> for every group 45 and older: up 27% for ages 45-54, up 124% for ages 55-64, and up <strong>239% for ages 65+</strong> (1.8 to 6.1 overall; women 65+ rose more than fourfold from 1.4 to 6.7). In Susan L. Brown and I-Fen Lin's 2022 half-century study (<em>Journals of Gerontology: Series B</em>, <code>PMC9434459</code>), adults aged 50 and older went from <strong>7.8%</strong> of all divorcing Americans in 1970 to <strong>36%</strong> (710,815 adults) in 2019. If older Americans saw divorce rising all around them after 1980, they were not imagining it - it was concentrated in their own age cohorts.</p>
+
+    <figure class="chart-figure">
+        <a href="04-education-selectivity-and-risk-multipliers.png">
+            <img src="04-education-selectivity-and-risk-multipliers.png" alt="Two-panel chart: left panels show 2023 first marriage and first divorce rates across six education tiers; right panel plots odds ratios from Cohen 2019 Table 3 showing lower divorce odds for Bachelor's+ and older marriage age and doubled odds for second marriages.">
+        </a>
+        <figcaption>Chart 4. Left: NCFMR FP-25-01 and FP-25-02 (2023 ACS adults 18+). Right: Cohen (2019) Table 3 odds ratios for annual divorce in marriages under 10 years (N = 168,090, all p &lt; .01).</figcaption>
+    </figure>
+
+    <p>Education and marriage order drive the second split. In the 2023 ACS (NCFMR FP-25-01 and FP-25-02), never-married adults with a Bachelor's degree (64.3 women / 62.9 men per 1,000) or Master's+ (84.1 / 83.9) entered first marriages at <strong>2.5 to 3 times the rate</strong> of adults without a high school diploma (27.1 / 26.9) - and then divorced at roughly 30% to 45% lower rates (8.2 to 11.6 per 1,000 vs. 13.4 to 17.0 for high school / some college). Across newly married women from 2008 to 2017 (<code>N = 210,829</code>), Cohen (2019) found average marriage age climbed from 32.1 to 33.4, the share with a Bachelor's degree jumped from 30% to 39%, and the first-marriage share rose from 69% to 74%. Roughly half of the 2008-2017 drop in raw divorce came from that compositional shift toward older, college-educated first marriages.</p>
+
+    <p>The counterweight is marriage order. In Cohen's regression on marriages under 10 years, a Bachelor's degree (<code>OR = 0.74</code>) and marrying 10 years older (<code>OR = 0.75</code>) lower early divorce odds, while entering a <strong>second marriage doubles them (<code>OR = 2.05</code>)</strong> and a third or higher marriage triples them (<code>OR = 3.32</code>). Brown and Lin (2022) observed nearly the same ratio even past age 50: 7.59 per 1,000 for first marriages versus 14.21 for remarriages in 2019.</p>
+
+    <table class="stat-table">
+        <caption>Milestone U.S. Refined &amp; Crude Rates (1900-2024)</caption>
+        <thead>
+            <tr>
+                <th>Year</th>
+                <th>Refined Marriage (/1k unmar. women)</th>
+                <th>Refined Divorce (/1k mar. women)</th>
+                <th>Exit/Entry Ratio (100 &times; D/M)</th>
+                <th>Naive Crude Ratio (Div/Mar)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><th>1900</th><td>68.2</td><td>4.1</td><td>6.0</td><td>7.5%</td></tr>
+            <tr><th>1946</th><td>118.1</td><td>17.9</td><td>15.2</td><td>26.2%</td></tr>
+            <tr><th>1960</th><td>73.5</td><td>9.2</td><td>12.5</td><td>25.9%</td></tr>
+            <tr><th>1970</th><td>76.5</td><td>14.9</td><td>19.5</td><td>33.0%</td></tr>
+            <tr><th>1979</th><td>63.6</td><td>22.8</td><td>35.8</td><td>51.0%</td></tr>
+            <tr><th>1980</th><td>61.4</td><td>22.6</td><td>36.8</td><td>49.1%</td></tr>
+            <tr><th>1990</th><td>54.5</td><td>20.9</td><td>38.3</td><td>48.0%</td></tr>
+            <tr><th>2008</th><td>34.8 (&plusmn;0.37)</td><td>20.5 (&plusmn;0.32)</td><td>58.9</td><td>49.3%</td></tr>
+            <tr><th>2011</th><td>31.1 (&plusmn;0.37)</td><td>19.4 (&plusmn;0.34)</td><td>62.4</td><td>52.9%</td></tr>
+            <tr><th>2017</th><td>32.2 (&plusmn;0.36)</td><td>16.1 (&plusmn;0.28)</td><td>50.0</td><td>42.0%</td></tr>
+            <tr><th>2021</th><td>28.0 (&plusmn;0.38)</td><td>14.0 (&plusmn;0.28)</td><td>50.0</td><td>41.7%</td></tr>
+            <tr><th>2024</th><td>31.2 (&plusmn;0.38)</td><td>14.2 (&plusmn;0.32)</td><td>45.5</td><td>36.5%</td></tr>
+        </tbody>
+    </table>
+
+    <h2 id="open">What stays open</h2>
+
+    <p>Taken together, the numbers point to a cleaner verdict than either "marriage is falling apart" or "couples suddenly figured out how to stay together." Formal U.S. divorce rates genuinely dropped after 2008, pulling the refined rate down 37% from 1980 and driving first-marriage stability higher among older, college-educated couples. At the same time, as R. Kelly Raley and Megan M. Sweeney (2020, <em>Journal of Marriage and Family</em>, <code>PMC10817771</code>) point out, much of the instability that used to enter young-adult divorce statistics now happens inside nonmarital cohabitation that never appears in marriage or divorce tables at all - while by 2022 (NCFMR FP-24-10), 58% of college-educated women were currently married compared with just 26% of women without a high school diploma.</p>
+
+    <p>Whether the post-2008 decline signals a lasting cultural floor on marital breakup or a selective sorting of formal marriage into one educational class remains an open demographic question - one that the next decade of ACS cohorts and cohabitation surveys will decide.</p>
+
+    <h2 id="sources">Sources</h2>
+
+    <ul class="source-list">
+        <li>Plateris, A. A. (1973). <em>100 Years of Marriage and Divorce Statistics United States, 1867-1967</em>. NCHS Vital and Health Statistics, Series 21, No. 24. <a href="https://www.cdc.gov/nchs/data/series/sr_21/sr21_024.pdf">https://www.cdc.gov/nchs/data/series/sr_21/sr21_024.pdf</a></li>
+        <li>Clarke, S. C. (1995a, 1995b). <em>Advance Report of Final Marriage Statistics, 1989 and 1990</em> (<a href="https://www.cdc.gov/nchs/data/mvsr/supp/mv43_12s.pdf">mv43_12s.pdf</a>) and <em>Advance Report of Final Divorce Statistics, 1989 and 1990</em> (<a href="https://www.cdc.gov/nchs/data/mvsr/supp/mv43_09s.pdf">mv43_09s.pdf</a>). NCHS Monthly Vital Statistics Report, Vol. 43.</li>
+        <li>CDC / NCHS National Vital Statistics System. <em>National Marriage and Divorce Rate Trends, 2000-2024</em>. <a href="https://www.cdc.gov/nchs/nvss/marriage-divorce.htm">https://www.cdc.gov/nchs/nvss/marriage-divorce.htm</a></li>
+        <li>Westrick-Payne, K. K. (2025a-e). <em>Charting Marriage &amp; Divorce in the U.S.: The Refined Divorce Rate, 2008-2024</em>; <em>The Refined Marriage Rate, 2008-2024</em>; <em>FP-25-31</em> (<a href="https://doi.org/10.25035/ncfmr/fp-25-31">DOI</a>); <em>FP-25-30</em> (<a href="https://doi.org/10.25035/ncfmr/fp-25-30">DOI</a>); <em>FP-25-24</em> (<a href="https://doi.org/10.25035/ncfmr/fp-25-24">DOI</a>). NCFMR, Bowling Green State University.</li>
+        <li>Bankey, N. (2025a, 2025b). <em>First Marriage Rate, 2023</em> (FP-25-01, <a href="https://doi.org/10.25035/ncfmr/fp-25-01">DOI</a>) and <em>First Divorce Rate, 2023</em> (FP-25-02, <a href="https://doi.org/10.25035/ncfmr/fp-25-02">DOI</a>). NCFMR, BGSU.</li>
+        <li>Loo, J. (2024a, 2024b). <em>Marriage: More than a Century of Change, 1900-2022</em> (FP-24-10) and <em>Divorce: More than a Century of Change, 1900-2022</em> (FP-24-11). NCFMR, BGSU.</li>
+        <li>Kennedy, S., &amp; Ruggles, S. (2014). Breaking Up Is Hard to Count: The Rise of Divorce in the United States, 1980-2010. <em>Demography</em>, 51(2), 587-598. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3972308/">PMC3972308</a></li>
+        <li>Cohen, P. N. (2019). The Coming Divorce Decline. <em>Socius</em>, 5, 1-6. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7351120/">PMC7351120</a></li>
+        <li>Brown, S. L., &amp; Lin, I.-F. (2022). The Graying of Divorce: A Half Century of Change. <em>The Journals of Gerontology: Series B</em>, 77(9), 1710-1720. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9434459/">PMC9434459</a></li>
+        <li>Raley, R. K., &amp; Sweeney, M. M. (2020). Divorce, Repartnering, and Stepfamilies: A Decade in Review. <em>Journal of Marriage and Family</em>, 82(1), 81-99. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10817771/">PMC10817771</a></li>
+    </ul>
+
+    <p><em>Primary-source queries, Python matplotlib figure generation, and the interactive SVG explorer were built with AI research and coding assistance, then verified line-by-line against published NCHS, NCFMR, and PubMed Central tables.</em></p>
+
+    <p class="center footer">&copy; 2026 <a href="https://jacobstephens.net">Jacob Stephens</a> |
+        <a href="/privacy-policy">Privacy Policy</a>
+    </p>
+    <script src="https://stephens.page/blog/newsletter-widget.js" data-list="personal" data-mode="link" defer></script>
+</body>
+
+</html>
