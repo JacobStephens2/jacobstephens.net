@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Dad (mrs97): White Wins vs. Black Wins | Jacob Stephens</title>
+  <!-- Umami (self-hosted) - analytics + session replay -->
+  <script defer src="https://analytics.stephens.page/script.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+  <script defer src="https://analytics.stephens.page/recorder.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+  <link rel="icon" href="/favicon-32x32.png" type="image/png">
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      /* Raw color tokens */
+      --bg-light: #f4f1ea;
+      --bg-dark: #111317;
+      --surface-light: #ffffff;
+      --surface-dark: #1a1e24;
+      --surface-alt-light: #ece7dc;
+      --surface-alt-dark: #232932;
+      --text-light: #181a1f;
+      --text-dark: #eef1f6;
+      --muted-light: #5c6370;
+      --muted-dark: #98a2b3;
+      --border-light: #d8d1c2;
+      --border-dark: #303744;
+
+      /* Color-identity tokens: White = Warm Gold/Amber Ivory, Black = Emerald/Slate Obsidian */
+      --white-accent-light: #b87300;
+      --white-accent-dark: #f5b942;
+      --white-soft-light: #fdf4e3;
+      --white-soft-dark: #2d2415;
+
+      --black-accent-light: #126e53;
+      --black-accent-dark: #45d1a4;
+      --black-soft-light: #e7f6f1;
+      --black-soft-dark: #122a23;
+
+      --accent-light: #1f5f4a;
+      --accent-dark: #45d1a4;
+      --accent-text-light: #ffffff;
+      --accent-text-dark: #072018;
+
+      --scroll-track-light: #e8e2d5;
+      --scroll-track-dark: #181c21;
+      --scroll-thumb-light: #7c7465;
+      --scroll-thumb-dark: #6f7989;
+
+      /* Fallbacks */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --white-accent: var(--white-accent-light);
+      --white-soft: var(--white-soft-light);
+      --black-accent: var(--black-accent-light);
+      --black-soft: var(--black-soft-light);
+      --accent: var(--accent-light);
+      --accent-text: var(--accent-text-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --white-accent: var(--white-accent-dark);
+        --white-soft: var(--white-soft-dark);
+        --black-accent: var(--black-accent-dark);
+        --black-soft: var(--black-soft-dark);
+        --accent: var(--accent-dark);
+        --accent-text: var(--accent-text-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --white-accent: light-dark(var(--white-accent-light), var(--white-accent-dark));
+        --white-soft: light-dark(var(--white-soft-light), var(--white-soft-dark));
+        --black-accent: light-dark(var(--black-accent-light), var(--black-accent-dark));
+        --black-soft: light-dark(var(--black-soft-light), var(--black-soft-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    html {
+      accent-color: var(--accent);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 2px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .page {
+      max-inline-size: 1120px;
+      margin-inline: auto;
+      padding: 1.25rem clamp(0.85rem, 2.5vw, 1.5rem) 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+    }
+
+    /* Hero Arena */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(1rem, 2.5vw, 1.65rem);
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem 1rem;
+    }
+
+    .hero-title h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title p {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .dataset-switcher {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.25rem;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .ds-btn {
+      border: none;
+      background: transparent;
+      padding: 0.42rem 0.78rem;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ds-btn:hover {
+      color: var(--text);
+    }
+
+    .ds-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+    }
+
+    .arena-matchup {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .arena-matchup {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .arena-vs {
+        justify-self: center;
+      }
+    }
+
+    .fighter-card {
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .fighter-card.white-side {
+      background: var(--white-soft);
+      border-color: color-mix(in srgb, var(--white-accent) 40%, var(--border));
+    }
+
+    .fighter-card.black-side {
+      background: var(--black-soft);
+      border-color: color-mix(in srgb, var(--black-accent) 40%, var(--border));
+      flex-direction: row-reverse;
+      text-align: end;
+    }
+
+    .king-badge {
+      inline-size: 56px;
+      block-size: 56px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .fighter-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .fighter-wins {
+      font-size: clamp(1.75rem, 3.8vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .white-side .fighter-wins { color: var(--white-accent); }
+    .black-side .fighter-wins { color: var(--black-accent); }
+
+    .fighter-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .arena-vs {
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 0.45rem 0.7rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* Tug-of-war overall bar */
+    .balance-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .balance-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .balance-bar {
+      block-size: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .balance-w {
+      background: var(--white-accent);
+      inline-size: 51.3%;
+      transform-origin: left center;
+    }
+
+    .balance-b {
+      background: var(--black-accent);
+      inline-size: 48.7%;
+      transform-origin: right center;
+    }
+
+    .math-explainer {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin: 0.1rem 0 0;
+    }
+
+    .ref-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.65rem;
+      padding: 0.85rem;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .ref-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .ref-item strong {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-block-end: 0.2rem;
+    }
+
+    .ref-stat {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+      inline-size: 48.7%;
+      transform-origin: right center;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .balance-w, .balance-b {
+        transition: inline-size 0.35s ease;
+      }
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    @media (max-width: 820px) {
+      .grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.4rem 0.75rem;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      letter-spacing: -0.01em;
+    }
+
+    .card-head span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .insight-pill {
+      padding: 0.6rem 0.8rem;
+      border-radius: 9px;
+      background: var(--surface-alt);
+      border-inline-start: 4px solid var(--accent);
+      font-size: 0.88rem;
+    }
+
+    /* Tug-of-War DNA Rows */
+    .dna-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .dna-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .dna-top {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.6rem;
+      align-items: baseline;
+      font-size: 0.86rem;
+    }
+
+    .dna-val-w { font-weight: 800; color: var(--white-accent); }
+    .dna-name { text-align: center; font-weight: 700; }
+    .dna-val-b { font-weight: 800; color: var(--black-accent); }
+
+    .dna-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      block-size: 12px;
+    }
+
+    .dna-half-w, .dna-half-b {
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .dna-half-w { justify-content: flex-end; }
+    .dna-half-b { justify-content: flex-start; }
+
+    .dna-fill-w {
+      background: var(--white-accent);
+      block-size: 100%;
+      border-radius: 999px;
+    }
+
+    .dna-fill-b {
+      background: var(--black-accent);
+      block-size: 100%;
+      border-radius: 999px;
+    }
+
+    .dna-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Interactive SVG Charts */
+    .chart-svg {
+      inline-size: 100%;
+      block-size: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      margin-inline-end: 0.35rem;
+    }
+
+    .interactive-hit {
+      cursor: pointer;
+    }
+
+    .interactive-hit:hover opacity,
+    .bar-group:hover rect {
+      filter: brightness(1.08);
+    }
+
+    /* Segmented Termination Bars */
+    .term-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .term-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .seg-bar {
+      display: flex;
+      block-size: 26px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .seg {
+      display: grid;
+      place-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .seg-resign { background: #2563eb; }
+    .seg-mate { background: #dc2626; }
+    .seg-time { background: #d97706; }
+    .seg-aband { background: #64748b; }
+
+    /* Ranked Openings */
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .rank-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+    }
+
+    .rank-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      gap: 0.5rem;
+    }
+
+    .rank-bar-bg {
+      block-size: 9px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+
+    .rank-bar-w { block-size: 100%; background: var(--white-accent); border-radius: 999px; }
+    .rank-bar-b { block-size: 100%; background: var(--black-accent); border-radius: 999px; }
+
+    /* Rating Distribution Milestones */
+    .elo-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .elo-pill {
+      padding: 0.36rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .elo-pill[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .pct-badge {
+      display: inline-block;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--black-soft);
+      color: var(--black-accent);
+      border: 1px solid color-mix(in srgb, var(--black-accent) 45%, var(--border));
+    }
+
+    /* Hall of Fame Trophy Cards */
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .trophy-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .trophy-card {
+        transition: transform 0.18s ease;
+      }
+      .trophy-card:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    .trophy-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .trophy-duel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.86rem;
+    }
+
+    .trophy-side {
+      padding: 0.45rem 0.6rem;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .trophy-note {
+      margin-top: 0.15rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .trophy-note strong {
+      color: var(--text);
+    }
+
+    /* Interactive Mini-Game Quiz */
+    .quiz-card {
+      background: var(--surface);
+      border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .quiz-q {
+      font-size: 1.03rem;
+      font-weight: 700;
+    }
+
+    .quiz-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .q-btn {
+      padding: 0.55rem 1rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .q-btn:hover:not(:disabled) {
+      filter: brightness(0.97);
+    }
+
+    .q-btn.pick-w { border-color: var(--white-accent); color: var(--white-accent); }
+    .q-btn.pick-b { border-color: var(--black-accent); color: var(--black-accent); }
+    .q-btn:disabled { opacity: 0.6; cursor: default; }
+
+    /* Responsive Table (modern-web-guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(520px, 80vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .table-wrapper table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    .table-wrapper caption {
+      text-align: start;
+      font-weight: 700;
+      font-size: 0.98rem;
+      padding: 0.8rem 0.95rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .table-wrapper thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+
+    .table-wrapper th,
+    .table-wrapper td {
+      padding: 0.62rem 0.85rem;
+      text-align: start;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .table-wrapper tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 700;
+    }
+
+    @container (width < 600px) {
+      .table-wrapper table,
+      .table-wrapper thead,
+      .table-wrapper tbody,
+      .table-wrapper tr,
+      .table-wrapper th,
+      .table-wrapper td {
+        display: block;
+      }
+
+      .table-wrapper thead { display: none; }
+
+      .table-wrapper tbody tr {
+        margin: 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        overflow: hidden;
+      }
+
+      .table-wrapper tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+        border-block-end: 1px solid var(--border);
+      }
+
+      .table-wrapper table {
+        --label-2: "White Wins (316)";
+        --label-3: "Black Wins (300)";
+        --label-4: "Edge / Takeaway";
+      }
+
+      .table-wrapper td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 700; color: var(--white-accent); }
+      .table-wrapper td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 700; color: var(--black-accent); }
+      .table-wrapper td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 700; color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- HERO SCOREBOARD -->
+    <section class="hero" aria-label="Scoreboard comparing Dad's White and Black wins">
+      <div class="hero-top">
+        <div class="hero-title">
+          <h1>Dad (<code>mrs97</code>): White Wins vs. Black Wins</h1>
+          <p>Real Chess.com Rapid data across 1,301 games in Jul–Nov 2026 (plus 90-day &amp; all-time Rapid).</p>
+          <p style="margin-top:0.35rem;font-size:0.86rem;"><a href="./" style="font-weight:600;">&larr; Back to post</a> &middot; <a href="trainer.html" style="font-weight:600;">Open Interactive Trainer &rarr;</a></p>
+        </div>
+        <div class="dataset-switcher" role="group" aria-label="Dataset timeframe">
+          <button type="button" class="ds-btn" data-ds="y2026" aria-pressed="true">2026 Active (1,301g)</button>
+          <button type="button" class="ds-btn" data-ds="d90" aria-pressed="false">90-Day (932g)</button>
+          <button type="button" class="ds-btn" data-ds="all" aria-pressed="false">All-Time (2,067g)</button>
+        </div>
+      </div>
+
+      <div class="arena-matchup">
+        <div class="fighter-card white-side">
+          <div class="king-badge" aria-hidden="true">
+            <svg viewBox="0 0 45 45" width="38" height="38">
+              <g fill="#ffffff" stroke="#181a1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22.5 11.63V6M20 8h5" fill="none"/>
+                <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+                <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+              </g>
+            </svg>
+          </div>
+          <div>
+            <div class="fighter-label">As White</div>
+            <div class="fighter-wins" id="w-wins-big">316 wins</div>
+            <div class="fighter-sub" id="w-sub-text">48.5% win rate · 316W–24D–311L (651 games)</div>
+          </div>
+        </div>
+
+        <div class="arena-vs" id="edge-pill">+2.3 pp White</div>
+
+        <div class="fighter-card black-side">
+          <div class="king-badge" aria-hidden="true">
+            <svg viewBox="0 0 45 45" width="38" height="38">
+              <g fill="#1f242b" stroke="#0b0d10" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22.5 11.63V6M20 8h5" fill="none" stroke="#126e53"/>
+                <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+                <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+                <path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" fill="none" stroke="#dce3ec"/>
+              </g>
+            </svg>
+          </div>
+          <div>
+            <div class="fighter-label">As Black</div>
+            <div class="fighter-wins" id="b-wins-big">300 wins</div>
+            <div class="fighter-sub" id="b-sub-text">46.2% win rate (300 of 650 Black games) · 23D–327L</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="balance-wrap">
+        <div class="balance-labels">
+          <span id="bal-w-lbl">Of 616 total wins → 51.3% as White (316)</span>
+          <span id="bal-b-lbl">48.7% as Black (300)</span>
+        </div>
+        <div class="balance-bar" aria-hidden="true">
+          <div class="balance-w" id="bal-w"></div>
+          <div class="balance-b" id="bal-b"></div>
+        </div>
+        <p class="math-explainer" id="math-explainer">
+          <strong>Two different denominators:</strong> <strong>Win rate (48.5%)</strong> = White wins out of <em>all White games</em> (<code>316 ÷ 651</code>, including draws &amp; losses). <strong>Share of wins (51.3%)</strong> = White wins out of <em>his 616 total wins</em> (<code>316 ÷ 616</code>, ignoring draws &amp; losses).
+        </p>
+      </div>
+
+      <div class="ref-strip" aria-label="Reference benchmarks for White's first-move advantage">
+        <div class="ref-item">
+          <strong>Dad (<code>mrs97</code>, ~1170 Rapid)</strong>
+          <div class="ref-stat">+2.3 pp win-rate edge</div>
+          <div>2026 total score (Wins + &frac12; Draws): <strong>50.4%</strong> White vs. <strong>47.9%</strong> Black (+3.7 pp all-time).</div>
+        </div>
+        <div class="ref-item">
+          <strong>Master / Grandmaster Level</strong>
+          <div class="ref-stat">54%–56% White total score</div>
+          <div>A <strong>+8 to +12 pp</strong> score edge over Black (44%–46%), winning <strong>~55%–64%</strong> of non-drawn decisive games.</div>
+        </div>
+        <div class="ref-item">
+          <strong>Theoretical / Top Engine</strong>
+          <div class="ref-stat">~+0.20 to +0.35 pawns</div>
+          <div>Move 1 gives ~&frac14;-pawn initiative. Perfect play is believed to be a draw, though White takes ~86% of decisive engine wins.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHESS.COM RATING DISTRIBUTION & PERCENTILE -->
+    <section class="card" aria-label="Chess.com Rapid rating distribution and percentile">
+      <div class="card-head">
+        <h2>Where Does Dad (1169) Rank on Chess.com?</h2>
+        <span class="pct-badge">Official Chess.com Stat: 92.4th Percentile (Top 7.6%)</span>
+      </div>
+      <div class="elo-pills" id="elo-pills" role="group" aria-label="Rating milestones"></div>
+      <svg id="elo-svg" class="chart-svg" viewBox="0 0 760 210" role="img" aria-label="Chess.com Rapid rating distribution curve showing median near 600 and Dad at 1169 (92.4th percentile)"></svg>
+      <div class="insight-pill" id="elo-insight">
+        <strong>Way above average on Chess.com:</strong> At <strong>1169</strong> Rapid, Dad outranks <strong>92.4%</strong> of Chess.com's Rapid pool (~500+ points above the ~600–650 site median). For context, over-the-board club tournament players typically average higher (~1400–1800), which is why 1169 is strong casual/intermediate—and right next to your <strong>1182</strong> Rapid rating!
+      </div>
+    </section>
+
+    <!-- ROW 1: SPEED OF VICTORY + MONTHLY SEESAW -->
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-head">
+          <h2>1. Speed of Victory (Moves to Win)</h2>
+          <span>Click any bracket</span>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background: var(--white-accent);"></span>White Wins (316)</span>
+          <span><span class="legend-dot" style="background: var(--black-accent);"></span>Black Wins (300)</span>
+        </div>
+        <svg id="speed-svg" class="chart-svg" viewBox="0 0 460 220" role="img" aria-label="Bar chart comparing game length in moves for White wins versus Black wins"></svg>
+        <div class="insight-pill" id="speed-insight">
+          <strong>White sprints early, Black grinds late:</strong> 40.8% of White wins end before move 30 (vs. 34.3% for Black), whereas Black wins spike in moves 40–49 (25.3% vs. 16.8%).
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>2. The 2026 Monthly Win-Rate Seesaw</h2>
+          <span>Click a month node</span>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background: var(--white-accent);"></span>White Win %</span>
+          <span><span class="legend-dot" style="background: var(--black-accent);"></span>Black Win %</span>
+        </div>
+        <svg id="month-svg" class="chart-svg" viewBox="0 0 460 220" role="img" aria-label="Line chart of White and Black monthly win percentages from July to November 2026"></svg>
+        <div class="insight-pill" id="month-insight">
+          <strong>November surge as White:</strong> Dad is hitting his 2026 high as White right now in November (<strong>53.8%</strong>, 70/130) while Black dipped to 45.7% after peaking in October (49.7%).
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 2: PLAYSTYLE DNA + TERMINATIONS -->
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-head">
+          <h2>3. Tug-of-War: Winning Style DNA</h2>
+          <span>2026 wins (316 vs. 300)</span>
+        </div>
+        <div class="dna-list" id="dna-list"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>4. How Opponents Fall in His Wins</h2>
+          <span>Almost identical symmetry!</span>
+        </div>
+
+        <div class="term-group">
+          <div class="term-label"><span>White Wins (316)</span><span>Avg 34.7 moves · 4:26 left</span></div>
+          <div class="seg-bar">
+            <div class="seg seg-resign" style="inline-size: 52.8%" title="Resignation: 167 (52.8%)">Resign 53%</div>
+            <div class="seg seg-mate" style="inline-size: 27.2%" title="Checkmate: 86 (27.2%)">Mate 27%</div>
+            <div class="seg seg-time" style="inline-size: 10.8%" title="Timeout: 34 (10.8%)">11%</div>
+            <div class="seg seg-aband" style="inline-size: 9.2%" title="Abandoned: 29 (9.2%)">9%</div>
+          </div>
+        </div>
+
+        <div class="term-group">
+          <div class="term-label"><span>Black Wins (300)</span><span>Avg 35.6 moves · 4:10 left</span></div>
+          <div class="seg-bar">
+            <div class="seg seg-resign" style="inline-size: 52.0%" title="Resignation: 156 (52.0%)">Resign 52%</div>
+            <div class="seg seg-mate" style="inline-size: 27.7%" title="Checkmate: 83 (27.7%)">Mate 28%</div>
+            <div class="seg seg-time" style="inline-size: 10.0%" title="Timeout: 30 (10.0%)">10%</div>
+            <div class="seg seg-aband" style="inline-size: 10.3%" title="Abandoned: 31 (10.3%)">10%</div>
+          </div>
+        </div>
+
+        <div class="chart-legend" style="flex-wrap: wrap; font-size: 0.78rem;">
+          <span><span class="legend-dot" style="background: #2563eb;"></span>Resignation</span>
+          <span><span class="legend-dot" style="background: #dc2626;"></span>Checkmate</span>
+          <span><span class="legend-dot" style="background: #d97706;"></span>Timeout</span>
+          <span><span class="legend-dot" style="background: #64748b;"></span>Abandoned</span>
+        </div>
+
+        <div class="insight-pill">
+          <strong>The funniest asymmetry:</strong> Opponents resign against Dad in <strong>52.4%</strong> of his wins—yet when <em>Dad</em> is losing as Black, he only resigns <strong>1.8%</strong> of the time!
+        </div>
+
+        <div>
+          <div style="font-weight: 700; font-size: 0.86rem; margin-block-end: 0.35rem;">Time of Day for Wins (EST)</div>
+          <div style="font-size: 0.83rem; color: var(--muted);">
+            Morning (5a–12p): <strong>51 W / 50 B</strong> · Afternoon (12p–5p): <strong>124 W / 112 B</strong> · Evening (5p–10p): <strong>115 W / 114 B</strong> · Late Night (10p–5a): <strong>26 W / 24 B</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 3: TOP WINNING WEAPONS -->
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-head">
+          <h2>5a. Top Weapons in White Wins (316)</h2>
+          <span>98.8% start with <code>1. e4</code></span>
+        </div>
+        <div class="rank-list" id="openings-w"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>5b. Top Defenses in Black Wins (300)</h2>
+          <span>Spread across 4 styles</span>
+        </div>
+        <div class="rank-list" id="openings-b"></div>
+      </article>
+    </section>
+
+    <!-- HALL OF FAME TROPHY SHELF -->
+    <section class="card">
+      <div class="card-head">
+        <h2>6. 2026 Hall of Fame Extremes</h2>
+        <span>Every record links straight to the real Chess.com game</span>
+      </div>
+      <div class="trophy-grid">
+        <div class="trophy-card">
+          <div class="trophy-title">⚡ Fastest Checkmate</div>
+          <div class="trophy-duel">
+            <div class="trophy-side">
+              <span><strong style="color: var(--white-accent);">White: 8 moves</strong> vs. Alom27 (1077)</span>
+              <a href="https://www.chess.com/game/live/187482359816" target="_blank" rel="noopener">View</a>
+            </div>
+            <div class="trophy-side">
+              <span><strong style="color: var(--black-accent);">Black: 19 moves</strong> vs. psking74 (1156)</span>
+              <a href="https://www.chess.com/game/live/173857523018" target="_blank" rel="noopener">View</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="trophy-card">
+          <div class="trophy-title">🏃 Longest Marathon Win</div>
+          <div class="trophy-duel">
+            <div class="trophy-side">
+              <span><strong style="color: var(--white-accent);">White: 81 moves</strong> vs. latinart (1048, Mate)</span>
+              <a href="https://www.chess.com/game/live/174540574868" target="_blank" rel="noopener">View</a>
+            </div>
+            <div class="trophy-side">
+              <span><strong style="color: var(--black-accent);">Black: 84 moves</strong> vs. muadali27 (1077, Time)</span>
+              <a href="https://www.chess.com/game/live/187576389246" target="_blank" rel="noopener">View</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="trophy-card">
+          <div class="trophy-title">🏆 Highest-Rated 2026 Scalp</div>
+          <div class="trophy-duel">
+            <div class="trophy-side">
+              <span><strong style="color: var(--white-accent);">White beat 1355</strong> (jalo47, Jul 8)</span>
+              <a href="https://www.chess.com/game/live/171310217872" target="_blank" rel="noopener">View</a>
+            </div>
+            <div class="trophy-side">
+              <span><strong style="color: var(--black-accent);">Black beat 1305</strong> (bananaman132457, Jul 9)</span>
+              <a href="https://www.chess.com/game/live/171350098468" target="_blank" rel="noopener">View</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="trophy-card">
+          <div class="trophy-title">🎯 Accuracy &amp; Edge-Pawn Habit</div>
+          <div class="trophy-duel">
+            <div class="trophy-side">
+              <span><strong style="color: var(--white-accent);">White: 77.6%</strong> accuracy (16 reviewed)</span>
+              <span>80.7% <code>a3/h3</code></span>
+            </div>
+            <div class="trophy-side">
+              <span><strong style="color: var(--black-accent);">Black: 77.8%</strong> accuracy (14 reviewed)</span>
+              <span>79.3% <code>a6/h6</code></span>
+            </div>
+          </div>
+          <div class="trophy-note">
+            <span><strong>Accuracy (77.6% / 77.8%):</strong> Chess.com's 0–100 Game Review score measuring how closely his moves matched the computer's best moves in wins where Game Review was run (16 White wins, 14 Black wins).</span>
+            <span><strong>Edge-Pawn Habit (80.7% <code>a3/h3</code> · 79.3% <code>a6/h6</code>):</strong> How often he pushes a corner/edge pawn one square forward (<code>a3</code> or <code>h3</code> as White; <code>a6</code> or <code>h6</code> as Black) within the first 8 moves of a win—a defensive reflex to stop your bishops or knights from pinning or jumping in, even though it spends an early turn instead of getting pieces out.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FUN MINI-GAME -->
+    <section class="quiz-card" aria-label="White Win or Black Win guessing game">
+      <div class="card-head">
+        <h2>7. Mini-Game: "White Win or Black Win?"</h2>
+        <span id="quiz-score-pill">Question 1 of 5 · Score: 0</span>
+      </div>
+      <div class="quiz-q" id="quiz-q-text">Loading question…</div>
+      <div class="quiz-btns" id="quiz-btns">
+        <button type="button" class="q-btn pick-w" id="guess-w-btn">His White Wins</button>
+        <button type="button" class="q-btn pick-b" id="guess-b-btn">His Black Wins</button>
+        <button type="button" class="q-btn" id="quiz-next-btn" hidden>Next Question &rarr;</button>
+      </div>
+      <div class="insight-pill" id="quiz-feedback" hidden></div>
+    </section>
+
+    <!-- RESPONSIVE SUMMARY TABLE -->
+    <div tabindex="0" role="region" aria-labelledby="tale-caption" class="table-wrapper">
+      <table>
+        <caption id="tale-caption">Full Tale of the Tape: Dad's (<code>mrs97</code>) 2026 White Wins vs. Black Wins</caption>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>White Wins (n = 316)</th>
+            <th>Black Wins (n = 300)</th>
+            <th>Edge / Takeaway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Overall Record (2026)</th>
+            <td>316W–24D–311L (48.5% W)</td>
+            <td>300W–23D–327L (46.2% W)</td>
+            <td><strong>White +2.3 pp</strong> (all-time +3.7 pp)</td>
+          </tr>
+          <tr>
+            <th>Avg / Median Game Length</th>
+            <td>34.7 / 33.0 moves</td>
+            <td>35.6 / 35.0 moves</td>
+            <td>White wins faster (40.8% &lt;30m)</td>
+          </tr>
+          <tr>
+            <th>Kingside Castle (<code>O-O</code>)</th>
+            <td>69.0% (218 games)</td>
+            <td>58.7% (176 games)</td>
+            <td>White castles kingside +10.3 pp more</td>
+          </tr>
+          <tr>
+            <th>Queenside Castle (<code>O-O-O</code>)</th>
+            <td>6.3% (20 games)</td>
+            <td>12.3% (37 games)</td>
+            <td>Black goes opposite-side ~2x as often</td>
+          </tr>
+          <tr>
+            <th>Never Castled in Win</th>
+            <td>24.7% (78 games)</td>
+            <td>29.0% (87 games)</td>
+            <td>White median castle move 11.5 vs. 14.0</td>
+          </tr>
+          <tr>
+            <th>Early Edge Pawn (<code>a3/h3</code> vs <code>a6/h6</code>)</th>
+            <td>80.7% (first 8 moves)</td>
+            <td>79.3% (first 8 moves)</td>
+            <td>Identical signature habit on both colors</td>
+          </tr>
+          <tr>
+            <th>Clock Left / Pace</th>
+            <td>4:26 median (9.3s/move)</td>
+            <td>4:10 median (9.6s/move)</td>
+            <td>Slightly faster &amp; cleaner clock as White</td>
+          </tr>
+          <tr>
+            <th>Avg Opponent Rating Beaten</th>
+            <td>1119.9</td>
+            <td>1121.4</td>
+            <td>Virtually identical opponent strength</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const DATASETS = {
+      y2026: {
+        wWins: 316, wGames: 651, wPct: "48.5%", wSub: "48.5% win rate (316 of 651 White games) · 24D–311L",
+        bWins: 300, bGames: 650, bPct: "46.2%", bSub: "46.2% win rate (300 of 650 Black games) · 23D–327L",
+        edge: "+2.3 pp White"
+      },
+      d90: {
+        wWins: 231, wGames: 466, wPct: "49.6%", wSub: "49.6% win rate (231 of 466 White games) · 15D–220L",
+        bWins: 216, bGames: 466, bPct: "46.4%", bSub: "46.4% win rate (216 of 466 Black games) · 19D–231L",
+        edge: "+3.2 pp White"
+      },
+      all: {
+        wWins: 524, wGames: 1036, wPct: "50.6%", wSub: "50.6% win rate (524 of 1,036 White games) · 37D–475L",
+        bWins: 484, bGames: 1031, bPct: "46.9%", bSub: "46.9% win rate (484 of 1,031 Black games) · 36D–511L",
+        edge: "+3.7 pp White"
+      }
+    };
+
+    function setDataset(key) {
+      const d = DATASETS[key];
+      document.querySelectorAll(".ds-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", b.dataset.ds === key ? "true" : "false");
+      });
+      document.getElementById("w-wins-big").textContent = `${d.wWins} wins`;
+      document.getElementById("w-sub-text").textContent = d.wSub;
+      document.getElementById("b-wins-big").textContent = `${d.bWins} wins`;
+      document.getElementById("b-sub-text").textContent = d.bSub;
+      document.getElementById("edge-pill").textContent = d.edge;
+      const tot = d.wWins + d.bWins;
+      const wShare = (100 * d.wWins / tot).toFixed(1);
+      const bShare = (100 * d.bWins / tot).toFixed(1);
+      document.getElementById("bal-w-lbl").textContent = `Of ${tot.toLocaleString()} total wins → ${wShare}% as White (${d.wWins})`;
+      document.getElementById("bal-b-lbl").textContent = `${bShare}% as Black (${d.bWins})`;
+      document.getElementById("math-explainer").innerHTML = `<strong>Two different denominators:</strong> <strong>Win rate (${d.wPct})</strong> = White wins out of <em>all White games</em> (<code>${d.wWins} ÷ ${d.wGames.toLocaleString()}</code>, including draws &amp; losses). <strong>Share of wins (${wShare}%)</strong> = White wins out of <em>his ${tot.toLocaleString()} total wins</em> (<code>${d.wWins} ÷ ${tot.toLocaleString()}</code>, ignoring draws &amp; losses).`;
+      document.getElementById("bal-w").style.inlineSize = `${wShare}%`;
+      document.getElementById("bal-b").style.inlineSize = `${bShare}%`;
+    }
+
+    document.querySelectorAll(".ds-btn").forEach((b) => {
+      b.addEventListener("click", () => setDataset(b.dataset.ds));
+    });
+
+    // 1. Speed of Victory SVG Chart
+    const SPEED_DATA = [
+      { label: "<20", w: 49, wp: 15.5, b: 38, bp: 12.7, note: "Under 20 moves: White scores 49 quick knockouts (15.5%) including an 8-move Italian mate, vs. 38 for Black (12.7%)." },
+      { label: "20–29", w: 80, wp: 25.3, b: 65, bp: 21.7, note: "Moves 20–29: White dominates early middlegame tactical conversions (80 wins = 25.3% vs. 65 = 21.7%)." },
+      { label: "30–39", w: 82, wp: 25.9, b: 84, bp: 28.0, note: "Moves 30–39: Almost dead even (82 White vs. 84 Black wins)—the busiest knockout window." },
+      { label: "40–49", w: 53, wp: 16.8, b: 76, bp: 25.3, note: "Moves 40–49: Black's sweet spot! 25.3% of all Black wins happen here as Dad outlasts opponents in late middlegames/endgames." },
+      { label: "50+", w: 52, wp: 16.5, b: 37, bp: 12.3, note: "50+ move marathons: White actually wins more 50+ move games (52 vs. 37), peaking at an 81-move checkmate!" }
+    ];
+
+    function renderSpeedChart(activeIdx = 3) {
+      const svg = document.getElementById("speed-svg");
+      const maxPct = 32;
+      const chartH = 160;
+      const baseY = 185;
+      let html = "";
+      [0, 10, 20, 30].forEach((tick) => {
+        const y = baseY - (tick / maxPct) * chartH;
+        html += `<line x1="36" y1="${y}" x2="450" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />`;
+        html += `<text x="30" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${tick}%</text>`;
+      });
+      SPEED_DATA.forEach((d, i) => {
+        const gx = 54 + i * 80;
+        const wh = (d.wp / maxPct) * chartH;
+        const bh = (d.bp / maxPct) * chartH;
+        const isAct = i === activeIdx;
+        html += `<g class="bar-group interactive-hit" data-idx="${i}">`;
+        if (isAct) {
+          html += `<rect x="${gx - 6}" y="18" width="66" height="${baseY - 14}" rx="8" fill="var(--surface-alt)" stroke="var(--border)" />`;
+        }
+        html += `<rect x="${gx}" y="${baseY - wh}" width="24" height="${wh}" rx="4" fill="var(--white-accent)" />`;
+        html += `<text x="${gx + 12}" y="${baseY - wh - 5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--white-accent)">${d.w}</text>`;
+        html += `<rect x="${gx + 28}" y="${baseY - bh}" width="24" height="${bh}" rx="4" fill="var(--black-accent)" />`;
+        html += `<text x="${gx + 40}" y="${baseY - bh - 5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--black-accent)">${d.b}</text>`;
+        html += `<text x="${gx + 26}" y="205" text-anchor="middle" font-size="12" font-weight="${isAct ? "800" : "600"}" fill="var(--text)">${d.label}m</text>`;
+        html += `</g>`;
+      });
+      svg.innerHTML = html;
+      svg.querySelectorAll(".bar-group").forEach((g) => {
+        g.addEventListener("click", () => {
+          const i = Number(g.dataset.idx);
+          document.getElementById("speed-insight").textContent = SPEED_DATA[i].note;
+          renderSpeedChart(i);
+        });
+      });
+    }
+
+    // 2. Monthly Seesaw Line SVG Chart
+    const MONTH_DATA = [
+      { m: "Jul", wg: 66, ww: 25, wp: 37.9, bg: 63, bw: 26, bp: 41.3, note: "July 2026 (return from 2-yr break): Black actually outperformed White (41.3% vs 37.9%) as his rating dropped from 1356 down toward 1140." },
+      { m: "Aug", wg: 123, ww: 62, wp: 50.4, bg: 125, bw: 59, bp: 47.2, note: "August 2026: White crossed 50% (50.4%, 62/123) while playing 96% Scandinavian (1...d5) as Black (47.2%)." },
+      { m: "Sep", wg: 161, ww: 83, wp: 51.6, bg: 164, bw: 72, bp: 43.9, note: "September 2026: Biggest gap (+7.7 pp White!). White climbed to 51.6% while Black struggled at 43.9%." },
+      { m: "Oct", wg: 171, ww: 76, wp: 44.4, bg: 169, bw: 84, bp: 49.7, note: "October 2026 (The Flip!): Dad switched Black from 1...d5 to 1...e5 2...d6—Black jumped to 49.7% (84 wins) while White dipped to 44.4%." },
+      { m: "Nov", wg: 130, ww: 70, wp: 53.8, bg: 129, bw: 59, bp: 45.7, note: "November 2026 (Right Now): White hit its 2026 peak at 53.8% (70/130) while Black sits at 45.7% during his switch to 1...d6." }
+    ];
+
+    function renderMonthChart(activeIdx = 4) {
+      const svg = document.getElementById("month-svg");
+      const minY = 35, maxY = 58;
+      const baseY = 185, topY = 24;
+      const yPos = (pct) => baseY - ((pct - minY) / (maxY - minY)) * (baseY - topY);
+      const xPos = (i) => 66 + i * 86;
+
+      let html = "";
+      [40, 45, 50, 55].forEach((tick) => {
+        const y = yPos(tick);
+        html += `<line x1="38" y1="${y}" x2="444" y2="${y}" stroke="var(--border)" stroke-dasharray="${tick === 50 ? "5 3" : "2 3"}" />`;
+        html += `<text x="32" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${tick}%</text>`;
+      });
+
+      const wPts = MONTH_DATA.map((d, i) => `${xPos(i)},${yPos(d.wp)}`).join(" ");
+      const bPts = MONTH_DATA.map((d, i) => `${xPos(i)},${yPos(d.bp)}`).join(" ");
+      html += `<polyline fill="none" stroke="var(--white-accent)" stroke-width="3" points="${wPts}" />`;
+      html += `<polyline fill="none" stroke="var(--black-accent)" stroke-width="3" points="${bPts}" />`;
+
+      MONTH_DATA.forEach((d, i) => {
+        const x = xPos(i), yw = yPos(d.wp), yb = yPos(d.bp);
+        const isAct = i === activeIdx;
+        html += `<g class="interactive-hit" data-idx="${i}">`;
+        if (isAct) {
+          html += `<line x1="${x}" y1="16" x2="${x}" y2="${baseY}" stroke="var(--border)" stroke-width="2" />`;
+        }
+        html += `<circle cx="${x}" cy="${yw}" r="${isAct ? 7 : 5}" fill="var(--white-accent)" stroke="var(--surface)" stroke-width="2" />`;
+        html += `<circle cx="${x}" cy="${yb}" r="${isAct ? 7 : 5}" fill="var(--black-accent)" stroke="var(--surface)" stroke-width="2" />`;
+        html += `<text x="${x}" y="${yw - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--white-accent)">${d.wp}%</text>`;
+        html += `<text x="${x}" y="${yb + 16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--black-accent)">${d.bp}%</text>`;
+        html += `<text x="${x}" y="206" text-anchor="middle" font-size="12" font-weight="${isAct ? "800" : "600"}" fill="var(--text)">${d.m}</text>`;
+        html += `</g>`;
+      });
+      svg.innerHTML = html;
+      svg.querySelectorAll(".interactive-hit").forEach((g) => {
+        g.addEventListener("click", () => {
+          const i = Number(g.dataset.idx);
+          document.getElementById("month-insight").textContent = MONTH_DATA[i].note;
+          renderMonthChart(i);
+        });
+      });
+    }
+
+    // 3. Playstyle DNA Tug-of-War Bars
+    const DNA_ROWS = [
+      { name: "Kingside Castling (O-O)", wVal: "69.0%", bVal: "58.7%", wPct: 69, bPct: 58.7, sub: "White castles kingside much more reliably (+10.3 pp)" },
+      { name: "Queenside Castling (O-O-O)", wVal: "6.3%", bVal: "12.3%", wPct: 25, bPct: 50, sub: "Black goes queenside nearly twice as often (37 vs. 20 wins)" },
+      { name: "Quick Wins (<30 moves)", wVal: "40.8%", bVal: "34.3%", wPct: 60, bPct: 50, sub: "129 White sprints vs. 103 Black sprints" },
+      { name: "Late-Game Wins (40–49m)", wVal: "16.8%", bVal: "25.3%", wPct: 40, bPct: 60, sub: "Black wins more often in moves 40–49 (76 vs. 53)" },
+      { name: "Castle Move Speed (Median)", wVal: "Move 11.5", bVal: "Move 14", wPct: 72, bPct: 58, sub: "Gets his king tucked 2.5 moves earlier as White" },
+      { name: "Early Edge Pawn (a3/h3 vs a6/h6)", wVal: "80.7%", bVal: "79.3%", wPct: 80.7, bPct: 79.3, sub: "Plays a3/h3 or a6/h6 in ~4 out of 5 wins regardless of color!" }
+    ];
+
+    function renderDna() {
+      const el = document.getElementById("dna-list");
+      el.innerHTML = DNA_ROWS.map((r) => `
+        <div class="dna-row">
+          <div class="dna-top">
+            <span class="dna-val-w">${r.wVal}</span>
+            <span class="dna-name">${r.name}</span>
+            <span class="dna-val-b">${r.bVal}</span>
+          </div>
+          <div class="dna-track" aria-hidden="true">
+            <div class="dna-half-w"><div class="dna-fill-w" style="inline-size: ${r.wPct}%"></div></div>
+            <div class="dna-half-b"><div class="dna-fill-b" style="inline-size: ${r.bPct}%"></div></div>
+          </div>
+          <div class="dna-sub">${r.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    // 4. Top Openings Lists
+    const OPENINGS_W = [
+      { name: "1. e4 e5 2. Bc4 (Bishop's Opening)", count: 120, pct: 38.0 },
+      { name: "1. e4 e5 2. Nf3 (Open Games)", count: 59, pct: 18.7 },
+      { name: "Other 1. e4 sidelines", count: 41, pct: 13.0 },
+      { name: "vs. 1...d5 (Queen captures)", count: 31, pct: 9.8 },
+      { name: "vs. 1...c5 (Sicilian)", count: 27, pct: 8.5 },
+      { name: "vs. 1...e6 (French)", count: 18, pct: 5.7 }
+    ];
+
+    const OPENINGS_B = [
+      { name: "1. e4 d5 (Jul–Sep main weapon)", count: 88, pct: 29.3 },
+      { name: "1. e4 e5 ...d6 (Oct–Nov main weapon)", count: 76, pct: 25.3 },
+      { name: "vs. 1. d4 (1...d5 defenses)", count: 60, pct: 20.0 },
+      { name: "Other 1. e4 / flank defenses", count: 33, pct: 11.0 },
+      { name: "1. e4 d6 (New Nov fortress)", count: 29, pct: 9.7 },
+      { name: "Other 1. e4 e5", count: 14, pct: 4.7 }
+    ];
+
+    function renderOpenings(id, rows, barClass) {
+      const max = rows[0].pct;
+      document.getElementById(id).innerHTML = rows.map((r) => `
+        <div class="rank-item">
+          <div class="rank-meta">
+            <span>${r.name}</span>
+            <strong>${r.count} (${r.pct}%)</strong>
+          </div>
+          <div class="rank-bar-bg">
+            <div class="${barClass}" style="inline-size: ${Math.round((r.pct / max) * 100)}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // 5. Mini-Game Quiz ("White Win or Black Win?")
+    const QUIZ = [
+      {
+        q: "1. Which side had Dad's fastest non-forfeit checkmate of 2026 — an 8-move blitzkrieg?",
+        ans: "w",
+        exp: "White! He checkmated Alom27 in just 8 moves in an Italian Game on Nov 18, 2026 (vs. 19 moves for his fastest Black mate)."
+      },
+      {
+        q: "2. Which side had the BIGGER share of 40–49 move late-game grind victories (25.3% vs. 16.8%)?",
+        ans: "b",
+        exp: "Black! A full quarter of his Black wins happen in moves 40–49, where his stubborn defense wears opponents down."
+      },
+      {
+        q: "3. Which side castles queenside (O-O-O) almost TWICE as often in wins (12.3% vs. 6.3%)?",
+        ans: "b",
+        exp: "Black! He castles queenside in 12.3% of Black wins (37 games) compared to just 6.3% as White (20 games)."
+      },
+      {
+        q: "4. Which side hit a 2026 monthly high of 53.8% win rate in November 2026?",
+        ans: "w",
+        exp: "White! While he's been experimenting as Black in November (45.7%), his White play is at its sharpest level of the year (53.8%)."
+      },
+      {
+        q: "5. Which side held a longer marathon record (84 moves vs. 81 moves) AND beat a 1305–1355 opponent?",
+        ans: "b",
+        exp: "Tricky one—the 84-move marathon win was Black (Nov 19 timeout vs. muadali27), though White's highest 2026 scalp (1355) edged Black's (1305)!"
+      }
+    ];
+
+    let qIdx = 0, qScore = 0;
+    const qText = document.getElementById("quiz-q-text");
+    const qPill = document.getElementById("quiz-score-pill");
+    const qFeedback = document.getElementById("quiz-feedback");
+    const gW = document.getElementById("guess-w-btn");
+    const gB = document.getElementById("guess-b-btn");
+    const qNext = document.getElementById("quiz-next-btn");
+
+    function loadQ() {
+      const item = QUIZ[qIdx];
+      qText.textContent = item.q;
+      qPill.textContent = `Question ${qIdx + 1} of ${QUIZ.length} · Score: ${qScore}`;
+      qFeedback.hidden = true;
+      qNext.hidden = true;
+      gW.disabled = false;
+      gB.disabled = false;
+    }
+
+    function answerQ(pick) {
+      const item = QUIZ[qIdx];
+      const right = pick === item.ans;
+      if (right) qScore++;
+      gW.disabled = true;
+      gB.disabled = true;
+      qFeedback.hidden = false;
+      qFeedback.textContent = (right ? "Spot on! " : "Good guess—actually ") + item.exp;
+      qPill.textContent = `Question ${qIdx + 1} of ${QUIZ.length} · Score: ${qScore}`;
+      qNext.textContent = qIdx + 1 < QUIZ.length ? "Next Question →" : `Play Again (${qScore}/${QUIZ.length}) ↻`;
+      qNext.hidden = false;
+    }
+
+    gW.addEventListener("click", () => answerQ("w"));
+    gB.addEventListener("click", () => answerQ("b"));
+    qNext.addEventListener("click", () => {
+      if (qIdx + 1 < QUIZ.length) {
+        qIdx++;
+      } else {
+        qIdx = 0;
+        qScore = 0;
+      }
+      loadQ();
+    });
+
+    // 6. Chess.com Rating Distribution Curve
+    const ELO_MILESTONES = [
+      { id: "med", elo: 625, label: "Chess.com Median (~600–650)", short: "Median ~625", pct: "~50th pct", color: "var(--muted)", note: "Chess.com Median (~600–650 Rapid): Half of all Chess.com Rapid accounts sit at or below ~600–650 (because millions of casual beginners join there). Active 90-day filters raise the median closer to ~800–1000." },
+      { id: "1000", elo: 1000, label: "1000 Milestone", short: "1000", pct: "~80th pct", color: "var(--muted)", note: "1000 Rapid (~80th–81st percentile): Already stronger than roughly 4 out of 5 accounts on Chess.com." },
+      { id: "dad", elo: 1169, label: "Dad Now (1169)", short: "Dad 1169", pct: "92.4th pct", color: "var(--black-accent)", note: "Dad Now (1169 Rapid — 92.4th Percentile / Top 7.6%): Verified directly on Chess.com's Rapid stats page. ~500+ points above the overall Chess.com median, and right in solid intermediate territory." },
+      { id: "jacob", elo: 1182, label: "You (jacobcs 1182)", short: "You 1182", pct: "~92.7th pct", color: "var(--white-accent)", note: "You (jacobcs, 1182 Rapid): Virtually identical rating to Dad (1169), plus ~1522 Tactics vs. his ~1551 Tactics. Today's match is a true dead-even toss-up on rating!" },
+      { id: "peak", elo: 1413, label: "Dad Peak (1413, Jan 2022)", short: "Peak 1413", pct: "~95th+ pct", color: "var(--accent)", note: "Dad's All-Time Peak (1413 Rapid, Jan 9, 2022): Top ~5% on Chess.com—solid club-player level. His 2026 Rapid rating has floated between 1031 and 1365 (currently 1169)." }
+    ];
+
+    function renderEloChart(activeId = "dad") {
+      const pillsEl = document.getElementById("elo-pills");
+      pillsEl.innerHTML = ELO_MILESTONES.map((m) => `
+        <button type="button" class="elo-pill" data-id="${m.id}" aria-pressed="${m.id === activeId}">${m.label} · ${m.pct}</button>
+      `).join("");
+      pillsEl.querySelectorAll(".elo-pill").forEach((b) => {
+        b.addEventListener("click", () => {
+          const item = ELO_MILESTONES.find((x) => x.id === b.dataset.id);
+          document.getElementById("elo-insight").textContent = item.note;
+          renderEloChart(item.id);
+        });
+      });
+
+      const svg = document.getElementById("elo-svg");
+      const minE = 300, maxE = 1900;
+      const leftX = 36, rightX = 735, baseY = 172, topY = 24;
+      const xOf = (e) => leftX + ((e - minE) / (maxE - minE)) * (rightX - leftX);
+
+      // Right-skewed Chess.com Rapid density curve peaking around ~620
+      const samples = [];
+      for (let e = 300; e <= 1900; e += 20) {
+        const z = (Math.log(Math.max(e - 140, 80)) - Math.log(500)) / 0.56;
+        const density = Math.exp(-0.5 * z * z) / (Math.max(e - 140, 80) * 0.56);
+        samples.push({ e, d: density });
+      }
+      const maxD = Math.max(...samples.map((s) => s.d));
+      const yOf = (d) => baseY - (d / maxD) * (baseY - topY);
+
+      const linePts = samples.map((s) => `${xOf(s.e).toFixed(1)},${yOf(s.d).toFixed(1)}`).join(" ");
+      const belowSamples = samples.filter((s) => s.e <= 1169);
+      const aboveSamples = samples.filter((s) => s.e >= 1169);
+      const belowArea = `${xOf(300)},${baseY} ` + belowSamples.map((s) => `${xOf(s.e).toFixed(1)},${yOf(s.d).toFixed(1)}`).join(" ") + ` ${xOf(1169).toFixed(1)},${baseY}`;
+      const aboveArea = `${xOf(1169).toFixed(1)},${baseY} ` + aboveSamples.map((s) => `${xOf(s.e).toFixed(1)},${yOf(s.d).toFixed(1)}`).join(" ") + ` ${xOf(1900)},${baseY}`;
+
+      let html = `
+        <polygon points="${belowArea}" fill="var(--surface-alt)" opacity="0.95" />
+        <polygon points="${aboveArea}" fill="var(--black-soft)" opacity="0.95" />
+        <polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${linePts}" />
+        <line x1="${leftX}" y1="${baseY}" x2="${rightX}" y2="${baseY}" stroke="var(--border)" />
+        <text x="${xOf(760)}" y="${baseY - 22}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--muted)">92.4% of Chess.com Rapid below Dad</text>
+        <text x="${xOf(1480)}" y="${baseY - 48}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--black-accent)">Top 7.6%</text>
+      `;
+
+      [400, 600, 800, 1000, 1200, 1400, 1600, 1800].forEach((tick) => {
+        const tx = xOf(tick);
+        html += `<line x1="${tx}" y1="${baseY}" x2="${tx}" y2="${baseY + 5}" stroke="var(--border)" />`;
+        html += `<text x="${tx}" y="${baseY + 18}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${tick}</text>`;
+      });
+
+      ELO_MILESTONES.forEach((m, idx) => {
+        const mx = xOf(m.elo);
+        const isAct = m.id === activeId;
+        const labelY = m.id === "jacob" ? 30 : (m.id === "dad" ? 46 : 16);
+        html += `<g class="interactive-hit" data-id="${m.id}">`;
+        html += `<line x1="${mx}" y1="${labelY + 4}" x2="${mx}" y2="${baseY}" stroke="${m.color}" stroke-width="${isAct ? 2.8 : 1.6}" stroke-dasharray="${isAct ? "" : "4 3"}" />`;
+        html += `<circle cx="${mx}" cy="${baseY}" r="${isAct ? 5.5 : 4}" fill="${m.color}" />`;
+        html += `<text x="${mx}" y="${labelY}" text-anchor="middle" font-size="10.5" font-weight="${isAct ? "800" : "600"}" fill="${m.color}">${m.short}</text>`;
+        html += `</g>`;
+      });
+
+      svg.innerHTML = html;
+      svg.querySelectorAll(".interactive-hit").forEach((g) => {
+        g.addEventListener("click", () => {
+          const item = ELO_MILESTONES.find((x) => x.id === g.dataset.id);
+          document.getElementById("elo-insight").textContent = item.note;
+          renderEloChart(item.id);
+        });
+      });
+    }
+
+    // Init
+    setDataset("y2026");
+    renderEloChart("dad");
+    renderSpeedChart(3);
+    renderMonthChart(4);
+    renderDna();
+    renderOpenings("openings-w", OPENINGS_W, "rank-bar-w");
+    renderOpenings("openings-b", OPENINGS_B, "rank-bar-b");
+    loadQ();
+  </script>
+</body>
+</html>

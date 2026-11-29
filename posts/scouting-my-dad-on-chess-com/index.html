@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/styles/theme.js"></script>
+    <meta name="theme-color" content="#fef9ee">
+    <title>Scouting My Dad on Chess.com | Jacob Stephens' Personal Site</title>
+    <meta name="description" content="What 1,301 public Rapid games revealed about my dad's chess habits before an untimed match - and two interactive browser tools to practice the lines and read the split.">
+    <meta property="og:title" content="Scouting My Dad on Chess.com">
+    <meta property="og:description" content="What 1,301 public Rapid games revealed about my dad's chess habits before an untimed match - and two interactive browser tools to practice the lines and read the split.">
+    <meta property="og:type" content="article">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:creator" content="Jacob Stephens">
+    <meta name="twitter:title" content="Scouting My Dad on Chess.com">
+    <meta name="twitter:description" content="What 1,301 public Rapid games revealed about my dad's chess habits before an untimed match - and two interactive browser tools to practice the lines and read the split.">
+    <!-- Umami (self-hosted) - analytics + session replay -->
+    <script defer src="https://analytics.stephens.page/script.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+    <script defer src="https://analytics.stephens.page/recorder.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+    <link rel="icon" href="/favicon-32x32.png" type="image/png">
+    <link rel="stylesheet" href="/styles/reset.css">
+    <link rel="stylesheet" href="/styles/style.css?v=23">
+    <style>
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+            gap: 1.1rem;
+            margin: 1.5rem 0 2rem;
+            max-width: var(--max-width);
+        }
+
+        .tool-card {
+            background: var(--paper-deep);
+            padding: 1.25rem 1.35rem;
+            border-radius: 0.125rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .tool-card h3 {
+            margin: 0;
+        }
+
+        .tool-card p {
+            margin: 0;
+            font-size: 0.98rem;
+            line-height: 1.58;
+            color: var(--ink-soft);
+        }
+
+        .tool-link {
+            margin-top: auto;
+            padding-top: 0.4rem;
+            font-family: "Work Sans", sans-serif;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .stat-table th,
+        .stat-table td {
+            text-align: left;
+            padding: 0.55rem 0.7rem 0.55rem 0;
+            vertical-align: top;
+        }
+
+        .stat-table thead th {
+            font-family: "Work Sans", sans-serif;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+
+        .stat-table tbody tr {
+            background: transparent;
+        }
+
+        .stat-table tbody tr:nth-child(odd) {
+            background: var(--paper-deep);
+        }
+
+        .stat-table tbody tr th,
+        .stat-table tbody tr td {
+            padding-left: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <h1 class="title">Scouting My Dad on Chess.com</h1>
+    <p class="center">
+        <span>
+            <a href="https://jacobstephens.net">Jacob&nbsp;Stephens</a>
+        </span>&emsp;
+        <span>November&nbsp;29,&nbsp;2026</span>&emsp;
+        <span>~1,350&nbsp;words</span>&emsp;
+        <span>General</span>&emsp;
+        <span>AI-assisted</span>
+    </p>
+    <p class="post-meta-nav"><a href="/posts/">All posts</a> &middot; <a href="/posts/#general">General</a> &middot; <a href="/posts/#ai-assisted">AI-assisted</a></p>
+    <p class="post-meta-nav"><a href="/posts/choosing-a-pack-n-play/">Previous post: Choosing a Pack 'n Play</a></p>
+
+    <p>Grandmaster preparation usually starts 15 or 20 moves deep, because nobody at 2700 Elo hands over an easy edge in move four. Before an untimed over-the-board match against my dad (<a href="https://www.chess.com/member/mrs97">mrs97</a> on Chess.com), I pulled his 1,301 public 10+0 Rapid games from July through November 2026 to see if amateur scouting works any faster. At 1169 Rapid, it does: six moves of Queen's Gambit prep put him into positions where White scored 69.4%, and building two small browser tools turned raw PGNs into something I could actually practice on a board.</p>
+
+    <p class="option-tldr-fork"><strong>If you just want to try the tools:</strong> launch the <a href="trainer.html">Interactive Chess Trainer</a> (24 interactive board drills and 6 game tapes) or inspect the <a href="white-vs-black-wins.html">White Wins vs. Black Wins visual breakdown</a> (1,301 games, Chess.com rating percentile curve, and quiz).</p>
+
+    <div class="tool-grid" aria-label="Interactive scouting tools">
+        <section class="tool-card">
+            <h3>Interactive Chess Trainer</h3>
+            <p>12 opening drills (11 White lines built around <code>1. d4</code> plus 1 Black counter-drill), 6 tactics pulled from his losses, 6 Queen's Gambit strategy drills, and 6 annotated 2026 game tapes.</p>
+            <p class="tool-link"><a href="trainer.html">Open the trainer &rarr;</a></p>
+        </section>
+        <section class="tool-card">
+            <h3>White Wins vs. Black Wins</h3>
+            <p>Interactive charts comparing his 316 White wins to his 300 Black wins, his Chess.com percentile standing, first-move benchmarks, and a 5-question guessing game.</p>
+            <p class="tool-link"><a href="white-vs-black-wins.html">Explore the data &rarr;</a></p>
+        </section>
+    </div>
+
+    <nav class="toc" aria-labelledby="toc-title">
+        <p class="toc-title" id="toc-title">What is in this post</p>
+        <ol>
+            <li><a href="#data">Where the data came from</a></li>
+            <li><a href="#percentile">How strong is 1169 Rapid, really?</a></li>
+            <li><a href="#color-split">White vs. Black: two percentages people mix up</a></li>
+            <li><a href="#autopilot">Rigid autopilot, or active adaptation?</a></li>
+            <li><a href="#queens-gambit">Why the Queen's Gambit - and what happened on the board</a></li>
+            <li><a href="#open">What stays open</a></li>
+        </ol>
+    </nav>
+
+    <h2 id="data">Where the data came from</h2>
+
+    <p>Like my <a href="/posts/tigris-and-euphrates-scoring-rule/">Tigris &amp; Euphrates scoring post</a>, this started from games against my dad. Using Chess.com's public monthly archives API, I downloaded every rated 10+0 Rapid game <code>mrs97</code> finished between July 1 and November 28, 2026: 1,301 games in total (651 as White, 650 as Black). Alongside those, I pulled all 32 historical games under my own account, <code>jacobcs</code> (currently 1182 Rapid), which includes 23 games against my dad's older account, <code>markstephens</code>, played between 2010 and 2020.</p>
+
+    <p>The first practical rule was not to weight those two datasets equally. A few dozen family games spread across a decade tell me almost nothing about what my dad plays this week, after more than a thousand 2026 games sharpened his habits. I kept the 2010-2020 games strictly as a mirror for my own bad habits - passive <code>1. e4 d5 2. d3?!</code> starts (0-3) and random early Queen lunges to <code>f3</code> - and let the 2026 archive drive 95%+ of the plan.</p>
+
+    <h2 id="percentile">How strong is 1169 Rapid, really?</h2>
+
+    <p>Sitting around 1150-1200 feels modest when grandmasters are 2700, so it is easy to underestimate what 1169 means inside the active Chess.com pool. Chess.com's own leaderboard percentile puts 1169 Rapid at the <strong>92.4th percentile</strong> - ahead of roughly 92% of active Rapid players, where the median sits around 600-650. His peak Rapid rating reached 1413.</p>
+
+    <p>At that level, opponent scouting has a different shape than top-level preparation. A 2700 GM burns computer clusters hunting a move-18 subtlety so the opponent has to spend 15 minutes thinking on move 19. An active 1169 Rapid player repeats the same opening reflexes in moves 1 through 8 across hundreds of games. You do not need deep computer lines; you just need to know where those first eight moves leave a loose pawn or a permanent target.</p>
+
+    <h2 id="color-split">White vs. Black: two percentages people mix up</h2>
+
+    <p>Once I built the side-by-side scoreboard for Dad's 2026 Rapid play, two percentages sat next to each other and invited confusion: his 48.5% White win rate and his 51.3% White share of wins. They answer different questions because they have different denominators.</p>
+
+    <table class="stat-table">
+        <thead>
+            <tr>
+                <th>Metric</th>
+                <th>As White (651 games)</th>
+                <th>As Black (650 games)</th>
+                <th>Comparison</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th>Record (W-D-L)</th>
+                <td>316-24-311</td>
+                <td>300-23-327</td>
+                <td>616 total wins across 1,301 games</td>
+            </tr>
+            <tr>
+                <th>Win rate (wins / games played)</th>
+                <td><strong>48.5%</strong> (316 / 651)</td>
+                <td><strong>46.2%</strong> (300 / 650)</td>
+                <td>+2.3 percentage points with White</td>
+            </tr>
+            <tr>
+                <th>Share of wins (color wins / 616)</th>
+                <td><strong>51.3%</strong> (316 / 616)</td>
+                <td><strong>48.7%</strong> (300 / 616)</td>
+                <td>Near 50/50 split of his total victories</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p>His <strong>+2.3 percentage point</strong> gap as White is actually slightly smaller than the structural first-move advantage in master chess: at the Grandmaster level, White typically scores 54%-56% (including draws) compared to Black's 44%-46%, and modern engines score the starting position at roughly +0.20 to +0.35 pawns for White. With White, Dad scores modestly better, largely because Black's errors get punished earlier - though his accuracy in Chess.com Game Review wins is virtually identical across colors (77.6% across 16 reviewed White wins, 77.8% across 14 reviewed Black wins).</p>
+
+    <h2 id="autopilot">Rigid autopilot, or active adaptation?</h2>
+
+    <p>One hypothesis going in was simple: maybe Dad commits too hard to a fixed opening script and fails to react when his opponent changes the question. Across all 1,301 games, the evidence cuts both ways.</p>
+
+    <p>On the autopilot side, the opening patterns are striking:</p>
+
+    <ul>
+        <li><strong>Same script regardless of Black's reply:</strong> Opening <code>1. e4</code> as White, he played <code>2. Bc4</code> in 94.5% of games against <code>1...c5</code> (52/55), 88.6% against <code>1...c6</code> (39/44), 79.5% against <code>1...e6</code> (31/39), and 75.0% against <code>1...d6</code> (18/24). Against <code>1...c6</code>, where Black immediately kicks that bishop with <code>2...d5</code>, sticking to <code>2. Bc4</code> cut his White score to <strong>33.3%</strong> (n = 39).</li>
+        <li><strong>The edge-pawn reflex:</strong> In the first eight moves of his winning games, he pushed a corner pawn one square forward - <code>a3</code> or <code>h3</code> as White in 80.7% of wins, <code>a6</code> or <code>h6</code> as Black in 79.3% - playing those prophylactic moves faster (3.2s median vs. 4.0s for other opening moves). At the GM level, early edge pawns are common when concrete threats demand them, not as an 80% automatic tax before pieces are developed.</li>
+        <li><strong>Running the script into concrete threats:</strong> In <a href="https://www.chess.com/game/live/187839521456">Game 187839521456</a> on November 23, after White attacked both <code>f7</code> and <code>b7</code> with <code>7. Qb3</code>, Dad played his scripted <code>7...e6??</code> to shield <code>f7</code> and hung <code>8. Qxb7</code> immediately.</li>
+        <li><strong>Almost never resigning:</strong> Across 650 Black games, he resigned 12 times (1.8%). Even down a rook on move 7, he played to move 65 (<a href="https://www.chess.com/game/live/184923078666">Game 184923078666</a>). In 10+0 online play, that habit also showed up on the clock: 30% of his Black losses (98 games) were timeouts.</li>
+    </ul>
+
+    <p>At the same time, calling him uniformly rigid would be wrong. When <code>1...d5</code> lost too often in July-September, he overhauled his Black defense twice in two months: switching to <code>1...e5 2. Nf3 d6</code> in October (lifting his October Black win rate to 49.7%) and then switching again in mid-November to a <code>...d6 / ...Bd7 / ...Be7</code> shell in 32 of 35 recent <code>1. e4</code> games. And against reckless early attacks at ~1150 (<code>Qb3</code>, <code>Qh5</code>, <code>Ng5</code>, <code>f4</code>, <code>Qf3</code> in moves 1-7, n = 107), his cautious <code>...a6</code>/<code>...h6</code> shell actually scored <strong>52.1%</strong>. Cheap one-move traps bounce off it; only sound central tension forces real mistakes.</p>
+
+    <h2 id="queens-gambit">Why the Queen's Gambit - and what happened on the board</h2>
+
+    <p>The cleanest White choice turned out to be the <strong>Queen's Gambit</strong> (<code>1. d4 d5 2. c4</code>): pushing the pawn in front of the Queen, then offering the neighboring c-pawn as bait to pull Black's center pawn away. Historically I am 3-1 with it against my dad, and against his 2026 Black games where he took the pawn (<code>2...dxc4</code>, n = 31), White scored <strong>69.4%</strong> (21-1-9). In 21 of those 31 games he tried to cling to the extra pawn with <code>...b5</code>, walking straight into <code>4. a4 c6 5. axb5 cxb5 6. Qf3!</code>, which attacks his undefended corner rook on <code>a8</code> down the open diagonal (winning his rook on move 7 in <a href="https://www.chess.com/game/live/184923078666">Game 184923078666</a>).</p>
+
+    <p>Preparing for an <strong>untimed</strong> over-the-board game changed the rest of the plan. Without a 10+0 clock, his 30% online timeout leak disappears, and he has plenty of time to spot tactical tricks. The adjustment is straightforward: stop trying to keep positions chaotic, take lasting center space, trade down cleanly once ahead a piece or rook, and take 10 seconds before every move for a three-question blunder check (what did he threaten, is the target square safe, did anything behind me become undefended).</p>
+
+    <p>Even with prep, over-the-board play still surprises you. Against my Queen's Gambit, Dad bypassed <code>2...dxc4</code> altogether and replied with his brand-new mid-November shell: <code>...d6</code>, <code>...e6</code>, <code>...Bd7</code>, and <code>...Be7</code>. Looking back at his November 15-28 archive, he had already started carrying at least three-quarters of that shell into <code>1. d4</code> games (6 of 13 games, where White scored just 33.3% when rushing things). Unlike a true Hippopotamus Defense - where Black puts bishops on the long diagonals at <code>b7</code> and <code>g7</code> and tucks knights on <code>d7</code> and <code>e7</code> - <code>...Bd7</code> plus <code>...Be7</code> cramps Black's own pieces and concedes the whole center (<code>d4 + c4 + e4</code>) to White on move 2. The mistake is rushing <code>d5</code> or <code>e5</code> to break it open early (White scored 33%-43% pushing early in his Nov <code>1. e4 d6</code> games vs. 79.2% developing behind tension).</p>
+
+    <p>That surprise became the 11th and 12th drills inside the trainer: one drill showing how to claim <code>d4 + c4 + e4</code> and hold tension against Dad's bunker, and one showing a textbook Hippopotamus Defense beside it for contrast.</p>
+
+    <h2 id="open">What stays open</h2>
+
+    <p>Half an evening of Python and 1,301 archived games gave me a much clearer map of how my dad thinks at a chessboard: cautious on the edges, stubborn when down material, comfortable when allowed a familiar shell, and vulnerable when a sound opening makes him calculate in the center without a script. What a scouting archive cannot give you is board vision at 3 p.m. across a wooden board. The only way to cash out 69.4% opening lines without a timer is still the oldest chess rule: notice every threat before letting go of a piece.</p>
+
+    <p><em>The data pulls, PGN move-tree scans, and initial HTML/JS scaffolding for the interactive trainer and charts were built with AI coding assistance from Chess.com's public API archives, then checked move-by-move against legal chess rules and tested in a browser.</em></p>
+
+    <p class="center footer">&copy; 2026 <a href="https://jacobstephens.net">Jacob Stephens</a> |
+        <a href="/privacy-policy">Privacy Policy</a>
+    </p>
+    <script src="https://stephens.page/blog/newsletter-widget.js" data-list="personal" data-mode="link" defer></script>
+</body>
+
+</html>

@@ -15,6 +15,16 @@
   },
   "posts": [
     {
+      "slug": "scouting-my-dad-on-chess-com",
+      "title": "Scouting My Dad on Chess.com",
+      "date": "November 29, 2026",
+      "categories": [
+        "general",
+        "ai-assisted"
+      ],
+      "status": "published"
+    },
+    {
       "slug": "choosing-a-pack-n-play",
       "title": "Choosing a Pack ’n Play",
       "date": "October 24, 2026",

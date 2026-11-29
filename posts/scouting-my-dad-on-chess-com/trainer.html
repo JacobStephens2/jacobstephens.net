@@ -1,0 +1,3254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>White Prep vs. Dad (mrs97) — Interactive Chess Trainer | Jacob Stephens</title>
+  <!-- Umami (self-hosted) - analytics + session replay -->
+  <script defer src="https://analytics.stephens.page/script.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+  <script defer src="https://analytics.stephens.page/recorder.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
+  <link rel="icon" href="/favicon-32x32.png" type="image/png">
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      /* Raw color tokens */
+      --bg-light: #f6f4ef;
+      --bg-dark: #141619;
+      --surface-light: #ffffff;
+      --surface-dark: #1d2126;
+      --surface-alt-light: #efebe2;
+      --surface-alt-dark: #252a31;
+      --text-light: #1a1d21;
+      --text-dark: #eceff4;
+      --muted-light: #57606a;
+      --muted-dark: #9aa4b2;
+      --border-light: #d7d1c5;
+      --border-dark: #343b46;
+
+      --accent-light: #1f5f4a;
+      --accent-dark: #58c49b;
+      --accent-text-light: #ffffff;
+      --accent-text-dark: #0a2018;
+
+      --warn-light: #a1520a;
+      --warn-dark: #f2a950;
+      --danger-light: #b42318;
+      --danger-dark: #f97066;
+      --ok-light: #166534;
+      --ok-dark: #4ade80;
+
+      --scroll-track-light: #eae5da;
+      --scroll-track-dark: #1b1f24;
+      --scroll-thumb-light: #6e6a61;
+      --scroll-thumb-dark: #7d8796;
+
+      /* Fallback values (for browsers without light-dark()) */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --accent: var(--accent-light);
+      --accent-text: var(--accent-text-light);
+      --warn: var(--warn-light);
+      --danger: var(--danger-light);
+      --ok: var(--ok-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --accent: var(--accent-dark);
+        --accent-text: var(--accent-text-dark);
+        --warn: var(--warn-dark);
+        --danger: var(--danger-dark);
+        --ok: var(--ok-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+
+      /* Board palette (classic tournament maple/walnut, stays warm in both modes) */
+      --sq-light: #f0d9b5;
+      --sq-dark: #b58863;
+      --sq-select: #f7ec59;
+      --sq-last-light: #cdd26a;
+      --sq-last-dark: #aaa23a;
+      --sq-hint: #38bdf8;
+      --sq-coord-light: #7c5638;
+      --sq-coord-dark: #f0d9b5;
+    }
+
+    html {
+      accent-color: var(--accent);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 2px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-inline-size: 1180px;
+      margin-inline: auto;
+      padding: 1rem clamp(0.75rem, 2.5vw, 1.5rem) 2.5rem;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      padding-block-end: 0.9rem;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 0.75rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+      letter-spacing: -0.015em;
+    }
+
+    .brand p {
+      margin: 0.2rem 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .move-key-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      padding: 0.55rem 0.85rem;
+      margin-block-end: 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .move-key-strip .strip-sub {
+      padding-top: 0.35rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    .move-key-strip strong {
+      color: var(--text);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .readiness-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .readiness-bar {
+      inline-size: 64px;
+      block-size: 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+
+    .readiness-fill {
+      block-size: 100%;
+      inline-size: 0%;
+      background: var(--accent);
+      transition: inline-size 0.25s ease;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.38rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-alt);
+    }
+
+    /* Tabs (modern-web-guidance: single-row scroller, aria-selected pseudo underline, zero padding on tabpanel) */
+    .tabs {
+      display: block;
+    }
+
+    .tablist {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 0.25rem;
+      border-block-end: 1px solid var(--border);
+      scroll-snap-type: inline proximity;
+      margin-block-end: 0;
+    }
+
+    .tablist [role="tab"] {
+      flex: none;
+      scroll-snap-align: start;
+      position: relative;
+      background: transparent;
+      border: none;
+      padding: 0.75rem 1rem;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .tablist [role="tab"]:hover {
+      color: var(--text);
+    }
+
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    .panels-stack {
+      display: block;
+    }
+
+    .panels-stack > [role="tabpanel"][hidden] {
+      pointer-events: none;
+    }
+
+    .panel-inner {
+      padding-block-start: 1.15rem;
+    }
+
+    /* Main interactive 2-column trainer layout */
+    .trainer-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 460px) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .trainer-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Chessboard */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .board-frame {
+      position: relative;
+      inline-size: 100%;
+      max-inline-size: 460px;
+      margin-inline: auto;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .chessboard {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      aspect-ratio: 1 / 1;
+      inline-size: 100%;
+    }
+
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: none;
+      background: var(--sq-light);
+    }
+
+    .sq.dark {
+      background: var(--sq-dark);
+    }
+
+    .sq.last-from.light,
+    .sq.last-to.light {
+      background: var(--sq-last-light);
+    }
+
+    .sq.last-from.dark,
+    .sq.last-to.dark {
+      background: var(--sq-last-dark);
+    }
+
+    .sq.selected {
+      background: var(--sq-select) !important;
+    }
+
+    .sq.hint-sq {
+      box-shadow: inset 0 0 0 4px var(--sq-hint);
+    }
+
+    .sq.in-check::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgb(220 38 38 / 0.78) 0%, rgb(220 38 38 / 0) 74%);
+      pointer-events: none;
+    }
+
+    .sq.legal-empty::after {
+      content: "";
+      inline-size: 28%;
+      block-size: 28%;
+      border-radius: 50%;
+      background: rgb(20 22 25 / 0.28);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .sq.legal-cap::after {
+      content: "";
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      border: 4px solid rgb(20 22 25 / 0.34);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .coord-rank,
+    .coord-file {
+      position: absolute;
+      font-size: 0.65rem;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .coord-rank {
+      inset-block-start: 3px;
+      inset-inline-start: 4px;
+    }
+
+    .coord-file {
+      inset-block-end: 3px;
+      inset-inline-end: 4px;
+    }
+
+    .sq.light .coord-rank,
+    .sq.light .coord-file {
+      color: var(--sq-coord-light);
+    }
+
+    .sq.dark .coord-rank,
+    .sq.dark .coord-file {
+      color: var(--sq-coord-dark);
+    }
+
+    .piece-svg {
+      inline-size: 84%;
+      block-size: 84%;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+    }
+
+    .sq.dragging-origin .piece-svg {
+      opacity: 0.25;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      inline-size: 54px;
+      block-size: 54px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.35));
+    }
+
+    /* Board Action Bar */
+    .board-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      max-inline-size: 460px;
+      margin-inline: auto;
+      inline-size: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn.active-mode {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    }
+
+    /* Right-column Coaching & Lists */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .coach-banner {
+      border-inline-start: 4px solid var(--accent);
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      font-size: 0.92rem;
+    }
+
+    .coach-banner.status-ok {
+      border-inline-start-color: var(--ok);
+    }
+
+    .coach-banner.status-warn {
+      border-inline-start-color: var(--warn);
+    }
+
+    .coach-banner.status-bad {
+      border-inline-start-color: var(--danger);
+    }
+
+    .coach-title {
+      font-weight: 700;
+      margin-block-end: 0.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.star {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .badge.mastered {
+      color: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .move-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      min-block-size: 2.5rem;
+      align-items: center;
+    }
+
+    .move-chip {
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+
+    .move-chip.clickable:hover {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .move-chip.current {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .move-chip.hidden-step {
+      color: var(--muted);
+      opacity: 0.45;
+    }
+
+    /* Drill / Puzzle Selector Grid */
+    .item-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .item-btn {
+      text-align: start;
+      padding: 0.65rem 0.75rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .item-btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .item-btn[aria-current="true"] {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    }
+
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .item-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Quiz bar */
+    .quiz-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .quiz-bar-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 0.05rem 0.35rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+
+    .btn.primary .kbd {
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    [hidden]:not([hidden="until-found"]) {
+      display: none !important;
+    }
+
+    /* Responsive Tables (modern-web-guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(520px, 78vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .table-wrapper table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    .table-wrapper caption {
+      text-align: start;
+      font-weight: 700;
+      font-size: 0.96rem;
+      padding: 0.75rem 0.9rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .table-wrapper thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+
+    .table-wrapper th,
+    .table-wrapper td {
+      padding: 0.6rem 0.8rem;
+      text-align: start;
+      border-block-end: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .table-wrapper tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 700;
+    }
+
+    @container (width < 600px) {
+      .table-wrapper table,
+      .table-wrapper thead,
+      .table-wrapper tbody,
+      .table-wrapper tr,
+      .table-wrapper th,
+      .table-wrapper td {
+        display: block;
+      }
+
+      .table-wrapper thead {
+        display: none;
+      }
+
+      .table-wrapper tbody tr {
+        margin: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .table-wrapper tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+        border-block-end: 1px solid var(--border);
+      }
+
+      .table-wrapper td {
+        border-block-end: 1px solid var(--border);
+      }
+
+      .table-wrapper td:last-child {
+        border-block-end: none;
+      }
+
+      .table-wrapper.h2h-table {
+        --label-2: "Record vs. Dad";
+        --label-3: "Opp Rating";
+        --label-4: "Takeaway";
+      }
+
+      .table-wrapper.matrix-table {
+        --label-2: "Sample";
+        --label-3: "White Score";
+        --label-4: "Game Plan";
+      }
+
+      .table-wrapper td:nth-child(2)::before {
+        content: var(--label-2) ": ";
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      .table-wrapper td:nth-child(3)::before {
+        content: var(--label-3) ": ";
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      .table-wrapper td:nth-child(4)::before {
+        content: var(--label-4) ": ";
+        font-weight: 700;
+        color: var(--muted);
+      }
+    }
+
+    /* Accordions (modern-web-guidance: native details/summary, SVG mask chevron, details::details-content transition) */
+    .accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .accordion h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.05rem;
+    }
+
+    .accordion details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .accordion summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.65ch;
+      padding: 0.78rem 0.95rem;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+    }
+
+    .accordion summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .accordion summary:hover {
+      background: var(--surface-alt);
+    }
+
+    .accordion summary::before {
+      content: "";
+      inline-size: 1em;
+      block-size: 1em;
+      flex-shrink: 0;
+      background-color: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+
+    .accordion details[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .accordion details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion summary::before {
+        transition: rotate 0.2s ease;
+      }
+
+      .accordion details::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.28s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .acc-body {
+      padding: 0 1rem 0.95rem 2.1rem;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .acc-body p {
+      margin: 0.35rem 0;
+    }
+
+    .scouting-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .strategy-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.87rem;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+
+    .strategy-item strong {
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .strategy-launch-btn {
+      align-self: flex-start;
+      margin-top: auto;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.78rem;
+    }
+
+    .muted-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>White Game-Day Trainer vs. Dad (<code>mrs97</code>)</h1>
+        <p>Built from <code>650</code> Black Rapid games (Jul–Nov 2026, Rapid <code>1169</code> — <strong>92.4th percentile</strong> on Chess.com) + <code>23</code> head-to-head games vs. <code>jacobcs</code> (<code>1182</code>). <a href="./" style="font-weight:600;">&larr; Back to post</a> &middot; <a href="white-vs-black-wins.html" style="font-weight:600;">View White vs. Black Stats &rarr;</a></p>
+      </div>
+      <div class="topbar-controls">
+        <div class="readiness-pill" title="Lines &amp; tactics completed with 0 mistakes">
+          <span>Mastered: <span id="mastery-count">0 / 24</span></span>
+          <span class="readiness-bar" aria-hidden="true"><span class="readiness-fill" id="mastery-fill"></span></span>
+        </div>
+        <button type="button" class="icon-btn" id="sound-toggle" aria-pressed="true">Sound: On</button>
+        <button type="button" class="icon-btn" id="reset-progress-btn">Clear Progress</button>
+      </div>
+    </header>
+
+    <div class="move-key-strip" aria-label="How to read move codes and why it's called the Queen's Gambit">
+      <span><strong>Move key:</strong> <code>K</code> = King · <code>Q</code> = Queen · <code>R</code> = Rook · <code>B</code> = Bishop · <code>N</code> = Knight · no letter = Pawn (example: <code>Qf3</code> = move your <strong>Queen to square f3</strong>, <code>x</code> = capture, <code>O-O</code> = castle kingside, <code>+</code> = check, <code>#</code> = checkmate, <code>!</code> = strong move, <code>??</code> = blunder).</span>
+      <span class="strip-sub"><strong>Why &ldquo;Queen&rsquo;s Gambit&rdquo;?</strong> <strong>Queen&rsquo;s</strong> = you start by pushing the pawn directly in front of your Queen (<code>1. d4</code>), on the Queen&rsquo;s side of the board. <strong>Gambit</strong> = on move 2 (<code>2. c4</code>), you deliberately offer your neighboring <code>c</code>-pawn as bait to lure Black&rsquo;s center pawn (<code>d5</code>) off the middle of the board. (Best part: it&rsquo;s a &ldquo;pseudo-gambit&rdquo;—Black can&rsquo;t safely keep the extra pawn, and if Dad clings to it with <code>...b5</code>/<code>...c6</code>, <code>6. Qf3!</code> punishes him.)</span>
+    </div>
+
+    <div class="tabs">
+      <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Chess preparation sections">
+        <button type="button" role="tab" id="tab-drills" aria-selected="true" focusgroupstart>Opening Drills &amp; Quiz</button>
+        <button type="button" role="tab" id="tab-tactics" aria-selected="false">Tactics from His Losses</button>
+        <button type="button" role="tab" id="tab-qg-plan" aria-selected="false">Queen's Gambit Strategy</button>
+        <button type="button" role="tab" id="tab-strategy" aria-selected="false">Strategy Drills (6)</button>
+        <button type="button" role="tab" id="tab-scouting" aria-selected="false">Game Tape &amp; Cheat Sheet</button>
+      </div>
+
+      <div class="panels-stack">
+        <!-- TAB 1: OPENING DRILLS -->
+        <div role="tabpanel" id="panel-drills" aria-labelledby="tab-drills">
+          <div class="panel-inner">
+            <div class="trainer-grid">
+              <div class="board-column">
+                <div class="board-frame">
+                  <div class="chessboard" id="drill-board" aria-label="Interactive opening drill chessboard"></div>
+                </div>
+                <div class="board-controls">
+                  <div class="btn-row">
+                    <button type="button" class="btn primary" id="drill-hint-btn">Hint (<span class="kbd">H</span>)</button>
+                    <button type="button" class="btn" id="drill-reset-btn">Restart (<span class="kbd">R</span>)</button>
+                    <button type="button" class="btn" id="drill-next-btn">Next (<span class="kbd">N</span>)</button>
+                  </div>
+                  <span class="muted-note" id="drill-board-hint">Click or drag White pieces</span>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="quiz-bar">
+                  <span class="quiz-bar-label" id="quiz-status-text">Learn Mode: Follow the highlighted move &amp; note, then test yourself</span>
+                  <div class="btn-row">
+                    <button type="button" class="btn active-mode" id="learn-mode-btn" aria-pressed="true">Learn Mode: On</button>
+                    <button type="button" class="btn" id="quiz-d4-btn">🎲 1.d4 Gauntlet</button>
+                    <button type="button" class="btn" id="quiz-all-btn">🎲 Full Mix</button>
+                    <button type="button" class="btn" id="quiz-stop-btn" hidden>Exit Quiz</button>
+                  </div>
+                </div>
+
+                <div class="card stack">
+                  <div class="coach-banner" id="drill-coach" role="status" aria-live="polite">
+                    <div class="coach-title">
+                      <span id="drill-title">Loading drill…</span>
+                      <span class="badge star" id="drill-badge">White Score</span>
+                    </div>
+                    <div id="drill-msg">Play your first move as White.</div>
+                  </div>
+                  <div>
+                    <div class="muted-note" style="margin-block-end: 0.3rem;">Line progress (Dad replies automatically):</div>
+                    <div class="move-strip" id="drill-moves"></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="coach-title" style="margin-block-end: 0.55rem;">
+                    <span>12 Prep Lines (11 White + 1 Black Bonus)</span>
+                    <span class="muted-note">Click to practice</span>
+                  </div>
+                  <div class="item-list" id="drill-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: TACTICS FROM REAL LOSSES -->
+        <div role="tabpanel" id="panel-tactics" aria-labelledby="tab-tactics" hidden="until-found">
+          <div class="panel-inner">
+            <div class="trainer-grid">
+              <div class="board-column">
+                <div class="board-frame">
+                  <div class="chessboard" id="tactic-board" aria-label="Interactive tactics puzzle chessboard"></div>
+                </div>
+                <div class="board-controls">
+                  <div class="btn-row">
+                    <button type="button" class="btn primary" id="tactic-hint-btn">Hint (<span class="kbd">H</span>)</button>
+                    <button type="button" class="btn" id="tactic-reset-btn">Retry (<span class="kbd">R</span>)</button>
+                    <button type="button" class="btn" id="tactic-next-btn">Next (<span class="kbd">N</span>)</button>
+                  </div>
+                  <span class="muted-note">White to move &amp; punish</span>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="card stack">
+                  <div class="coach-banner" id="tactic-coach" role="status" aria-live="polite">
+                    <div class="coach-title">
+                      <span id="tactic-title">Loading puzzle…</span>
+                      <span class="badge" id="tactic-badge">2026 Game</span>
+                    </div>
+                    <div id="tactic-msg">Find the winning move for White.</div>
+                  </div>
+                  <div class="move-strip" id="tactic-moves"></div>
+                  <div id="tactic-source" class="muted-note"></div>
+                </div>
+
+                <div class="card">
+                  <div class="coach-title" style="margin-block-end: 0.55rem;">
+                    <span>6 Real Punishes from Dad's Oct–Nov 2026 Losses</span>
+                  </div>
+                  <div class="item-list" id="tactic-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: QUEEN'S GAMBIT STRATEGY -->
+        <div role="tabpanel" id="panel-qg-plan" aria-labelledby="tab-qg-plan" hidden="until-found">
+          <div class="panel-inner scouting-grid">
+            <section class="card" aria-labelledby="qg-strategy-heading">
+              <div class="coach-title">
+                <h2 id="qg-strategy-heading" style="margin:0;font-size:1.05rem;">Queen&rsquo;s Gambit Game-Day Strategy (Moves 1 &rarr; Checkmate)</h2>
+                <span class="badge star">Overall Game Plan</span>
+              </div>
+              <div class="strategy-grid">
+                <div class="strategy-item">
+                  <strong>1. Out-develop him &amp; castle by move 8</strong>
+                  <span>Don&rsquo;t mirror his slow corner-pawn habit (<code>a6</code>/<code>h6</code>). Get your knights and bishops out, castle early, and put rooks in the middle while his king is still sitting on <code>e8</code> (his median castling move is 14, and he never castles in 31.7% of games).</span>
+                  <button type="button" class="btn strategy-launch-btn" data-strat-idx="0">Practice this &rarr;</button>
+                </div>
+                <div class="strategy-item">
+                  <strong>2. Crack open the center if he won&rsquo;t castle</strong>
+                  <span>If his king is still in the middle after move 10, trade pawns in the center (on the <code>d</code> and <code>e</code> files) to open clean lanes for your rooks and bishops straight at his king.</span>
+                  <button type="button" class="btn strategy-launch-btn" data-strat-idx="1">Practice this &rarr;</button>
+                </div>
+                <div class="strategy-item">
+                  <strong>3. Build two-piece pressure &mdash; skip 1-move tricks</strong>
+                  <span>Cheap early lunges (<code>Qh5</code>, <code>Ng5</code>, or random <code>Qf3</code>) bounce off his cautious shell (he scores <strong>52.1%</strong> against them). Point two or more pieces at a real target (<code>d5</code>, an uncastled king, or a pushed <code>h6</code> pawn hook) before attacking.</span>
+                  <button type="button" class="btn strategy-launch-btn" data-strat-idx="2">Practice this &rarr;</button>
+                </div>
+                <div class="strategy-item">
+                  <strong>4. Keep pieces on while pressing; trade down once ahead</strong>
+                  <span>While the game is equal or you&rsquo;re attacking, keep pieces on the board so he has to calculate (he slows down to <code>6.8s/move</code> against <code>1. d4</code>). Once you win a clean piece or rook, <em>then</em> trade pieces off to shut down any comeback.</span>
+                  <button type="button" class="btn strategy-launch-btn" data-strat-idx="3">Practice this &rarr;</button>
+                </div>
+                <div class="strategy-item">
+                  <strong>5. Never coast when winning &mdash; expect a 60-move fight</strong>
+                  <span>Dad resigns in only <strong>1.8%</strong> of his Black games. When ahead, do a quick blunder-check every move (watch for forks, undefended pieces, and back-rank mate) and convert patiently all the way to checkmate.</span>
+                  <button type="button" class="btn strategy-launch-btn" data-strat-idx="4">Practice this &rarr;</button>
+                </div>
+                <div class="strategy-item">
+                  <strong>6. Take lasting space &amp; run a 3-step blunder check (no timer)</strong>
+                  <span>Without a clock, lasting positional edges beat risky tricks. Use your Queen&rsquo;s Gambit prep to seize the center cleanly&mdash;then take 10 seconds before every move to check: (1) What did Dad just threaten? (2) Is my target square safe? (3) Did I leave another piece or my back rank undefended?</span>
+                  <button type="button" class="btn strategy-launch-btn" data-strat-idx="5">Practice this &rarr;</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="qg-golden-rules-heading">
+              <div class="coach-title">
+                <h2 id="qg-golden-rules-heading" style="margin:0;font-size:1.05rem;">4 Queen&rsquo;s Gambit Golden Rules (When He Declines)</h2>
+                <span class="badge star">Setup Checklists</span>
+              </div>
+              <div class="strategy-grid">
+                <div class="strategy-item">
+                  <strong>1. If Dad guards <code>d5</code> with a pawn (<code>2...e6</code> or <code>2...c6</code>)</strong>
+                  <span>Don&rsquo;t panic or rush to trade. Develop cleanly: <code>Nc3</code>, <code>Nf3</code>, bring your dark-squared (<code>c1</code>) bishop out (<code>Bg5</code> or <code>Bf4</code>), then play <code>e3</code>, <code>Bd3</code>, and <code>O-O</code>.</span>
+                  <button type="button" class="btn strategy-launch-btn drill-launch-btn" data-drill-id="qgd-clean">Practice 2...e6 &rarr;</button>
+                </div>
+                <div class="strategy-item">
+                  <strong>2. Don&rsquo;t lock your dark-squared (<code>c1</code>) bishop in jail</strong>
+                  <span>When Dad <em>takes</em> <code>2...dxc4</code>, playing <code>3. e3</code> is great. When he <em>doesn&rsquo;t</em> take (<code>2...e6</code> / <code>2...c6</code>), bring your <code>c1</code> bishop out (<code>Bg5</code> or <code>Bf4</code>) <em>before</em> playing <code>e3</code> so your own pawns don&rsquo;t trap it.</span>
+                </div>
+                <div class="strategy-item">
+                  <strong>3. Resist pushing <code>c5</code></strong>
+                  <span>Pushing <code>c4</code> up to <code>c5</code> takes all the pressure off Dad&rsquo;s <code>d5</code> pawn and lets him relax into a slow fortress. Keep tension on <code>d5</code>&mdash;only take <code>cxd5</code> when it opens lanes or kicks his piece (<code>2...Nf6 3. cxd5 Nxd5 4. e4</code>).</span>
+                </div>
+                <div class="strategy-item">
+                  <strong>4. When in doubt after castling, put a Rook on <code>c1</code></strong>
+                  <span>Once the <code>c</code>-pawns trade (or along the half-open <code>c</code>-file), sliding a Rook to <code>c1</code> (or <code>d1</code>/<code>e1</code>) is one of the strongest, safest default moves in the Queen&rsquo;s Gambit.</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- TAB 4: STRATEGY DRILLS -->
+        <div role="tabpanel" id="panel-strategy" aria-labelledby="tab-strategy" hidden="until-found">
+          <div class="panel-inner">
+            <div class="trainer-grid">
+              <div class="board-column">
+                <div class="board-frame">
+                  <div class="chessboard" id="strategy-board" aria-label="Interactive Queen's Gambit strategy drill chessboard"></div>
+                </div>
+                <div class="board-controls">
+                  <div class="btn-row">
+                    <button type="button" class="btn primary" id="strategy-hint-btn">Hint (<span class="kbd">H</span>)</button>
+                    <button type="button" class="btn" id="strategy-reset-btn">Retry (<span class="kbd">R</span>)</button>
+                    <button type="button" class="btn" id="strategy-next-btn">Next (<span class="kbd">N</span>)</button>
+                  </div>
+                  <span class="muted-note">Click or drag White pieces</span>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="quiz-bar">
+                  <span class="quiz-bar-label" id="strategy-mode-status">Learn Mode: Follow the highlighted move &amp; rule, then turn it off to test yourself</span>
+                  <div class="btn-row">
+                    <button type="button" class="btn active-mode" id="strategy-learn-btn" aria-pressed="true">Learn Mode: On</button>
+                  </div>
+                </div>
+
+                <div class="card stack">
+                  <div class="coach-banner" id="strategy-coach" role="status" aria-live="polite">
+                    <div class="coach-title">
+                      <span id="strategy-title">Loading strategy drill…</span>
+                      <span class="badge star" id="strategy-badge">Rule</span>
+                    </div>
+                    <div id="strategy-msg">Play the strategy-building moves for White.</div>
+                  </div>
+                  <div class="move-strip" id="strategy-moves"></div>
+                  <div id="strategy-takeaway" class="muted-note"></div>
+                </div>
+
+                <div class="card">
+                  <div class="coach-title" style="margin-block-end: 0.55rem;">
+                    <span>6 Queen's Gambit Strategy Drills (Moves 1 &rarr; Checkmate)</span>
+                    <span class="muted-note">Click to practice</span>
+                  </div>
+                  <div class="item-list" id="strategy-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: GAME TAPE & CHEAT SHEET -->
+        <div role="tabpanel" id="panel-scouting" aria-labelledby="tab-scouting" hidden="until-found">
+          <div class="panel-inner scouting-grid">
+            <div class="trainer-grid">
+              <div class="board-column">
+                <div class="board-frame">
+                  <div class="chessboard" id="tape-board" aria-label="Game tape replay chessboard"></div>
+                </div>
+                <div class="board-controls">
+                  <div class="btn-row">
+                    <button type="button" class="btn" id="tape-start-btn">|&lt;</button>
+                    <button type="button" class="btn" id="tape-prev-btn">&lt; Prev</button>
+                    <button type="button" class="btn primary" id="tape-next-btn">Next &gt;</button>
+                    <button type="button" class="btn" id="tape-end-btn">&gt;|</button>
+                  </div>
+                  <span class="muted-note">Keys: <span class="kbd">&larr;</span> / <span class="kbd">&rarr;</span></span>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="card stack">
+                  <div class="coach-banner" id="tape-note-box">
+                    <div class="coach-title">
+                      <span id="tape-title">Game Tape</span>
+                      <span class="badge" id="tape-meta"></span>
+                    </div>
+                    <div id="tape-comment">Step through the game to see where Dad cracks.</div>
+                  </div>
+                  <div class="move-strip" id="tape-moves" style="max-block-size: 190px; overflow-y: auto;"></div>
+                </div>
+
+                <div class="card">
+                  <div class="coach-title" style="margin-block-end: 0.55rem;">
+                    <span>Select 2026 Game Tape</span>
+                  </div>
+                  <div class="item-list" id="tape-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Responsive Scouting Tables -->
+            <div tabindex="0" role="region" aria-labelledby="h2h-caption" class="table-wrapper h2h-table">
+              <table>
+                <caption id="h2h-caption">Head-to-Head History: Jacob (<code>jacobcs</code>) vs. Dad (<code>markstephens</code>, 2010–2020)</caption>
+                <thead>
+                  <tr>
+                    <th>Your White Opening</th>
+                    <th>Record vs. Dad</th>
+                    <th>Dad Rating Range</th>
+                    <th>Game-Day Takeaway</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th><code>1. d4 d5 2. c4</code> (Queen's Gambit)</th>
+                    <td><strong>3–1 (75%)</strong></td>
+                    <td>1113–1524</td>
+                    <td>Your #1 proven weapon. Includes a 14-move <code>Qh7#</code> win and clean wins up to 1418.</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. e4</code> (<code>2. d3</code>, <code>2. Nc3</code>, <code>2. d4</code>, <code>2. exd5</code>)</th>
+                    <td><strong>0–6 (0%)</strong></td>
+                    <td>1086–1514</td>
+                    <td>Avoid passive <code>2. d3?!</code> (0–3) and <code>2. Nc3?!</code>. Only play <code>1. e4</code> with the strict <code>2. d4</code> / <code>3. Bc4</code> plan.</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. e3</code> / <code>1. Nc3</code> (Flank / early Queen-to-<code>f3</code> (<code>Qf3</code>))</th>
+                    <td><strong>0–2 (0%)</strong></td>
+                    <td>1190–1422</td>
+                    <td>Skip passive flank starts and bringing your Queen out early to <code>f3</code> without a concrete threat (it blocks your own knight's best square).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="matrix-caption" class="table-wrapper matrix-table">
+              <table>
+                <caption id="matrix-caption">Dad's 2026 Black Vulnerability Matrix (<code>mrs97</code>, <code>n = 650</code> Rapid Black Games)</caption>
+                <thead>
+                  <tr>
+                    <th>Opening Branch</th>
+                    <th>Sample</th>
+                    <th>White Score</th>
+                    <th>Exact Plan / Rule</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th><code>1. d4 d5 2. c4 dxc4</code> (Queen's Gambit Accepted — he takes c4)</th>
+                    <td>31 games</td>
+                    <td><strong>69.4%</strong> (21–1–9)</td>
+                    <td>Play <code>3. e3</code>. Punish <code>3...b5 4. a4 c6 5. axb5 cxb5</code> with <code>6. Qf3!</code> (Queen to f3, attacking his corner rook on <code>a8</code>); otherwise <code>4. Bxc4</code>, <code>Nf3</code>, <code>O-O</code>.</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. d4 d5 2. Bf4</code> (London System)</th>
+                    <td>39 games</td>
+                    <td><strong>60.3%</strong> (22–3–14)</td>
+                    <td><code>66.7%</code> in Nov (5–2–2). Low-theory pyramid: <code>e3, Nf3, c3, Bd3, Nbd2, O-O</code>.</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. d4 d5 2. c4 Nf6</code> / <code>2...Bf5</code> (Queen's Gambit Declined)</th>
+                    <td>11 games</td>
+                    <td>Recent Nov tries</td>
+                    <td>Against <code>2...Nf6</code> play <code>3. cxd5 Nxd5 4. e4</code>. Against <code>2...Bf5</code> play <code>3. cxd5</code> (or <code>3. Qb3</code>).</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. e4 d6 2. d4</code> (His New Nov 1...d6 Shell — Hold Tension)</th>
+                    <td>12 games</td>
+                    <td><strong>79.2%</strong> (9–1–2)</td>
+                    <td>32/35 of his Nov 15–28 <code>1. e4</code> games! Develop fast; do <strong>not</strong> push <code>e5</code> (33.3%) or <code>d5</code> (42.9%) before move 8.</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. e4 e5 2. Nf3 d6 3. Bc4</code> (When He Plays 1...e5 &amp; 2...d6)</th>
+                    <td>40 games</td>
+                    <td><strong>57.5%</strong> (22–2–16)</td>
+                    <td>Hit <code>f7</code> first, then <code>4. d4</code> after <code>3...h6</code> (<strong>75.0%</strong>). Avoid immediate <code>3. d4 Bg4</code> (32.4%).</td>
+                  </tr>
+                  <tr>
+                    <th><code>1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd8 4. Nf3</code> (When He Plays 1...d5)</th>
+                    <td>48 games</td>
+                    <td><strong>61.5%</strong> (29–1–18)</td>
+                    <td>Scores <strong>64.5%</strong> vs his usual <code>4...Bg4</code>. Never play <code>2. e5</code> (38.2%).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Native Accordions (modern-web-guidance) -->
+            <section class="accordion" aria-labelledby="exploits-heading">
+              <h2 id="exploits-heading">5 Practical Exploits &amp; Repertoire Shift</h2>
+              <details open>
+                <summary>1. Exploit His "...a6 + ...h6 + ...Bd7" Tempo-Tax &amp; Late Castling</summary>
+                <div class="acc-body">
+                  <p>Between Nov 15 and Nov 28, Dad played <code>...d6</code> (94.3%), <code>...Bd7</code> (91.4%), <code>...h6</code> (88.6%), and <code>...a6</code> (80.0%) in the first 10 moves of nearly every <code>1. e4</code> game. Across all 650 Black games, his median castling move is <strong>move 14</strong>, and he <strong>never castles in 31.7% of games</strong> (where White scores <code>55.6%</code>).</p>
+                  <p><strong>Game action:</strong> Castle by move 8, put rooks in the center, and either crack open the center before he castles or target his <code>...h6</code> pawn hook with <code>Qd2 + Bd3 → Bxh6!</code> once he castles kingside.</p>
+                </div>
+              </details>
+              <details>
+                <summary>2. Autopilot vs. Reckless Attacks (1,301-Game Rigidity Check)</summary>
+                <div class="acc-body">
+                  <p><strong>Don't try cheap early tricks:</strong> When opponents throw premature attacks (like early <code>Qb3</code>, <code>Qh5</code>, <code>Ng5</code>, <code>f4</code>, or random <code>Qf3</code> in moves 1–7), Dad actually scores <strong>52.1%</strong>—his defensive edge-pawn shell absorbs reckless lunges well.</p>
+                  <p><strong>Do keep sound, multi-move pressure:</strong> Online in <code>10+0</code>, pulling him off-script (e.g. <code>1. d4</code>) slows him to <code>6.8s/move</code> vs. <code>6.3s/move</code> and feeds his <strong>30% timeout rate</strong>. <strong>Even without a timer,</strong> pulling him off-script still forces unfamiliar calculation where he runs scripted moves straight into concrete threats (like his Nov 23 autopilot <code>7...e6??</code> blunder hanging <code>b7</code> in Game Tape #6).</p>
+                  <p><strong>If you play Black against his <code>1. e4</code>:</strong> He plays <code>2. Bc4</code> on autopilot <strong>88.6%</strong> of the time against <code>1...c6</code>, where pushing <code>2...d5</code> immediately hits his bishop and drops his White score to <strong>33.3%</strong> (<code>n = 39</code>)—practice this in Drill #9!</p>
+                </div>
+              </details>
+              <details>
+                <summary>3. Never Resign Early &amp; Untimed Patience (1.8% Resignations online)</summary>
+                <div class="acc-body">
+                  <p>Out of 650 Black games, Dad resigned only <strong>12 times (1.8%)</strong>—even down a full Rook on move 7 he plays on to move 65! Online, <code>32.6%</code> of all his Black games end in checkmate and <code>15.1%</code> in timeout (<code>98</code> timeouts = <strong>30% of all his losses</strong>).</p>
+                  <p><strong>Game action (untimed):</strong> Since you aren't using a timer, you won't win on time—so once ahead, take a calm 10-second blunder check before every move, trade off his active pieces, and convert patiently all the way to checkmate.</p>
+                </div>
+              </details>
+              <details>
+                <summary>4. Repertoire Shift Timeline (July → November 2026)</summary>
+                <div class="acc-body">
+                  <p><strong>Jul–Sep:</strong> 71%–96% <code>1...d5</code> (taking back with his Queen). <strong>Oct–Nov 14:</strong> 61%–83% <code>1...e5 2. Nf3 d6</code>. <strong>Nov 15–28:</strong> Switched to <code>1. e4 d6 2...Bd7</code> in <code>32/35</code> (91.4%) recent <code>1. e4</code> games.</p>
+                  <p>Playing <strong><code>1. d4</code></strong> sidesteps all three shifts at once.</p>
+                </div>
+              </details>
+              <details>
+                <summary>5. Watch Your Own Historical Traps (jacobcs vs. markstephens)</summary>
+                <div class="acc-body">
+                  <p><strong>How to weight the 23 old 2010–2020 games:</strong> Use them <strong>only</strong> to spot <em>your own</em> bad habits—not to predict Dad's 2026 play (weight his 2026 Rapid games at 95%+). Your old losses came from passive openings (<code>1. e4 d5 2. d3?!</code>, <code>1. Nc3</code>, <code>1. e3</code>) and bringing your Queen out to <code>f3</code> too early without a concrete trap (unlike move 6 in the Queen's Gambit trap, where the corner rook is wide open). Stick to structured central control (<code>1. d4 c4</code> or <code>1. e4 d6 2. d4</code>) and rapid piece development.</p>
+                </div>
+              </details>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CHESS ENGINE & SAN PARSER (Full legal move generation + castling/EP)
+    // =========================================================================
+    const FILES = "abcdefgh";
+    const RANKS = "12345678";
+
+    function createInitialState() {
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+      for (let c = 0; c < 8; c++) {
+        board[7][c] = { c: "w", t: back[c] };
+        board[6][c] = { c: "w", t: "P" };
+        board[1][c] = { c: "b", t: "P" };
+        board[0][c] = { c: "b", t: back[c] };
+      }
+      return {
+        board,
+        turn: "w",
+        castling: { K: true, Q: true, k: true, q: true },
+        ep: null,
+        lastMove: null,
+      };
+    }
+
+    function cloneState(s) {
+      return {
+        board: s.board.map((row) => row.map((cell) => (cell ? { ...cell } : null))),
+        turn: s.turn,
+        castling: { ...s.castling },
+        ep: s.ep ? { ...s.ep } : null,
+        lastMove: s.lastMove ? { ...s.lastMove } : null,
+      };
+    }
+
+    function sqName(r, c) {
+      return FILES[c] + String(8 - r);
+    }
+
+    function parseSq(str) {
+      return { r: 8 - Number(str[1]), c: FILES.indexOf(str[0]) };
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function findKing(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.c === color && p.t === "K") return { r, c };
+        }
+      }
+      return null;
+    }
+
+    function isSquareAttacked(board, r, c, byColor) {
+      const pDir = byColor === "w" ? 1 : -1;
+      for (const dc of [-1, 1]) {
+        const pr = r + pDir, pc = c + dc;
+        if (inBounds(pr, pc)) {
+          const p = board[pr][pc];
+          if (p && p.c === byColor && p.t === "P") return true;
+        }
+      }
+      const kJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dr, dc] of kJumps) {
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p && p.c === byColor && p.t === "N") return true;
+        }
+      }
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc)) {
+            const p = board[nr][nc];
+            if (p && p.c === byColor && p.t === "K") return true;
+          }
+        }
+      }
+      const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+      for (const [dr, dc] of diag) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.c === byColor && (p.t === "B" || p.t === "Q")) return true;
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+      const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of ortho) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.c === byColor && (p.t === "R" || p.t === "Q")) return true;
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+      return false;
+    }
+
+    function pseudoMoves(state) {
+      const { board, turn, castling, ep } = state;
+      const opp = turn === "w" ? "b" : "w";
+      const moves = [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p || p.c !== turn) continue;
+
+          if (p.t === "P") {
+            const dir = turn === "w" ? -1 : 1;
+            const startRank = turn === "w" ? 6 : 1;
+            const promoRank = turn === "w" ? 0 : 7;
+
+            if (inBounds(r + dir, c) && !board[r + dir][c]) {
+              const promo = (r + dir === promoRank) ? "Q" : null;
+              moves.push({ fromR: r, fromC: c, toR: r + dir, toC: c, piece: "P", promo });
+              if (r === startRank && !board[r + 2 * dir][c]) {
+                moves.push({ fromR: r, fromC: c, toR: r + 2 * dir, toC: c, piece: "P", doublePush: true });
+              }
+            }
+            for (const dc of [-1, 1]) {
+              const nr = r + dir, nc = c + dc;
+              if (!inBounds(nr, nc)) continue;
+              const target = board[nr][nc];
+              if (target && target.c === opp) {
+                const promo = (nr === promoRank) ? "Q" : null;
+                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "P", capture: true, promo });
+              } else if (ep && ep.r === nr && ep.c === nc) {
+                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "P", capture: true, ep: true });
+              }
+            }
+          } else if (p.t === "N") {
+            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+              const nr = r + dr, nc = c + dc;
+              if (!inBounds(nr, nc)) continue;
+              const target = board[nr][nc];
+              if (!target || target.c === opp) {
+                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "N", capture: Boolean(target) });
+              }
+            }
+          } else if (p.t === "K") {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr, nc = c + dc;
+                if (!inBounds(nr, nc)) continue;
+                const target = board[nr][nc];
+                if (!target || target.c === opp) {
+                  moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "K", capture: Boolean(target) });
+                }
+              }
+            }
+            const homeR = turn === "w" ? 7 : 0;
+            if (r === homeR && c === 4 && !isSquareAttacked(board, homeR, 4, opp)) {
+              const kRight = turn === "w" ? castling.K : castling.k;
+              const qRight = turn === "w" ? castling.Q : castling.q;
+              if (kRight && !board[homeR][5] && !board[homeR][6] &&
+                  board[homeR][7] && board[homeR][7].c === turn && board[homeR][7].t === "R" &&
+                  !isSquareAttacked(board, homeR, 5, opp) && !isSquareAttacked(board, homeR, 6, opp)) {
+                moves.push({ fromR: homeR, fromC: 4, toR: homeR, toC: 6, piece: "K", castle: "O-O" });
+              }
+              if (qRight && !board[homeR][3] && !board[homeR][2] && !board[homeR][1] &&
+                  board[homeR][0] && board[homeR][0].c === turn && board[homeR][0].t === "R" &&
+                  !isSquareAttacked(board, homeR, 3, opp) && !isSquareAttacked(board, homeR, 2, opp)) {
+                moves.push({ fromR: homeR, fromC: 4, toR: homeR, toC: 2, piece: "K", castle: "O-O-O" });
+              }
+            }
+          } else {
+            const dirs = p.t === "B"
+              ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+              : p.t === "R"
+                ? [[-1,0],[1,0],[0,-1],[0,1]]
+                : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr, nc = c + dc;
+              while (inBounds(nr, nc)) {
+                const target = board[nr][nc];
+                if (!target) {
+                  moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: p.t, capture: false });
+                } else {
+                  if (target.c === opp) {
+                    moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: p.t, capture: true });
+                  }
+                  break;
+                }
+                nr += dr; nc += dc;
+              }
+            }
+          }
+        }
+      }
+      return moves;
+    }
+
+    function applyMoveRaw(state, mv) {
+      const next = cloneState(state);
+      const b = next.board;
+      const moving = b[mv.fromR][mv.fromC];
+      const opp = state.turn === "w" ? "b" : "w";
+
+      b[mv.fromR][mv.fromC] = null;
+      if (mv.ep) {
+        b[mv.fromR][mv.toC] = null;
+      }
+      b[mv.toR][mv.toC] = { c: moving.c, t: mv.promo || moving.t };
+
+      if (mv.castle === "O-O") {
+        b[mv.fromR][5] = b[mv.fromR][7];
+        b[mv.fromR][7] = null;
+      } else if (mv.castle === "O-O-O") {
+        b[mv.fromR][3] = b[mv.fromR][0];
+        b[mv.fromR][0] = null;
+      }
+
+      if (moving.t === "K") {
+        if (moving.c === "w") { next.castling.K = false; next.castling.Q = false; }
+        else { next.castling.k = false; next.castling.q = false; }
+      }
+      if (moving.t === "R") {
+        if (mv.fromR === 7 && mv.fromC === 0) next.castling.Q = false;
+        if (mv.fromR === 7 && mv.fromC === 7) next.castling.K = false;
+        if (mv.fromR === 0 && mv.fromC === 0) next.castling.q = false;
+        if (mv.fromR === 0 && mv.fromC === 7) next.castling.k = false;
+      }
+      if (mv.toR === 7 && mv.toC === 0) next.castling.Q = false;
+      if (mv.toR === 7 && mv.toC === 7) next.castling.K = false;
+      if (mv.toR === 0 && mv.toC === 0) next.castling.q = false;
+      if (mv.toR === 0 && mv.toC === 7) next.castling.k = false;
+
+      next.ep = mv.doublePush ? { r: (mv.fromR + mv.toR) / 2, c: mv.fromC } : null;
+      next.turn = opp;
+      next.lastMove = { fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC };
+      return next;
+    }
+
+    function getLegalMoves(state) {
+      const opp = state.turn === "w" ? "b" : "w";
+      return pseudoMoves(state).filter((mv) => {
+        const after = applyMoveRaw(state, mv);
+        const kPos = findKing(after.board, state.turn);
+        return kPos && !isSquareAttacked(after.board, kPos.r, kPos.c, opp);
+      });
+    }
+
+    function formatSAN(state, mv, allLegal) {
+      if (mv.castle) {
+        const after = applyMoveRaw(state, mv);
+        const oppK = findKing(after.board, after.turn);
+        const inChk = oppK && isSquareAttacked(after.board, oppK.r, oppK.c, state.turn);
+        const mate = inChk && getLegalMoves(after).length === 0;
+        return mv.castle + (mate ? "#" : inChk ? "+" : "");
+      }
+      let out = "";
+      if (mv.piece === "P") {
+        if (mv.capture) out += FILES[mv.fromC] + "x";
+        out += sqName(mv.toR, mv.toC);
+        if (mv.promo) out += "=" + mv.promo;
+      } else {
+        out += mv.piece;
+        const peers = allLegal.filter((other) =>
+          (other.fromR !== mv.fromR || other.fromC !== mv.fromC) && other.piece === mv.piece && other.toR === mv.toR && other.toC === mv.toC
+        );
+        if (peers.length > 0) {
+          const sameFile = peers.some((p) => p.fromC === mv.fromC);
+          const sameRank = peers.some((p) => p.fromR === mv.fromR);
+          if (!sameFile) out += FILES[mv.fromC];
+          else if (!sameRank) out += String(8 - mv.fromR);
+          else out += FILES[mv.fromC] + String(8 - mv.fromR);
+        }
+        if (mv.capture) out += "x";
+        out += sqName(mv.toR, mv.toC);
+      }
+      const after = applyMoveRaw(state, mv);
+      const oppK = findKing(after.board, after.turn);
+      const inChk = oppK && isSquareAttacked(after.board, oppK.r, oppK.c, state.turn);
+      const mate = inChk && getLegalMoves(after).length === 0;
+      return out + (mate ? "#" : inChk ? "+" : "");
+    }
+
+    function normalizeSAN(s) {
+      return s.replace(/[+#!?]+$/g, "");
+    }
+
+    function playSAN(state, san) {
+      const legal = getLegalMoves(state);
+      const targetNorm = normalizeSAN(san);
+      for (const mv of legal) {
+        const formatted = normalizeSAN(formatSAN(state, mv, legal));
+        if (formatted === targetNorm) {
+          return { move: mv, san: formatSAN(state, mv, legal), next: applyMoveRaw(state, mv) };
+        }
+      }
+      throw new Error(`Illegal SAN "${san}" on turn ${state.turn}`);
+    }
+
+    // =========================================================================
+    // 2. DATA: 8 OPENING DRILLS, 5 TACTICS PUZZLES, 5 GAME TAPES
+    // =========================================================================
+    const DRILLS = [
+      {
+        id: "qga-trap",
+        group: "d4",
+        title: "#1 Pick: Queen's Gambit — If He Takes & Clings (Queen to f3 Trap)",
+        badge: "69.4% White Score (2026, n=31)",
+        summary: "You play 1. d4, then offer your c-pawn with 2. c4 (the Queen's Gambit). If Dad takes it (2...dxc4) and tries to hang onto the extra pawn with ...b5 and ...c6, 6. Qf3! (moving your Queen to f3) shoots straight down the open diagonal to win his undefended corner rook on a8 (or a piece).",
+        moves: ["d4", "d5", "c4", "dxc4", "e3", "b5", "a4", "c6", "axb5", "cxb5", "Qf3"],
+        notes: {
+          0: "Claim the center with 1. d4 — sidesteps his Nov 15–28 1. e4 d6 2...Bd7 shell and targets his 55.4% loss rate.",
+          2: "Offer your c-pawn next to your Queen's pawn with 2. c4—that's the 'Queen's Gambit' bait to lure his center pawn away. He takes it (2...dxc4) 67% of the time.",
+          4: "Play 3. e3 to calmly prepare winning the c4 pawn back with your bishop.",
+          6: "Dad loves clinging to c4 with ...b5 (21 of 31 games where he took c4). Strike immediately with 4. a4!",
+          8: "Trade on b5 so his corner a8 Rook sits unprotected behind c6!",
+          10: "BOOM: 6. Qf3! (Queen to f3) shoots straight down the open diagonal at his undefended corner rook on a8! Dad played 6...Qc7?? 7. Qxa8 on Oct 6, 2026. Even after 6...Nc6 7. Qxc6+ Bd7 you win a piece."
+        },
+        warnings: {}
+      },
+      {
+        id: "qga-clean",
+        group: "d4",
+        title: "Queen's Gambit — If He Takes & Develops Normally",
+        badge: "69.4% White Score",
+        summary: "If Dad takes your c4 pawn (2...dxc4) and develops 3...Nf6 instead of pushing ...b5, win the pawn back with your bishop and castle fast.",
+        moves: ["d4", "d5", "c4", "dxc4", "e3", "Nf6", "Bxc4", "e6", "Nf3", "c5", "O-O"],
+        notes: {
+          0: "Start with 1. d4.",
+          2: "Offer 2. c4 (the Queen's Gambit).",
+          4: "Play 3. e3 so your bishop eyes the c4 pawn.",
+          6: "Win the c4 pawn back with tempo while developing your light-squared bishop.",
+          8: "Develop 5. Nf3 and keep central control.",
+          10: "Castle early! Dad's median castling move is move 14—get safe first and attack."
+        },
+        warnings: {}
+      },
+      {
+        id: "qgd-marshall",
+        group: "d4",
+        title: "Queen's Gambit — If He Defends With Knight (2...Nf6)",
+        badge: "Nov 2026 Counter",
+        summary: "Dad tested 2...Nf6 four times in Nov 2026. Don't play passively—trade on d5 and seize the center with e4!",
+        moves: ["d4", "d5", "c4", "Nf6", "cxd5", "Nxd5", "e4", "Nf6", "Nc3", "e6", "Nf3"],
+        notes: {
+          0: "Start with 1. d4.",
+          2: "Challenge the center with 2. c4.",
+          4: "Take 3. cxd5 immediately so his knight lands on d5 as a target.",
+          6: "Kick the knight with 4. e4! Gain a massive e4+d4 center for free.",
+          8: "Protect e4 and develop with 5. Nc3.",
+          10: "Develop 6. Nf3 with a huge space edge. Avoid passive pawn moves like a3."
+        },
+        warnings: {}
+      },
+      {
+        id: "qgd-baltic",
+        group: "d4",
+        title: "Queen's Gambit — If He Brings Out His Bishop (2...Bf5)",
+        badge: "Refutes 2...Bf5",
+        summary: "Dad played 2...Bf5 7 times in 2026. Trade on d5 and punish 3...Bxb1 with Qa4+ and dxc6!",
+        moves: ["d4", "d5", "c4", "Bf5", "cxd5", "Bxb1", "Qa4+", "c6", "dxc6", "Nxc6", "Rxb1"],
+        notes: {
+          0: "Start with 1. d4.",
+          2: "Play 2. c4.",
+          4: "Snap 3. cxd5! If 3...Qxd5, 4. Nc3 wins tempo; if 3...Bxb1, watch this tactic.",
+          6: "In-between check! 4. Qa4+ hits the King before recapturing b1.",
+          8: "Grab 5. dxc6! You shatter his queenside and gain a free pawn.",
+          10: "Now take the bishop on b1: up a clean pawn plus the bishop pair."
+        },
+        warnings: {}
+      },
+      {
+        id: "qgd-clean",
+        group: "d4",
+        title: "Queen's Gambit — If He Guards d5 With a Pawn (2...e6)",
+        badge: "Textbook Setup · Keep c1 Bishop Free",
+        summary: "If Dad declines the gambit cleanly with 2...e6 (or 2...c6), develop your knights, bring your dark-squared c1 bishop out to g5 BEFORE playing e3, keep tension on d5, and activate your Rook on c1.",
+        moves: ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Nf3", "Be7", "Bg5", "O-O", "e3", "h6", "Bh4", "a6", "Rc1"],
+        notes: {
+          0: "Claim the center with 1. d4.",
+          2: "Offer the Queen's Gambit bait with 2. c4.",
+          4: "Develop 3. Nc3 to pressure d5—keep central tension instead of pushing c5.",
+          6: "Develop your kingside knight with 4. Nf3.",
+          8: "Golden Rule! Bring your dark-squared bishop out to 5. Bg5 BEFORE playing e3 so your pawns don't trap it.",
+          10: "Now play 6. e3 safely with both bishops active outside your pawn chain.",
+          12: "Dad loves pushing ...h6—just slide back to 7. Bh4 and keep pinning his knight.",
+          14: "When in doubt after developing, put your Rook on the c-file with 8. Rc1!"
+        },
+        warnings: {
+          4: {
+            c5: "Resist pushing c5! That relieves pressure on d5. Develop 3. Nc3 instead.",
+            e3: "Don't lock your c1 bishop in jail yet—develop 3. Nc3 first and bring Bg5 out before e3."
+          },
+          8: {
+            e3: "Bring your c1 bishop outside (5. Bg5) BEFORE playing e3 so it doesn't get trapped behind your pawns!",
+            c5: "Resist pushing c5—keep tension on d5 and play 5. Bg5!"
+          }
+        }
+      },
+      {
+        id: "d4-nov-shell",
+        group: "d4",
+        title: "Queen's Gambit — vs. Dad's Bunker (d6, e6, Bd7, Be7)",
+        badge: "Grab Full Center · Hold Tension",
+        summary: "When Dad skips ...d5 and plays his passive ...d6, ...e6, ...Bd7, ...Be7 shell against 1. d4, take the entire center (d4 + c4 + e4), develop every piece, don't lock the center early, and aim Qd2 + Be3 at his kingside.",
+        moves: ["d4", "d6", "c4", "e6", "Nc3", "Bd7", "e4", "Be7", "Nf3", "h6", "Bd3", "a6", "O-O", "Nf6", "Be3", "O-O", "Qd2"],
+        notes: {
+          0: "Claim the center with 1. d4.",
+          2: "Still play 2. c4! Even though he played 1...d6 instead of ...d5, grab queenside space right away.",
+          4: "Develop 3. Nc3 cleanly—keep central tension and don't push d5 too early.",
+          6: "Take the WHOLE center with 4. e4! Since he skipped ...d5, you own d4, c4, and e4 for free.",
+          8: "Develop 5. Nf3 while keeping all your central options open.",
+          10: "Put your light bishop on 6. Bd3 aimed straight at his kingside.",
+          12: "Castle early with 7. O-O while he burns turns on ...h6 and ...a6.",
+          14: "Develop 8. Be3! Resist locking the center early with e5 or d5—holding tension scores 79.2% against his bunker.",
+          16: "9. Qd2! Lines up Queen + Bishop aimed straight at his ...h6 hook, with rooks ready for d1 and e1."
+        },
+        warnings: {
+          6: {
+            d5: "Don't lock the center shut with d5 yet! Claim the full center with 4. e4 first."
+          },
+          14: {
+            d5: "Hold the central tension! Develop 8. Be3 first—locking the center early helps his bunker.",
+            e5: "Hold the central tension! Develop 8. Be3 first—locking the center early helps his bunker."
+          }
+        }
+      },
+      {
+        id: "d4-hippo",
+        group: "d4",
+        title: "Queen's Gambit — vs. The Hippopotamus Defense",
+        badge: "Classic Low Bunker · Full Center + Bh6 Plan",
+        summary: "See how a real Hippopotamus Defense sets up (pawns on the 6th rank, bishops on b7 & g7, knights tucked on d7 & e7—sitting low in the water like a hippo) and how to crush it: take the whole center (d4 + c4 + e4), develop every piece, and line up Qd2 + Be3 to trade off his g7 bishop.",
+        moves: ["d4", "g6", "c4", "Bg7", "Nc3", "d6", "e4", "b6", "Nf3", "Bb7", "Bd3", "e6", "O-O", "Ne7", "Be3", "Nd7", "Qd2"],
+        notes: {
+          0: "Claim the center with 1. d4 — Black replies 1...g6 to start the Hippopotamus setup.",
+          2: "Play 2. c4! Black puts the first bishop on the long diagonal (2...Bg7)—unlike Dad's passive Bd7/Be7.",
+          4: "Develop 3. Nc3. Black puts pawns on the 6th rank (3...d6), staying low behind a wall.",
+          6: "Take the WHOLE center with 4. e4! Black isn't contesting the middle, so own d4, c4, and e4.",
+          8: "Develop 5. Nf3. Black plays 5...Bb7 so BOTH bishops aim down the long diagonals.",
+          10: "Place your bishop on 6. Bd3 pointing at his kingside while he adds 6...e6.",
+          12: "Castle safely with 7. O-O! Black tucks the first knight on 7...Ne7 so it doesn't block his g7 bishop.",
+          14: "Develop 8. Be3! After 8...Nd7, look at Black's board—that's the full Hippopotamus (pawns on b6/d6/e6/g6, bishops on b7/g7, knights on d7/e7).",
+          16: "9. Qd2! Connects your rooks and prepares Bh6 to trade off his prized g7 defender—you own huge space and all the attacking chances."
+        },
+        warnings: {
+          6: {
+            d5: "Don't close the center early with d5—grab all three center squares with 4. e4 first!"
+          },
+          14: {
+            e5: "Don't lock the center prematurely—finish developing with 8. Be3 and Qd2 first.",
+            d5: "Don't lock the center prematurely—finish developing with 8. Be3 and Qd2 first."
+          }
+        }
+      },
+      {
+        id: "london",
+        group: "d4",
+        title: "Easy Backup: London System (2. Bf4 Solid Pyramid)",
+        badge: "60.3% Overall · 66.7% Nov",
+        summary: "Dad struggles against the London System (22–3–14 in 2026, 5–2–2 in Nov). Simple piece setup, almost zero traps to memorize.",
+        moves: ["d4", "d5", "Bf4", "Bf5", "e3", "a6", "Nf3", "e6", "Bd3", "Bxd3", "Qxd3"],
+        notes: {
+          0: "Start with 1. d4.",
+          2: "Play 2. Bf4 — the London bishop.",
+          4: "Solidify the d4-e3-c3 pawn triangle.",
+          6: "Notice his signature 3...a6 tempo-tax! Keep developing with 4. Nf3.",
+          8: "Challenge his good light-squared bishop with 5. Bd3.",
+          10: "Recapture 6. Qxd3 with natural kingside/central play (Nbd2, O-O, Ne5)."
+        },
+        warnings: {}
+      },
+      {
+        id: "e4-d6-fortress",
+        group: "e4",
+        title: "If You Play 1. e4: Crack His New Nov Shell (1...d6)",
+        badge: "79.2% Holding Tension",
+        summary: "Dad played 1...d6 in 32 of his last 35 1. e4 games! Claim both center pawns and DO NOT push e5 or d5 before move 8.",
+        moves: ["e4", "d6", "d4", "Bd7", "Nc3", "e6", "Nf3", "Be7", "Bc4", "a6", "O-O", "h6", "Be3", "Nf6", "Qd2"],
+        notes: {
+          0: "Backup plan: 1. e4.",
+          2: "Play 2. d4! (2. Nf3 without d4 scores only 37.5%).",
+          4: "Develop 3. Nc3 — hold the center, don't rush d5 or e5.",
+          6: "Develop 4. Nf3.",
+          8: "Put the bishop on c4 aiming at e6/f7.",
+          10: "Castle early while he wastes moves on ...a6 and ...h6.",
+          12: "Play 7. Be3 (holding tension scores 79.2% vs 42.9% early d5 and 33.3% early e5).",
+          14: "Line up Qd2 + Bd3 so once he castles kingside, Bxh6! crushes his ...h6 hook!"
+        },
+        warnings: {
+          4: { d5: "Hold the tension! Early d5 drops White's score to 42.9%. Develop Nc3 first.", e5: "Hold the tension! Early e5 drops White's score to 33.3%. Develop Nc3 first." },
+          6: { d5: "Keep the tension! Develop Nf3 instead of locking the center early.", e5: "Keep the tension! Early e5 lets him trade ...dxe5 comfortably." },
+          8: { d5: "Hold tension—develop Bc4 instead of pushing d5 prematurely.", e5: "Hold tension—develop Bc4 instead of pushing e5 prematurely." },
+          10: { d5: "Castle first! Holding tension scores 79.2%.", e5: "Castle first! Holding tension scores 79.2%." },
+          12: { d5: "Don't lock the center yet—develop Be3 and build the Qd2/Bd3 battery.", e5: "Don't push e5 yet—develop Be3 first." }
+        }
+      },
+      {
+        id: "e4-philidor",
+        group: "e4",
+        title: "If You Play 1. e4: When He Plays 1...e5 & 2...d6",
+        badge: "57.5% · 75% after 3...h6",
+        summary: "Against 1...e5 2. Nf3 d6, play 3. Bc4 FIRST! Immediate 3. d4 lets him trade off his passive bishop via 3...Bg4.",
+        moves: ["e4", "e5", "Nf3", "d6", "Bc4", "h6", "d4", "exd4", "Nxd4", "Nf6", "Nc3"],
+        notes: {
+          0: "Start with 1. e4.",
+          2: "Develop 2. Nf3 attacking e5.",
+          4: "Play 3. Bc4! Eyeing f7 first avoids his 3. d4 Bg4 4. dxe5 Bxf3 comfort trade (where White scores only 18.8%).",
+          6: "Now after 3...h6, strike with 4. d4! White scores 75.0% (6–0–2) here.",
+          8: "Recapture 5. Nxd4 with central control.",
+          10: "Develop 6. Nc3 with a huge lead in development."
+        },
+        warnings: {
+          4: { d4: "Play 3. Bc4 first! Immediate 3. d4 invites 3...Bg4 where Dad scores 67.6%." }
+        }
+      },
+      {
+        id: "e4-scandi",
+        group: "e4",
+        title: "If You Play 1. e4: When He Attacks Center (1...d5)",
+        badge: "61.5% · 64.5% vs 4...Bg4",
+        summary: "If Dad revisits his Jul–Sep 1...d5 defense, ALWAYS take on d5. Never play 2. d3?! or 2. Nc3?!.",
+        moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qd8", "Nf3", "Bg4", "Be2"],
+        notes: {
+          0: "Start with 1. e4.",
+          2: "Always capture 2. exd5! (2. e5 scores only 38.2%, and 2. d3?! was 0–3 in your old games).",
+          4: "Kick the queen with 3. Nc3.",
+          6: "Play 4. Nf3 (61.5% White score, and 64.5% when he plays 4...Bg4).",
+          8: "Unpin cleanly with 5. Be2, then h3 / d4 / O-O."
+        },
+        warnings: {
+          2: { d3: "Avoid your old 2. d3?! habit (0–3 vs Dad). Take 2. exd5!", Nc3: "Avoid 2. Nc3 d4! Take 2. exd5!", e5: "Avoid 2. e5 Bf5—Dad scores 63.5% there. Take 2. exd5!" }
+        }
+      },
+      {
+        id: "black-c6-counter",
+        group: "black",
+        side: "b",
+        title: "Bonus (As Black): Punish Dad's 2. Bc4 Autopilot (1...c6)",
+        badge: "66.7% Black Score (Dad scores 33.3%, n=39)",
+        summary: "If you also play Black against Dad: after 1. e4, he plays 2. Bc4 on autopilot 88.6% of the time against 1...c6. Push 2...d5 right away to hit his bishop, take over the center, and develop fast.",
+        moves: ["e4", "c6", "Bc4", "d5", "exd5", "cxd5", "Bb3", "Nc6", "d4", "Nf6", "h3", "Bf5"],
+        notes: {
+          1: "Play 1...c6 to prepare pushing your d-pawn to d5—Dad still plays 2. Bc4 on autopilot 88.6% of the time.",
+          3: "Strike immediately with 2...d5! It hits his bishop right away and tanks his White score to 33.3% (n = 39).",
+          5: "Recapture 3...cxd5 to claim a strong center with your bishop still needing to retreat.",
+          7: "Develop 4...Nc6, eyeing d4 and putting central pressure on him immediately.",
+          9: "Develop 5...Nf6 before blocking in your bishop.",
+          11: "Notice his 6. h3 edge-pawn habit! Get your bishop outside the pawn chain with 6...Bf5, then ...e6, ...Bd6, ...O-O."
+        },
+        warnings: {}
+      }
+    ];
+
+    const TACTICS = [
+      {
+        id: "tac-h6-hook",
+        title: "The ...h6 Hook Mate (Nov 24)",
+        badge: "1. e4 d6 2. d4 · 16-Move Mate",
+        setup: ["e4","d6","d4","Bd7","Nc3","e6","Nf3","Be7","Bc4","a6","O-O","h6","Re1","Nf6","e5","dxe5","dxe5","Nh7","Be3","O-O","Qd2","Bc6","Bd3","Bb4"],
+        solution: ["Bxh6", "gxh6", "Qxh6", "Ng5", "Nxg5", "Qxg5", "Qh7#"],
+        prompt: "Dad wasted time on ...a6 and ...h6 before castling. Your Qd2 + Bd3 battery is lined up—smash his kingside!",
+        notes: {
+          0: "Yes! 13. Bxh6! rips open the king because ...h6 gave you a sacrifice target.",
+          2: "14. Qxh6! Threatens mate on h7 immediately.",
+          4: "15. Nxg5! Eliminates the only defender of h7.",
+          6: "16. Qh7#! Exact checkmate from Game 187884029080."
+        },
+        url: "https://www.chess.com/game/live/187884029080"
+      },
+      {
+        id: "tac-qga-qf3",
+        title: "Queen's Gambit Rook Snatch (Oct 6)",
+        badge: "1. d4 d5 2. c4 dxc4",
+        setup: ["d4","d5","c4","dxc4","e3","b5","a4","c6","axb5","cxb5"],
+        solution: ["Qf3", "Qc7", "Qxa8"],
+        prompt: "Dad tried to guard his b5 pawn with ...c6 and recaptured cxb5. Punish the open a8–h1 diagonal!",
+        notes: {
+          0: "6. Qf3! (Queen to f3) attacks the undefended corner rook on a8 straight down the open diagonal.",
+          2: "7. Qxa8! Dad played 6...Qc7?? and dropped a full Rook on move 7."
+        },
+        url: "https://www.chess.com/game/live/184923078666"
+      },
+      {
+        id: "tac-legals",
+        title: "Legal's Mate Trap vs. Bishop Pin (Oct 21)",
+        badge: "1. e4 e5 2. Nf3 d6 3. Bc4 · 8-Move Mate",
+        setup: ["e4","e5","Nf3","d6","Bc4","Bg4","Nc3","h6","h3","Bh5"],
+        solution: ["Nxe5", "Bxd1", "Bxf7+", "Ke7", "Nd5#"],
+        prompt: "Dad pinned your f3 Knight with ...Bg4 and retreated ...Bh5. Notice e5 is only guarded by d6 and f7 is weak!",
+        notes: {
+          0: "6. Nxe5!! Giving up the Queen for a forced mate in 2!",
+          2: "7. Bxf7+! Only move is 7...Ke7.",
+          4: "8. Nd5#! Textbook Legal's Mate from Game 185725400034."
+        },
+        url: "https://www.chess.com/game/live/185725400034"
+      },
+      {
+        id: "tac-london-nxd4",
+        title: "Punish Greedy Knight Capture in London (Nov 13)",
+        badge: "1. d4 d5 2. Bf4",
+        setup: ["d4","d5","Bf4","Nc6","h3","Nxd4"],
+        solution: ["Qxd4", "f6", "e3", "e5", "Bxe5", "fxe5", "Qxe5+"],
+        prompt: "Dad grabbed d4 with ...Nxd4? thinking it was safe, then tried ...f6 and ...e5 to fork you. Win the center cleanly!",
+        notes: {
+          0: "4. Qxd4! Take the free knight first.",
+          2: "5. e3! Keep your London bishop solid.",
+          4: "6. Bxe5! Because after 6...fxe5, your Queen forks the King and e5 pawn!",
+          6: "7. Qxe5+! Up a full piece and central pawns (checkmated him on move 33)."
+        },
+        url: "https://www.chess.com/game/live/187142512922"
+      },
+      {
+        id: "tac-baltic-qb3",
+        title: "Punish Early Bishop Move 2...Bf5 (Oct 17)",
+        badge: "1. d4 d5 2. c4 Bf5",
+        setup: ["d4","d5","c4","Bf5"],
+        solution: ["Qb3", "dxc4", "Qxb7", "Nd7", "e4"],
+        prompt: "Dad brought his queen's bishop out to f5 on move 2, leaving b7 undefended. Hit both d5 and b7!",
+        notes: {
+          0: "3. Qb3! Simultaneously attacks d5 and the unguarded b7 pawn.",
+          2: "4. Qxb7! Snatches the pawn and hits the a8 Rook.",
+          4: "5. e4! Claims the whole center with tempo on the f5 bishop."
+        },
+        url: "https://www.chess.com/game/live/185489869770"
+      },
+      {
+        id: "tac-autopilot-b7",
+        title: "Autopilot 7...e6?? Hangs the b7 Pawn (Nov 23)",
+        badge: "1. e4 d6 2...Bd7 · Free Pawn & Rook Attack",
+        setup: ["e4", "d6", "Nf3", "Bd7", "Bc4", "h6", "c3", "Nc6", "d4", "a6", "O-O", "Na7"],
+        solution: ["Qb3", "e6", "Qxb7"],
+        prompt: "Dad burned his opening on ...d6, ...Bd7, ...h6, ...a6, and ...Na7—leaving both f7 and b7 weak. Put your Queen on a square that threatens both!",
+        notes: {
+          0: "Yes! 7. Qb3! (Queen to b3) threatens both f7 and the undefended b7 pawn at once.",
+          2: "8. Qxb7! Dad stayed on autopilot with 7...e6?? to block f7 and dropped b7—now his corner rook on a8 and knight on a7 are both under fire."
+        },
+        url: "https://www.chess.com/game/live/187839521456"
+      }
+    ];
+
+    const STRATEGY_DRILLS = [
+      {
+        id: "strat-castle",
+        title: "1. Out-Develop Him & Castle by Move 8",
+        badge: "Rule #1 · Tempo Lead",
+        setup: ["d4","d5","c4","dxc4","e3","Nf6","Bxc4","a6","Nf3","h6"],
+        solution: ["O-O", "e6", "Nc3", "Be7", "Re1"],
+        prompt: "Dad just spent moves 4 and 5 on slow corner pawns (...a6 and ...h6). Don't copy him—castle early, finish development, and put a rook on the middle file!",
+        takeaway: "Rule #1: Castle by move 8 and put rooks in the center while Dad wastes turns on corner pawns.",
+        notes: {
+          0: "Castle early with O-O! Put your king away while his stays in the center.",
+          2: "Develop Nc3! Every move brings a new piece toward the center.",
+          4: "Claim the middle file with Re1! You're castled, fully developed, and ready to strike."
+        },
+        warnings: {
+          0: { a3: "Don't copy his corner-pawn habit! Castle early with O-O.", h3: "Don't copy his corner-pawn habit! Castle early with O-O." },
+          2: { a3: "Skip edge pawns—bring your last knight out with Nc3.", h3: "Skip edge pawns—bring your last knight out with Nc3." }
+        }
+      },
+      {
+        id: "strat-center",
+        title: "2. Crack Open the Center If He Won't Castle",
+        badge: "Rule #2 · King in Center",
+        setup: ["d4","d5","c4","e6","Nc3","Nf6","Nf3","a6","e3","h6","Bd3","Be7","O-O","b6","Re1","Bb7"],
+        solution: ["cxd5", "exd5", "e4", "dxe4", "Nxe4"],
+        prompt: "It's move 9 and Dad's king is still stuck on e8! Your rook is already on e1—trade pawns in the center and pry open the e-file right at his king.",
+        takeaway: "Rule #2: When his king stays uncastled past move 10, open central pawn lanes straight toward e8.",
+        notes: {
+          0: "9. cxd5 trades pawns to clear away his center defenders and expose the e-file.",
+          2: "10. e4! Blasts open the center while his king is still sitting uncastled on e8.",
+          4: "11. Nxe4! Now your knight, bishop, and e1 rook all aim straight down open central lanes."
+        },
+        warnings: {
+          0: { a3: "No slow moves—his king is uncastled! Open the center with cxd5.", h3: "No slow moves—his king is uncastled! Open the center with cxd5." },
+          2: { a3: "Push 10. e4! right now while his king hasn't castled.", h3: "Push 10. e4! right now while his king hasn't castled." }
+        }
+      },
+      {
+        id: "strat-battery",
+        title: "3. Build Two-Piece Pressure on His ...h6 Hook",
+        badge: "Rule #3 · Real Attacks",
+        setup: ["d4","d5","c4","dxc4","e4","Nf6","Nc3","e6","Bxc4","Be7","Nf3","O-O","O-O","h6","Re1","a6"],
+        solution: ["Be3", "b5", "Bd3", "Bb7", "Qd2", "Nbd7", "Bxh6"],
+        prompt: "Dad castled after pushing ...h6—giving you a pawn hook. Skip 1-move tricks: aim your Bishop and Queen together at h6, then smash through!",
+        takeaway: "Rule #3: Point two or more pieces at a real target (like his ...h6 hook) before pulling the trigger.",
+        notes: {
+          0: "9. Be3! Develop your dark-squared bishop so it eyes his pushed h6 pawn.",
+          2: "10. Bd3! Tuck the bishop back cleanly where it also aims straight at his kingside.",
+          4: "11. Qd2! Line up your Queen right behind Be3—now two pieces aim at h6!",
+          6: "12. Bxh6! Now that both Be3 and Qd2 support the hit, smash open his castled king!"
+        },
+        warnings: {
+          0: {
+            Bxh6: "Too soon! Build two-piece support first (Be3 + Qd2) so you don't just give away your bishop.",
+            Ng5: "Skip lone 1-piece lunges—Dad scores 52.1% against those. Build with Be3 first."
+          }
+        }
+      },
+      {
+        id: "strat-simplify",
+        title: "4. Trade Down Cleanly Once Ahead (Real Oct 6 Game)",
+        badge: "Rule #4 · Kill Comebacks",
+        setup: ["d4","d5","c4","dxc4","e3","b5","a4","c6","axb5","cxb5","Qf3","Qc7","Qxa8","Bb7"],
+        solution: ["Rxa7", "Bxa8", "Rxc7"],
+        prompt: "You just snatched Dad's corner rook with 6. Qf3! and 7. Qxa8, and he played 7...Bb7 hoping to trap your queen and stir up chaos. Force Queens off the board!",
+        takeaway: "Rule #4: Keep pieces on while pressing, but once you're up a full rook, trade Queens to shut down any swindle.",
+        notes: {
+          0: "8. Rxa7! Calmly take the a7 pawn and let him take your Queen—because his Queen on c7 falls next!",
+          2: "9. Rxc7! Queens are off the board and you're cleanly up a full Rook + pawn—zero comeback chances!"
+        },
+        warnings: {
+          0: {
+            Qa7: "Don't run away into a messy board! Play 8. Rxa7! to trade Queens off and stay up a full Rook.",
+            Qxa7: "Don't run away into a messy board! Play 8. Rxa7! to trade Queens off and stay up a full Rook."
+          }
+        }
+      },
+      {
+        id: "strat-blundercheck",
+        title: "5. Never Coast When Winning — Blunder-Check First!",
+        badge: "Rule #5 · Stop Back-Rank Mate",
+        setup: ["d4","d5","c4","e6","Nc3","Nf6","cxd5","exd5","Bg5","Be7","e3","O-O","Bd3","Nbd7","Nf3","c6","O-O","Re8","Qc2","Nf8","Ne5","N6d7","Bxe7","Qxe7","Nxd7","Bxd7","Rae1","Rad8","e4","dxe4","Rxe4","Qd6","Rfe1","Rxe4","Rxe4","Bf5","Re3","Bxd3","Rxd3","Ne6","Ne4","Qd5","Nc3","Qf5","Qd2","Nf4","Rf3","Qg5","Qxf4","Qxf4","Rxf4","Re8"],
+        solution: ["Kf1", "Kf8", "Re4", "Rxe4", "Nxe4"],
+        prompt: "You're up a full Knight and Dad refuses to resign—and his last move ...Re8 threatens ...Re1# back-rank checkmate! Stop his threat first, then trade his last rook.",
+        takeaway: "Rule #5: Even when winning easily, check for back-rank mate and undefended pieces on every single move.",
+        notes: {
+          0: "28. Kf1! Blunder-check passed! That stops ...Re1# checkmate cold and walks your King into play.",
+          2: "29. Re4! Safely offer to trade off Dad's last active rook now that your king is safe.",
+          4: "30. Nxe4! Zero counterplay left—you're up a full Knight in a dead-simple endgame."
+        },
+        warnings: {
+          0: { d5: "WATCH OUT! If you push d5 without checking threats, Dad plays ...Re1# checkmate! Play Kf1 first." }
+        }
+      },
+      {
+        id: "strat-clock",
+        title: "6. Seize Lasting Center Space (Untimed Edge)",
+        badge: "Rule #6 · Clean Space & Patience",
+        setup: ["d4","d5","c4","Nf6"],
+        solution: ["cxd5", "Nxd5", "e4", "Nf6", "Nc3", "e6", "Nf3"],
+        prompt: "Without a clock, lasting space beats flashy tricks. Dad sidesteps taking c4 with 2...Nf6—grab the whole center cleanly so he's cramped all game!",
+        takeaway: "Rule #6 (No Timer): Claim lasting central space early, and pause before every move for your 3-step blunder check.",
+        notes: {
+          0: "3. cxd5 snaps his center pawn right away so his knight has to come out.",
+          2: "4. e4! Kicks his knight off the center square and claims both e4 and d4!",
+          4: "5. Nc3 defends your e4 pawn and gets another piece active cleanly.",
+          6: "6. Nf3 completes a dominant, lasting center with both knights out—now play patiently and blunder-check every move."
+        },
+        warnings: {
+          0: { e3: "Don't play passively—take 3. cxd5 immediately so 4. e4 grabs the whole center!" }
+        }
+      }
+    ];
+
+    const GAME_TAPES = [
+      {
+        id: "tape-187884029080",
+        title: "Nov 24: Cracking 1.e4 d6 2...Bd7 (16m)",
+        meta: "1116 vs 1116 · White Acc 86.9% · Mate",
+        url: "https://www.chess.com/game/live/187884029080",
+        moves: ["e4","d6","d4","Bd7","Nc3","e6","Nf3","Be7","Bc4","a6","O-O","h6","Re1","Nf6","e5","dxe5","dxe5","Nh7","Be3","O-O","Qd2","Bc6","Bd3","Bb4","Bxh6","gxh6","Qxh6","Ng5","Nxg5","Qxg5","Qh7#"],
+        comments: {
+          0: "Start position. Look at how Dad builds his late-November fortress: ...d6, ...Bd7, ...e6, ...Be7, ...a6, ...h6.",
+          12: "After 6...h6, Dad has spent 6 moves without developing a single knight or castling.",
+          20: "11. Qd2 sets up the Qd2 + Bd3 battery aimed squarely at Dad's ...h6 pawn hook.",
+          25: "13. Bxh6! Punishes the premature ...h6 push immediately.",
+          31: "16. Qh7# — clean 16-move mate."
+        }
+      },
+      {
+        id: "tape-184923078666",
+        title: "Oct 6: Queen's Gambit — Queen to f3 (6. Qf3!) & 65-Move Grit",
+        meta: "1164 vs 1155 · Timeout on move 65",
+        url: "https://www.chess.com/game/live/184923078666",
+        moves: ["d4","d5","c4","dxc4","e3","b5","a4","c6","axb5","cxb5","Qf3","Qc7","Qxa8","Bb7","Rxa7","Bxa8","Rxc7","Kd8","Ra7","Bc6","Nc3","e6","Rxf7","Nf6","b3","Nbd7","bxc4","bxc4","Bxc4","Ke8","Rxd7","Kxd7","Bb5","Bb4","Bxc6+","Kxc6","Ne2","Nd5","Bd2","Ra8","O-O","Nxc3","Bxc3","Bxc3","Nxc3","Ra3","Ne4","Kd5","Ng5","h6","Nh3","g5","g4","e5","dxe5","Kxe5","Kg2","Kf6","Rd1","Kg6","Rd6+","Kg7","e4","Ra4","Kf3","Ra3+","Kg2","Ra4","f3","Ra2+","Nf2","Rb2","e5","Rb5","e6","Kf6","Ne4+","Ke7","Ra6","Re5","Ng3","Rxe6","Rxe6+","Kxe6","Nf5","Ke5","Nxh6","Kf4","Nf7","Ke3","Nxg5","Kf4","h4","Ke5","h5","Kf6","Ne4+","Kg7","Kg3","Kh6","Kh4","Kg7","f4","Kh6","g5+","Kg7","h6+","Kg6","Kg4","Kh7","Kh5","Kg8","f5","Kh7","g6+","Kg8","Ng5","Kh8","h7","Kg7","Ne6+","Kh8","Nd8","Kg7","Kg5","Kh8","Nc6","Kg7","f6+"],
+        comments: {
+          0: "Queen's Gambit example showing both the Queen to f3 (6. Qf3!) trap targeting the corner rook on a8 AND Dad's refusal to resign.",
+          11: "6. Qf3! (Queen to f3) targets his undefended corner rook on a8—Dad blunders 6...Qc7?? and loses the a8 Rook.",
+          17: "Down a full Rook by move 9—yet Dad plays all the way to move 65 before timing out! Stay sharp until mate."
+        }
+      },
+      {
+        id: "tape-185725400034",
+        title: "Oct 21: Legal's Mate vs. 1...e5 2...d6 (8m)",
+        meta: "1143 vs 1107 · 8-Move Checkmate",
+        url: "https://www.chess.com/game/live/185725400034",
+        moves: ["e4","e5","Nf3","d6","Bc4","Bg4","Nc3","h6","h3","Bh5","Nxe5","Bxd1","Bxf7+","Ke7","Nd5#"],
+        comments: {
+          0: "3. Bc4 against Dad's frequent ...Bg4 pin.",
+          10: "5...Bh5? drops Legal's Mate: 6. Nxe5! Bxd1 7. Bxf7+ Ke7 8. Nd5#."
+        }
+      },
+      {
+        id: "tape-187142512922",
+        title: "Nov 13: London System Refutation (33m)",
+        meta: "1109 vs 1073 · Checkmate",
+        url: "https://www.chess.com/game/live/187142512922",
+        moves: ["d4","d5","Bf4","Nc6","h3","Nxd4","Qxd4","f6","e3","e5","Bxe5","fxe5","Qxe5+","Qe7","Qxd5","c6","Qd4","Nf6","Nf3","Be6","Nc3","g6","O-O-O","Bg7","Qf4","h5","Ng5","Bh6","Bd3","Rg8","h4","Nd5","Nxd5","Bxd5","e4","Bf7","Kb1","Rf8","Qg3","Rd8","f4","Qb4","Nh7","Bg7","b3","Qc3","e5","Rh8","Ng5","a5","Nxf7","Kxf7","Qxg6+","Kg8","Qe6+","Kf8","Qf5+","Kg8","Qe6+","Kf8","Bg6","Rxd1+","Rxd1","Qc4","Rd8#"],
+        comments: {
+          0: "London System (2. Bf4) against Dad's 2...Nc6.",
+          6: "Dad blunders 3...Nxd4?? 4. Qxd4 and then weakens his kingside with ...f6.",
+          13: "7. Qxe5+ picks up a second pawn and keeps his king stuck in the center until 33. Rd8#."
+        }
+      },
+      {
+        id: "tape-188186324816",
+        title: "Nov 27/28: 1.e4 d6 Clock-Bleed Timeout",
+        meta: "1150 vs 1153 · Black Flagged at Move 47",
+        url: "https://www.chess.com/game/live/188186324816",
+        moves: ["e4","d6","d4","Bd7","Nf3","e6","Bg5","Be7","Qd2","h6","Bxe7","Nxe7","Bc4","a6","O-O","Nbc6","Re1","Na7","d5","e5","Nh4","Nxd5","Nf5","Bxf5","exf5","Nf4","Qxf4","O-O","Qg4","d5","Bb3","e4","Nc3","c6","Rad1","Qf6","Nxd5","cxd5","Bxd5","Rab8","c3","Nb5","Bxe4","Nd6","Bd3","Rfe8","Qf4","Red8","Bc4","Qxf5","Qh4","Qc5","Bxf7+","Kxf7","Qe7+","Kg8","Qe6+","Kh8","Rd5","Qc6","Red1","Re8","Qxd6","Qa4","Qg6","Qxa2","Rd7","Rg8","g4","Qxb2","R1d2","Qxc3","g5","Qc6","Qh5","Qc5","R2d5","Qc1+","Kg2","Qc6","Kg3","b5","f3","b4","R7d6","Qc7","gxh6","gxh6+","Kh3","Qc8+","Rd7","Rg7","Qxh6+"],
+        comments: {
+          0: "Played last night! Dad reached a playable middle game after White played 10. d5 e5...",
+          25: "...but keeping the position tactical drained Dad's clock down to 0:00 while White still had 2:26 left."
+        }
+      },
+      {
+        id: "tape-187839521456",
+        title: "Nov 23: Autopilot 7...e6?? Hangs b7 (26-Move Mate)",
+        meta: "1139 vs 1116 · 26-Move Checkmate",
+        url: "https://www.chess.com/game/live/187839521456",
+        moves: ["e4","d6","Nf3","Bd7","Bc4","h6","c3","Nc6","d4","a6","O-O","Na7","Qb3","e6","Qxb7","Bc6","Qb3","Bxe4","Nbd2","Bxf3","Nxf3","d5","Bxa6","Bd6","Qa4+","c6","Bb7","Rb8","Qxa7","Qc7","Bxc6+","Qxc6","Ne5","Bxe5","dxe5","Qc8","Be3","Ne7","Bc5","Nc6","Qa4","Ra8","Qg4","Rg8","Qf4","Na5","b4","Nc4","Qh4","Nd2","Qe7#"],
+        comments: {
+          0: "Dad plays his Nov shell (...d6, ...Bd7, ...h6, ...a6, ...Na7)—ignoring queenside threats.",
+          13: "7. Qb3! (Queen to b3) attacks both f7 and the undefended b7 pawn at once.",
+          14: "7...e6?? Autopilot! He completes his scripted ...e6 move to guard f7 and forgets about b7.",
+          15: "8. Qxb7! Wins a free pawn and traps Dad on defense right out of the opening.",
+          29: "15. Qxa7 wins a clean piece after picking off the corner pawns.",
+          51: "26. Qe7# — checkmate after his king got caught in the center."
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 3. CRISP STAUNTON INLINE SVG PIECES
+    // =========================================================================
+    function pieceSvg(color, type) {
+      const fill = color === "w" ? "#ffffff" : "#1f242b";
+      const stroke = color === "w" ? "#1f242b" : "#0b0d10";
+      const inner = color === "w" ? "#1f242b" : "#e5e9f0";
+      const sw = "1.7";
+
+      const shapes = {
+        P: `<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>`,
+        R: `<g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none"/></g>`,
+        N: `<g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><circle cx="15" cy="15.5" r="0.9" fill="${inner}" stroke="none"/><path d="M9.5 25.5a0.5 0.5 0 1 1-1 0 .5 .5 0 1 1 1 0z" fill="${inner}" stroke="none"/></g>`,
+        B: `<g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.2"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" fill="none" stroke="${inner}"/></g>`,
+        Q: `<g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="${inner}"/></g>`,
+        K: `<g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" fill="none" stroke="${inner}"/></g>`
+      };
+      return `<svg class="piece-svg" viewBox="0 0 45 45" aria-hidden="true">${shapes[type]}</svg>`;
+    }
+
+    // =========================================================================
+    // 4. SOUND EFFECTS (Subtle Web Audio API, no assets)
+    // =========================================================================
+    let soundOn = true;
+    let audioCtx = null;
+    function playTone(kind) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (kind === "move") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (kind === "bad") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.14);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (kind === "win") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now); osc.stop(now + 0.34);
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 5. PERSISTENCE (localStorage mastery tracking)
+    // =========================================================================
+    const STORAGE_KEY = "mrs97_prep_mastery_v1";
+    let mastered = new Set();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) mastered = new Set(JSON.parse(raw));
+    } catch (_) {}
+
+    function saveMastery() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...mastered])); } catch (_) {}
+      const total = DRILLS.length + TACTICS.length + STRATEGY_DRILLS.length;
+      const count = mastered.size;
+      const mc = document.getElementById("mastery-count");
+      const mf = document.getElementById("mastery-fill");
+      if (mc) mc.textContent = `${count} / ${total}`;
+      if (mf) mf.style.inlineSize = `${Math.round((100 * count) / total)}%`;
+    }
+
+    // =========================================================================
+    // 6. REUSABLE INTERACTIVE BOARD WIDGET (Click + Pointer Drag)
+    // =========================================================================
+    function createBoardController(containerEl, { interactive, onAttemptMove }) {
+      let state = createInitialState();
+      let selected = null;
+      let hintPair = null;
+      let orientation = "w";
+      let playerColor = "w";
+
+      function toBoard(vr, vc) {
+        return orientation === "w" ? { r: vr, c: vc } : { r: 7 - vr, c: 7 - vc };
+      }
+
+      function toVisual(r, c) {
+        return orientation === "w" ? { vr: r, vc: c } : { vr: 7 - r, vc: 7 - c };
+      }
+
+      // Persistent 64 square buttons so pointerdown/click/drag never destroys the target mid-gesture
+      const cells = Array.from({ length: 8 }, () => Array(8));
+      const initFrag = document.createDocumentFragment();
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const isLight = (vr + vc) % 2 === 0;
+          const sq = document.createElement("button");
+          sq.type = "button";
+          sq.className = "sq " + (isLight ? "light" : "dark");
+          sq.dataset.vr = vr;
+          sq.dataset.vc = vc;
+          sq.setAttribute("aria-label", sqName(vr, vc));
+          let rankEl = null;
+          let fileEl = null;
+          if (vc === 0) {
+            rankEl = document.createElement("span");
+            rankEl.className = "coord-rank";
+            rankEl.textContent = String(8 - vr);
+            sq.appendChild(rankEl);
+          }
+          if (vr === 7) {
+            fileEl = document.createElement("span");
+            fileEl.className = "coord-file";
+            fileEl.textContent = FILES[vc];
+            sq.appendChild(fileEl);
+          }
+          const slot = document.createElement("span");
+          slot.className = "piece-slot";
+          slot.style.display = "contents";
+          sq.appendChild(slot);
+          cells[vr][vc] = { sq, slot, isLight, rankEl, fileEl };
+          initFrag.appendChild(sq);
+        }
+      }
+      containerEl.replaceChildren(initFrag);
+
+      function render() {
+        const legal = interactive ? getLegalMoves(state) : [];
+        const targetSet = new Set();
+        if (selected) {
+          for (const mv of legal) {
+            if (mv.fromR === selected.r && mv.fromC === selected.c) {
+              targetSet.add(`${mv.toR},${mv.toC}`);
+            }
+          }
+        }
+        const kingInCheck = (() => {
+          const opp = state.turn === "w" ? "b" : "w";
+          const k = findKing(state.board, state.turn);
+          return k && isSquareAttacked(state.board, k.r, k.c, opp) ? k : null;
+        })();
+
+        for (let vr = 0; vr < 8; vr++) {
+          for (let vc = 0; vc < 8; vc++) {
+            const { r, c } = toBoard(vr, vc);
+            const { sq, slot, isLight, rankEl, fileEl } = cells[vr][vc];
+            sq.className = "sq " + (isLight ? "light" : "dark");
+            sq.setAttribute("aria-label", sqName(r, c));
+            if (rankEl) rankEl.textContent = orientation === "w" ? String(8 - vr) : String(vr + 1);
+            if (fileEl) fileEl.textContent = orientation === "w" ? FILES[vc] : FILES[7 - vc];
+
+            if (state.lastMove) {
+              if (state.lastMove.fromR === r && state.lastMove.fromC === c) sq.classList.add("last-from");
+              if (state.lastMove.toR === r && state.lastMove.toC === c) sq.classList.add("last-to");
+            }
+            if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
+            if (hintPair && ((hintPair.fromR === r && hintPair.fromC === c) || (hintPair.toR === r && hintPair.toC === c))) {
+              sq.classList.add("hint-sq");
+            }
+            if (kingInCheck && kingInCheck.r === r && kingInCheck.c === c) sq.classList.add("in-check");
+
+            const piece = state.board[r][c];
+            if (targetSet.has(`${r},${c}`)) {
+              sq.classList.add(piece ? "legal-cap" : "legal-empty");
+            }
+            slot.innerHTML = piece ? pieceSvg(piece.c, piece.t) : "";
+          }
+        }
+      }
+
+      function trySquareMove(fromR, fromC, toR, toC) {
+        const legal = getLegalMoves(state);
+        const match = legal.find((m) => m.fromR === fromR && m.fromC === fromC && m.toR === toR && m.toC === toC);
+        if (!match) return false;
+        const san = formatSAN(state, match, legal);
+        selected = null;
+        hintPair = null;
+        onAttemptMove(match, san, legal);
+        return true;
+      }
+
+      if (interactive) {
+        containerEl.addEventListener("pointerdown", (e) => {
+          const sq = e.target.closest(".sq");
+          if (!sq) return;
+          const vr = Number(sq.dataset.vr);
+          const vc = Number(sq.dataset.vc);
+          const { r, c } = toBoard(vr, vc);
+
+          if (selected && (selected.r !== r || selected.c !== c)) {
+            if (trySquareMove(selected.r, selected.c, r, c)) {
+              e.preventDefault();
+              return;
+            }
+          }
+
+          if (selected && selected.r === r && selected.c === c) {
+            e.preventDefault();
+            selected = null;
+            render();
+            return;
+          }
+
+          const piece = state.board[r][c];
+          if (!piece || piece.c !== state.turn || state.turn !== playerColor) {
+            selected = null;
+            render();
+            return;
+          }
+
+          e.preventDefault();
+          selected = { r, c };
+          render();
+
+          // Prepare drag ghost on movement threshold
+          const startX = e.clientX, startY = e.clientY;
+          let ghost = null;
+          let moved = false;
+
+          const onMove = (me) => {
+            if (!moved && Math.hypot(me.clientX - startX, me.clientY - startY) > 6) {
+              moved = true;
+              cells[vr][vc].sq.classList.add("dragging-origin");
+              ghost = document.createElement("div");
+              ghost.className = "drag-ghost";
+              ghost.innerHTML = pieceSvg(piece.c, piece.t);
+              document.body.appendChild(ghost);
+            }
+            if (ghost) {
+              ghost.style.left = me.clientX + "px";
+              ghost.style.top = me.clientY + "px";
+            }
+          };
+
+          const onUp = (ue) => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            if (ghost) ghost.remove();
+            cells[vr][vc].sq.classList.remove("dragging-origin");
+            if (moved) {
+              const rect = containerEl.getBoundingClientRect();
+              const tvc = Math.floor(((ue.clientX - rect.left) / rect.width) * 8);
+              const tvr = Math.floor(((ue.clientY - rect.top) / rect.height) * 8);
+              if (inBounds(tvr, tvc)) {
+                const { r: tr, c: tc } = toBoard(tvr, tvc);
+                if (tr !== r || tc !== c) {
+                  if (!trySquareMove(r, c, tr, tc)) {
+                    selected = null;
+                    render();
+                  }
+                }
+              }
+            }
+          };
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+      }
+
+      return {
+        setState(s) { state = s; selected = null; render(); },
+        getState() { return state; },
+        setOrientation(color) { orientation = color === "b" ? "b" : "w"; render(); },
+        setPlayerColor(color) { playerColor = color === "b" ? "b" : "w"; },
+        setHint(mv) { hintPair = mv; render(); },
+        clearHint() { hintPair = null; render(); }
+      };
+    }
+
+    // =========================================================================
+    // 7. OPENING DRILLS & QUIZ CONTROLLER
+    // =========================================================================
+    let drillIdx = 0;
+    let drillPly = 0;
+    let drillMistakes = 0;
+    let drillState = createInitialState();
+    let drillTimer = null;
+    let quizMode = null; // null | "d4" | "all"
+    let quizStreak = 0;
+    let learnMode = true;
+    let preQuizLearnMode = true;
+
+    const drillBoardEl = document.getElementById("drill-board");
+    const drillBoardHintEl = document.getElementById("drill-board-hint");
+    const drillCoachEl = document.getElementById("drill-coach");
+    const drillTitleEl = document.getElementById("drill-title");
+    const drillBadgeEl = document.getElementById("drill-badge");
+    const drillMsgEl = document.getElementById("drill-msg");
+    const drillMovesEl = document.getElementById("drill-moves");
+    const drillListEl = document.getElementById("drill-list");
+    const quizStatusEl = document.getElementById("quiz-status-text");
+    const learnBtnEl = document.getElementById("learn-mode-btn");
+
+    function drillPlayerSide(d) {
+      return d.side || "w";
+    }
+
+    const drillBoard = createBoardController(drillBoardEl, {
+      interactive: true,
+      onAttemptMove(mv, san) {
+        const drill = DRILLS[drillIdx];
+        const side = drillPlayerSide(drill);
+        if (drillPly >= drill.moves.length || drillState.turn !== side) return;
+        const expected = drill.moves[drillPly];
+        if (normalizeSAN(san) === normalizeSAN(expected)) {
+          drillState = applyMoveRaw(drillState, mv);
+          drillBoard.setState(drillState);
+          playTone("move");
+          const note = drill.notes[drillPly] || `Good! Played ${san}.`;
+          drillPly++;
+          updateDrillMoves();
+
+          if (drillPly >= drill.moves.length) {
+            finishDrill(note);
+          } else {
+            setCoach(drillCoachEl, "status-ok", note + " Dad is thinking…");
+            clearTimeout(drillTimer);
+            drillTimer = setTimeout(() => {
+              const dadMoveSan = drill.moves[drillPly];
+              const res = playSAN(drillState, dadMoveSan);
+              drillState = res.next;
+              drillBoard.setState(drillState);
+              playTone("move");
+              drillPly++;
+              updateDrillMoves();
+              if (drillPly >= drill.moves.length) {
+                finishDrill(note);
+              } else if (learnMode && !quizMode) {
+                applyLearnGuidance(`Dad played ${res.san}. `);
+              } else {
+                setCoach(drillCoachEl, "", `${note} Dad played ${res.san}. Your move!`);
+              }
+            }, 340);
+          }
+        } else {
+          drillMistakes++;
+          playTone("bad");
+          drillBoard.setState(drillState);
+          const customWarn = drill.warnings && drill.warnings[drillPly] && drill.warnings[drillPly][normalizeSAN(san)];
+          const msg = customWarn || `Not ${san} — in this prep line, look for ${expected} (press H for a hint).`;
+          setCoach(drillCoachEl, "status-warn", msg);
+          if (learnMode && !quizMode) {
+            const res = playSAN(drillState, expected);
+            drillBoard.setHint(res.move);
+          }
+        }
+      }
+    });
+
+    function applyLearnGuidance(prefixText = "") {
+      const drill = DRILLS[drillIdx];
+      const side = drillPlayerSide(drill);
+      if (!learnMode || quizMode || drillPly >= drill.moves.length || drillState.turn !== side) {
+        drillBoard.clearHint();
+        return;
+      }
+      const nextSan = drill.moves[drillPly];
+      const moveNum = Math.floor(drillPly / 2) + 1;
+      const moveLabel = side === "b" ? `${moveNum}...${nextSan}` : `${moveNum}. ${nextSan}`;
+      const reason = drill.notes[drillPly] || drill.summary;
+      const res = playSAN(drillState, nextSan);
+      drillBoard.setHint(res.move);
+      setCoach(drillCoachEl, "", `${prefixText}Next: ${moveLabel} — ${reason}`);
+    }
+
+    function syncLearnBtn() {
+      const active = learnMode && !quizMode;
+      learnBtnEl.textContent = active ? "Learn Mode: On" : "Learn Mode: Off";
+      learnBtnEl.setAttribute("aria-pressed", String(active));
+      learnBtnEl.classList.toggle("active-mode", active);
+      learnBtnEl.disabled = Boolean(quizMode);
+    }
+
+    function finishDrill(lastNote) {
+      playTone("win");
+      drillBoard.clearHint();
+      let statusMsg = `${lastNote} Line complete!`;
+      if (drillMistakes === 0) {
+        mastered.add("drill:" + DRILLS[drillIdx].id);
+        saveMastery();
+        renderDrillList();
+        statusMsg += " Mastered with 0 mistakes.";
+      } else {
+        statusMsg += ` (${drillMistakes} slip${drillMistakes > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
+      }
+      if (quizMode) {
+        if (drillMistakes === 0) quizStreak++;
+        else quizStreak = 0;
+        quizStatusEl.textContent = `Quiz Mode (${quizMode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: ${quizStreak} · Line revealed: ${DRILLS[drillIdx].title}`;
+      }
+      setCoach(drillCoachEl, "status-ok", statusMsg);
+    }
+
+    function setCoach(banner, cls, msg) {
+      banner.className = "coach-banner" + (cls ? " " + cls : "");
+      banner.querySelector("div:nth-child(2)").textContent = msg;
+    }
+
+    function updateDrillMoves() {
+      const drill = DRILLS[drillIdx];
+      const showUpcoming = learnMode && !quizMode;
+      const frag = document.createDocumentFragment();
+      drill.moves.forEach((m, idx) => {
+        const span = document.createElement("span");
+        span.className = "move-chip" + (idx >= drillPly ? " hidden-step" : "") + (idx === drillPly - 1 ? " current" : "");
+        const prefix = idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : "";
+        span.textContent = prefix + (idx < drillPly || showUpcoming ? m : "?");
+        frag.appendChild(span);
+      });
+      drillMovesEl.replaceChildren(frag);
+    }
+
+    function loadDrill(idx) {
+      clearTimeout(drillTimer);
+      drillIdx = idx;
+      drillPly = 0;
+      drillMistakes = 0;
+      drillState = createInitialState();
+      const d = DRILLS[idx];
+      const side = drillPlayerSide(d);
+      drillBoard.setPlayerColor(side);
+      drillBoard.setOrientation(side);
+      if (drillBoardHintEl) {
+        drillBoardHintEl.textContent = side === "b" ? "Click or drag Black pieces" : "Click or drag White pieces";
+      }
+      let startPrefix = "";
+      if (side === "b") {
+        const res = playSAN(drillState, d.moves[0]);
+        drillState = res.next;
+        drillPly = 1;
+        startPrefix = `Dad opened ${res.san}. `;
+      }
+      drillBoard.setState(drillState);
+      const quizGroupLabel = d.group === "d4" ? "1.d4" : d.group === "black" ? "Black Counter" : "1.e4";
+      drillTitleEl.textContent = quizMode ? `Mystery Dad Line (${quizGroupLabel} Quiz)` : d.title;
+      drillBadgeEl.textContent = mastered.has("drill:" + d.id) ? "Mastered ✓" : d.badge;
+      drillBadgeEl.className = "badge " + (mastered.has("drill:" + d.id) ? "mastered" : "star");
+      if (learnMode && !quizMode) {
+        applyLearnGuidance(startPrefix);
+      } else {
+        drillBoard.clearHint();
+        const sideLabel = side === "b" ? "Black" : "White";
+        setCoach(drillCoachEl, "", quizMode ? `Find the recommended ${sideLabel} moves against Dad's responses.` : `${startPrefix}${d.summary} Play your move from memory (or press H for a hint).`);
+      }
+      updateDrillMoves();
+      renderDrillList();
+    }
+
+    function renderDrillList() {
+      const frag = document.createDocumentFragment();
+      DRILLS.forEach((d, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn";
+        if (idx === drillIdx) btn.setAttribute("aria-current", "true");
+        const done = mastered.has("drill:" + d.id);
+        btn.innerHTML = `<span class="item-head"><span>${d.title}</span><span class="badge ${done ? "mastered" : ""}">${done ? "✓" : d.group}</span></span><span class="item-sub">${d.badge}</span>`;
+        btn.addEventListener("click", () => {
+          stopQuiz();
+          loadDrill(idx);
+        });
+        frag.appendChild(btn);
+      });
+      drillListEl.replaceChildren(frag);
+    }
+
+    function quizPoolForMode(mode) {
+      return mode === "d4"
+        ? DRILLS.map((d, i) => (d.group === "d4" ? i : -1)).filter((i) => i >= 0)
+        : DRILLS.map((_, i) => i);
+    }
+
+    function nextDrill() {
+      if (quizMode) {
+        const pool = quizPoolForMode(quizMode);
+        const candidates = pool.filter((i) => i !== drillIdx);
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        loadDrill(pick);
+      } else {
+        loadDrill((drillIdx + 1) % DRILLS.length);
+      }
+    }
+
+    function startQuiz(mode) {
+      if (!quizMode) preQuizLearnMode = learnMode;
+      quizMode = mode;
+      learnMode = false;
+      syncLearnBtn();
+      quizStreak = 0;
+      document.getElementById("quiz-d4-btn").classList.toggle("active-mode", mode === "d4");
+      document.getElementById("quiz-all-btn").classList.toggle("active-mode", mode === "all");
+      document.getElementById("quiz-stop-btn").hidden = false;
+      quizStatusEl.textContent = `Quiz Mode (${mode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: 0`;
+      const pool = quizPoolForMode(mode);
+      loadDrill(pool[Math.floor(Math.random() * pool.length)]);
+    }
+
+    function stopQuiz() {
+      if (!quizMode) return;
+      quizMode = null;
+      learnMode = preQuizLearnMode;
+      syncLearnBtn();
+      document.getElementById("quiz-d4-btn").classList.remove("active-mode");
+      document.getElementById("quiz-all-btn").classList.remove("active-mode");
+      document.getElementById("quiz-stop-btn").hidden = true;
+      quizStatusEl.textContent = learnMode
+        ? "Learn Mode: Follow the highlighted move & note, then test yourself"
+        : "Blind Recall: Play moves from memory or launch Random Quiz";
+    }
+
+    learnBtnEl.addEventListener("click", () => {
+      if (quizMode) return;
+      learnMode = !learnMode;
+      preQuizLearnMode = learnMode;
+      syncLearnBtn();
+      quizStatusEl.textContent = learnMode
+        ? "Learn Mode: Follow the highlighted move & note, then test yourself"
+        : "Blind Recall: Play moves from memory or launch Random Quiz";
+      updateDrillMoves();
+      if (learnMode) {
+        applyLearnGuidance();
+      } else {
+        drillBoard.clearHint();
+        if (drillPly < DRILLS[drillIdx].moves.length) {
+          const sideLabel = drillPlayerSide(DRILLS[drillIdx]) === "b" ? "Black" : "White";
+          setCoach(drillCoachEl, "", `Blind Recall: Play the next ${sideLabel} move from memory (or press H for a hint).`);
+        }
+      }
+    });
+
+    document.getElementById("drill-hint-btn").addEventListener("click", () => {
+      const d = DRILLS[drillIdx];
+      if (drillPly >= d.moves.length || drillState.turn !== drillPlayerSide(d)) return;
+      const res = playSAN(drillState, d.moves[drillPly]);
+      drillBoard.setHint(res.move);
+    });
+    document.getElementById("drill-reset-btn").addEventListener("click", () => loadDrill(drillIdx));
+    document.getElementById("drill-next-btn").addEventListener("click", nextDrill);
+    document.getElementById("quiz-d4-btn").addEventListener("click", () => startQuiz("d4"));
+    document.getElementById("quiz-all-btn").addEventListener("click", () => startQuiz("all"));
+    document.getElementById("quiz-stop-btn").addEventListener("click", () => { stopQuiz(); loadDrill(drillIdx); });
+
+    // =========================================================================
+    // 8. TACTICS PUZZLES CONTROLLER
+    // =========================================================================
+    let tacIdx = 0;
+    let tacPly = 0;
+    let tacMistakes = 0;
+    let tacState = createInitialState();
+    let tacTimer = null;
+
+    const tacBoardEl = document.getElementById("tactic-board");
+    const tacCoachEl = document.getElementById("tactic-coach");
+    const tacTitleEl = document.getElementById("tactic-title");
+    const tacBadgeEl = document.getElementById("tactic-badge");
+    const tacMovesEl = document.getElementById("tactic-moves");
+    const tacSourceEl = document.getElementById("tactic-source");
+    const tacListEl = document.getElementById("tactic-list");
+
+    const tacBoard = createBoardController(tacBoardEl, {
+      interactive: true,
+      onAttemptMove(mv, san) {
+        const t = TACTICS[tacIdx];
+        if (tacPly >= t.solution.length || tacState.turn !== "w") return;
+        const expected = t.solution[tacPly];
+        if (normalizeSAN(san) === normalizeSAN(expected)) {
+          tacState = applyMoveRaw(tacState, mv);
+          tacBoard.setState(tacState);
+          playTone("move");
+          const note = t.notes[tacPly] || `Found ${san}!`;
+          tacPly++;
+          updateTacticMoves();
+          if (tacPly >= t.solution.length) {
+            finishTactic(note);
+          } else {
+            setCoach(tacCoachEl, "status-ok", note + " Dad responds…");
+            clearTimeout(tacTimer);
+            tacTimer = setTimeout(() => {
+              const res = playSAN(tacState, t.solution[tacPly]);
+              tacState = res.next;
+              tacBoard.setState(tacState);
+              playTone("move");
+              tacPly++;
+              updateTacticMoves();
+              if (tacPly >= t.solution.length) finishTactic(note);
+              else setCoach(tacCoachEl, "", `${note} Dad played ${res.san}. Keep going!`);
+            }, 340);
+          }
+        } else {
+          tacMistakes++;
+          playTone("bad");
+          tacBoard.setState(tacState);
+          setCoach(tacCoachEl, "status-warn", `Not ${san} — look for a forcing check, capture, or threat (press H for a hint).`);
+        }
+      }
+    });
+
+    function finishTactic(note) {
+      playTone("win");
+      if (tacMistakes === 0) {
+        mastered.add("tactic:" + TACTICS[tacIdx].id);
+        saveMastery();
+        renderTacticList();
+      }
+      setCoach(tacCoachEl, "status-ok", `${note} Solved!`);
+    }
+
+    function updateTacticMoves() {
+      const t = TACTICS[tacIdx];
+      const basePly = t.setup.length;
+      const frag = document.createDocumentFragment();
+      t.solution.forEach((m, idx) => {
+        const absPly = basePly + idx;
+        const span = document.createElement("span");
+        span.className = "move-chip" + (idx >= tacPly ? " hidden-step" : "") + (idx === tacPly - 1 ? " current" : "");
+        const prefix = absPly % 2 === 0 ? `${Math.floor(absPly / 2) + 1}.` : (idx === 0 ? `${Math.floor(absPly / 2) + 1}...` : "");
+        span.textContent = prefix + (idx < tacPly ? m : "?");
+        frag.appendChild(span);
+      });
+      tacMovesEl.replaceChildren(frag);
+    }
+
+    function loadTactic(idx) {
+      clearTimeout(tacTimer);
+      tacIdx = idx;
+      tacPly = 0;
+      tacMistakes = 0;
+      const t = TACTICS[idx];
+      let s = createInitialState();
+      for (const m of t.setup) s = playSAN(s, m).next;
+      tacState = s;
+      tacBoard.setState(tacState);
+      tacTitleEl.textContent = t.title;
+      const done = mastered.has("tactic:" + t.id);
+      tacBadgeEl.textContent = done ? "Solved ✓" : t.badge;
+      tacBadgeEl.className = "badge " + (done ? "mastered" : "star");
+      setCoach(tacCoachEl, "", t.prompt);
+      tacSourceEl.innerHTML = `Source game: <a href="${t.url}" target="_blank" rel="noopener">${t.url}</a>`;
+      updateTacticMoves();
+      renderTacticList();
+    }
+
+    function renderTacticList() {
+      const frag = document.createDocumentFragment();
+      TACTICS.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn";
+        if (idx === tacIdx) btn.setAttribute("aria-current", "true");
+        const done = mastered.has("tactic:" + t.id);
+        btn.innerHTML = `<span class="item-head"><span>${t.title}</span><span class="badge ${done ? "mastered" : ""}">${done ? "✓" : "Solve"}</span></span><span class="item-sub">${t.badge}</span>`;
+        btn.addEventListener("click", () => loadTactic(idx));
+        frag.appendChild(btn);
+      });
+      tacListEl.replaceChildren(frag);
+    }
+
+    document.getElementById("tactic-hint-btn").addEventListener("click", () => {
+      const t = TACTICS[tacIdx];
+      if (tacPly >= t.solution.length || tacState.turn !== "w") return;
+      tacBoard.setHint(playSAN(tacState, t.solution[tacPly]).move);
+    });
+    document.getElementById("tactic-reset-btn").addEventListener("click", () => loadTactic(tacIdx));
+    document.getElementById("tactic-next-btn").addEventListener("click", () => loadTactic((tacIdx + 1) % TACTICS.length));
+
+    // =========================================================================
+    // 8B. STRATEGY DRILLS CONTROLLER
+    // =========================================================================
+    let stratIdx = 0;
+    let stratPly = 0;
+    let stratMistakes = 0;
+    let stratState = createInitialState();
+    let stratTimer = null;
+    let stratLearnMode = true;
+
+    const stratBoardEl = document.getElementById("strategy-board");
+    const stratCoachEl = document.getElementById("strategy-coach");
+    const stratTitleEl = document.getElementById("strategy-title");
+    const stratBadgeEl = document.getElementById("strategy-badge");
+    const stratMovesEl = document.getElementById("strategy-moves");
+    const stratTakeawayEl = document.getElementById("strategy-takeaway");
+    const stratListEl = document.getElementById("strategy-list");
+    const stratLearnBtnEl = document.getElementById("strategy-learn-btn");
+    const stratStatusEl = document.getElementById("strategy-mode-status");
+
+    const stratBoard = createBoardController(stratBoardEl, {
+      interactive: true,
+      onAttemptMove(mv, san) {
+        const s = STRATEGY_DRILLS[stratIdx];
+        if (stratPly >= s.solution.length || stratState.turn !== "w") return;
+        const expected = s.solution[stratPly];
+        if (normalizeSAN(san) === normalizeSAN(expected)) {
+          stratState = applyMoveRaw(stratState, mv);
+          stratBoard.setState(stratState);
+          playTone("move");
+          const note = s.notes[stratPly] || `Good! Played ${san}.`;
+          stratPly++;
+          updateStrategyMoves();
+          if (stratPly >= s.solution.length) {
+            finishStrategy(note);
+          } else {
+            setCoach(stratCoachEl, "status-ok", note + " Dad responds…");
+            clearTimeout(stratTimer);
+            stratTimer = setTimeout(() => {
+              const res = playSAN(stratState, s.solution[stratPly]);
+              stratState = res.next;
+              stratBoard.setState(stratState);
+              playTone("move");
+              stratPly++;
+              updateStrategyMoves();
+              if (stratPly >= s.solution.length) finishStrategy(note);
+              else if (stratLearnMode) applyStrategyGuidance(`Dad played ${res.san}. `);
+              else setCoach(stratCoachEl, "", `${note} Dad played ${res.san}. Your move!`);
+            }, 340);
+          }
+        } else {
+          stratMistakes++;
+          playTone("bad");
+          stratBoard.setState(stratState);
+          const customWarn = s.warnings && s.warnings[stratPly] && s.warnings[stratPly][normalizeSAN(san)];
+          setCoach(stratCoachEl, "status-warn", customWarn || `Not ${san} — look for the move that fits this strategy rule (press H for a hint).`);
+          if (stratLearnMode) {
+            stratBoard.setHint(playSAN(stratState, expected).move);
+          }
+        }
+      }
+    });
+
+    function applyStrategyGuidance(prefixText = "") {
+      const s = STRATEGY_DRILLS[stratIdx];
+      if (!stratLearnMode || stratPly >= s.solution.length || stratState.turn !== "w") {
+        stratBoard.clearHint();
+        return;
+      }
+      const nextSan = s.solution[stratPly];
+      const absPly = s.setup.length + stratPly;
+      const moveNum = Math.floor(absPly / 2) + 1;
+      const reason = s.notes[stratPly] || s.prompt;
+      stratBoard.setHint(playSAN(stratState, nextSan).move);
+      setCoach(stratCoachEl, "", `${prefixText}Next: ${moveNum}. ${nextSan} — ${reason}`);
+    }
+
+    function finishStrategy(note) {
+      playTone("win");
+      stratBoard.clearHint();
+      let msg = `${note} Drill complete!`;
+      if (stratMistakes === 0) {
+        mastered.add("strategy:" + STRATEGY_DRILLS[stratIdx].id);
+        saveMastery();
+        renderStrategyList();
+        msg += " Mastered with 0 mistakes.";
+      } else {
+        msg += ` (${stratMistakes} slip${stratMistakes > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
+      }
+      setCoach(stratCoachEl, "status-ok", msg);
+    }
+
+    function updateStrategyMoves() {
+      const s = STRATEGY_DRILLS[stratIdx];
+      const basePly = s.setup.length;
+      const frag = document.createDocumentFragment();
+      s.solution.forEach((m, idx) => {
+        const absPly = basePly + idx;
+        const span = document.createElement("span");
+        span.className = "move-chip" + (idx >= stratPly ? " hidden-step" : "") + (idx === stratPly - 1 ? " current" : "");
+        const prefix = absPly % 2 === 0 ? `${Math.floor(absPly / 2) + 1}.` : (idx === 0 ? `${Math.floor(absPly / 2) + 1}...` : "");
+        span.textContent = prefix + (idx < stratPly || stratLearnMode ? m : "?");
+        frag.appendChild(span);
+      });
+      stratMovesEl.replaceChildren(frag);
+    }
+
+    function loadStrategy(idx) {
+      clearTimeout(stratTimer);
+      stratIdx = idx;
+      stratPly = 0;
+      stratMistakes = 0;
+      const s = STRATEGY_DRILLS[idx];
+      let st = createInitialState();
+      for (const m of s.setup) st = playSAN(st, m).next;
+      stratState = st;
+      stratBoard.setState(stratState);
+      stratTitleEl.textContent = s.title;
+      const done = mastered.has("strategy:" + s.id);
+      stratBadgeEl.textContent = done ? "Mastered ✓" : s.badge;
+      stratBadgeEl.className = "badge " + (done ? "mastered" : "star");
+      stratTakeawayEl.textContent = s.takeaway;
+      if (stratLearnMode) {
+        applyStrategyGuidance();
+      } else {
+        stratBoard.clearHint();
+        setCoach(stratCoachEl, "", s.prompt);
+      }
+      updateStrategyMoves();
+      renderStrategyList();
+    }
+
+    function renderStrategyList() {
+      const frag = document.createDocumentFragment();
+      STRATEGY_DRILLS.forEach((s, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn";
+        if (idx === stratIdx) btn.setAttribute("aria-current", "true");
+        const done = mastered.has("strategy:" + s.id);
+        btn.innerHTML = `<span class="item-head"><span>${s.title}</span><span class="badge ${done ? "mastered" : ""}">${done ? "✓" : "Rule #" + (idx + 1)}</span></span><span class="item-sub">${s.badge}</span>`;
+        btn.addEventListener("click", () => loadStrategy(idx));
+        frag.appendChild(btn);
+      });
+      stratListEl.replaceChildren(frag);
+    }
+
+    stratLearnBtnEl.addEventListener("click", () => {
+      stratLearnMode = !stratLearnMode;
+      stratLearnBtnEl.textContent = stratLearnMode ? "Learn Mode: On" : "Learn Mode: Off";
+      stratLearnBtnEl.setAttribute("aria-pressed", String(stratLearnMode));
+      stratLearnBtnEl.classList.toggle("active-mode", stratLearnMode);
+      stratStatusEl.textContent = stratLearnMode
+        ? "Learn Mode: Follow the highlighted move & rule, then turn it off to test yourself"
+        : "Recall Mode: Find the strategy moves yourself (or press H for a hint)";
+      updateStrategyMoves();
+      if (stratLearnMode) {
+        applyStrategyGuidance();
+      } else {
+        stratBoard.clearHint();
+        if (stratPly < STRATEGY_DRILLS[stratIdx].solution.length) {
+          setCoach(stratCoachEl, "", STRATEGY_DRILLS[stratIdx].prompt);
+        }
+      }
+    });
+
+    document.getElementById("strategy-hint-btn").addEventListener("click", () => {
+      const s = STRATEGY_DRILLS[stratIdx];
+      if (stratPly >= s.solution.length || stratState.turn !== "w") return;
+      stratBoard.setHint(playSAN(stratState, s.solution[stratPly]).move);
+    });
+    document.getElementById("strategy-reset-btn").addEventListener("click", () => loadStrategy(stratIdx));
+    document.getElementById("strategy-next-btn").addEventListener("click", () => loadStrategy((stratIdx + 1) % STRATEGY_DRILLS.length));
+
+    document.querySelectorAll(".strategy-launch-btn[data-strat-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.stratIdx);
+        const stratTab = document.getElementById("tab-strategy");
+        selectTab(stratTab);
+        loadStrategy(idx);
+        document.getElementById("panel-strategy").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    document.querySelectorAll(".drill-launch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = DRILLS.findIndex((d) => d.id === btn.dataset.drillId);
+        if (idx >= 0) {
+          stopQuiz();
+          selectTab(document.getElementById("tab-drills"));
+          loadDrill(idx);
+          document.getElementById("panel-drills").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
+
+    // =========================================================================
+    // 9. GAME TAPE CONTROLLER
+    // =========================================================================
+    let tapeIdx = 0;
+    let tapePly = 0;
+    let tapeStates = [];
+
+    const tapeBoardEl = document.getElementById("tape-board");
+    const tapeTitleEl = document.getElementById("tape-title");
+    const tapeMetaEl = document.getElementById("tape-meta");
+    const tapeCommentEl = document.getElementById("tape-comment");
+    const tapeMovesEl = document.getElementById("tape-moves");
+    const tapeListEl = document.getElementById("tape-list");
+
+    const tapeBoard = createBoardController(tapeBoardEl, { interactive: false, onAttemptMove() {} });
+
+    function loadTape(idx) {
+      tapeIdx = idx;
+      const g = GAME_TAPES[idx];
+      let s = createInitialState();
+      tapeStates = [s];
+      for (const m of g.moves) {
+        s = playSAN(s, m).next;
+        tapeStates.push(s);
+      }
+      tapeTitleEl.innerHTML = `${g.title} — <a href="${g.url}" target="_blank" rel="noopener">Open on Chess.com</a>`;
+      tapeMetaEl.textContent = g.meta;
+      setTapePly(0);
+      renderTapeList();
+    }
+
+    function setTapePly(p) {
+      const g = GAME_TAPES[tapeIdx];
+      tapePly = Math.max(0, Math.min(p, g.moves.length));
+      tapeBoard.setState(tapeStates[tapePly]);
+      const exact = g.comments[tapePly];
+      const keys = Object.keys(g.comments).map(Number).filter((k) => k <= tapePly).sort((a, b) => b - a);
+      tapeCommentEl.textContent = exact || (keys.length ? g.comments[keys[0]] : "Step through the moves below.");
+
+      const frag = document.createDocumentFragment();
+      g.moves.forEach((m, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "move-chip clickable" + (i + 1 === tapePly ? " current" : "");
+        const prefix = i % 2 === 0 ? `${Math.floor(i / 2) + 1}.` : "";
+        btn.textContent = prefix + m;
+        btn.addEventListener("click", () => setTapePly(i + 1));
+        frag.appendChild(btn);
+      });
+      tapeMovesEl.replaceChildren(frag);
+      const cur = tapeMovesEl.querySelector(".current");
+      if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function renderTapeList() {
+      const frag = document.createDocumentFragment();
+      GAME_TAPES.forEach((g, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn";
+        if (idx === tapeIdx) btn.setAttribute("aria-current", "true");
+        btn.innerHTML = `<span class="item-head"><span>${g.title}</span></span><span class="item-sub">${g.meta}</span>`;
+        btn.addEventListener("click", () => loadTape(idx));
+        frag.appendChild(btn);
+      });
+      tapeListEl.replaceChildren(frag);
+    }
+
+    document.getElementById("tape-start-btn").addEventListener("click", () => setTapePly(0));
+    document.getElementById("tape-prev-btn").addEventListener("click", () => setTapePly(tapePly - 1));
+    document.getElementById("tape-next-btn").addEventListener("click", () => setTapePly(tapePly + 1));
+    document.getElementById("tape-end-btn").addEventListener("click", () => setTapePly(GAME_TAPES[tapeIdx].moves.length));
+
+    // =========================================================================
+    // 10. TABS (focusgroup + native roving fallback + beforematch)
+    // =========================================================================
+    const tablist = document.querySelector(".tablist");
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+    function selectTab(targetTab, { focus = false } = {}) {
+      for (const tab of tabs) {
+        const active = tab === targetTab;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.toggleAttribute("focusgroupstart", active);
+        if (!Object.hasOwn(HTMLElement.prototype, "focusGroup")) {
+          tab.tabIndex = active ? 0 : -1;
+        }
+      }
+      for (const panel of panels) {
+        const match = panel.getAttribute("aria-labelledby") === targetTab.id;
+        if (match) {
+          panel.hidden = false;
+        } else {
+          panel.setAttribute("hidden", "until-found");
+        }
+      }
+      if (focus) targetTab.focus();
+      targetTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => selectTab(tab));
+    });
+
+    if (!Object.hasOwn(HTMLElement.prototype, "focusGroup")) {
+      tabs.forEach((tab) => {
+        tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
+      });
+      tablist.addEventListener("keydown", (e) => {
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        let next = null;
+        if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === "Home") next = tabs[0];
+        else if (e.key === "End") next = tabs[tabs.length - 1];
+        if (next) {
+          e.preventDefault();
+          selectTab(next, { focus: true });
+        }
+      });
+    } else {
+      tablist.addEventListener("focusin", (e) => {
+        const t = e.target.closest('[role="tab"]');
+        if (t) selectTab(t);
+      });
+    }
+
+    document.addEventListener("beforematch", (e) => {
+      const panel = e.target.closest('[role="tabpanel"]');
+      if (!panel) return;
+      const tab = document.getElementById(panel.getAttribute("aria-labelledby"));
+      if (tab) selectTab(tab);
+    });
+
+    // Global keyboard shortcuts & topbar controls
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest("input, textarea, select")) return;
+      const activeTab = tabs.find((t) => t.getAttribute("aria-selected") === "true")?.id;
+      const k = e.key.toLowerCase();
+      if (activeTab === "tab-drills") {
+        if (k === "h") document.getElementById("drill-hint-btn").click();
+        else if (k === "r") document.getElementById("drill-reset-btn").click();
+        else if (k === "n") document.getElementById("drill-next-btn").click();
+      } else if (activeTab === "tab-tactics") {
+        if (k === "h") document.getElementById("tactic-hint-btn").click();
+        else if (k === "r") document.getElementById("tactic-reset-btn").click();
+        else if (k === "n") document.getElementById("tactic-next-btn").click();
+      } else if (activeTab === "tab-strategy") {
+        if (k === "h") document.getElementById("strategy-hint-btn").click();
+        else if (k === "r") document.getElementById("strategy-reset-btn").click();
+        else if (k === "n") document.getElementById("strategy-next-btn").click();
+      } else if (activeTab === "tab-scouting") {
+        if (e.key === "ArrowRight" && !e.target.closest('[role="tab"]')) setTapePly(tapePly + 1);
+        else if (e.key === "ArrowLeft" && !e.target.closest('[role="tab"]')) setTapePly(tapePly - 1);
+      }
+    });
+
+    const soundBtn = document.getElementById("sound-toggle");
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
+      soundBtn.setAttribute("aria-pressed", String(soundOn));
+    });
+
+    document.getElementById("reset-progress-btn").addEventListener("click", () => {
+      mastered.clear();
+      saveMastery();
+      renderDrillList();
+      renderTacticList();
+      renderStrategyList();
+      loadDrill(drillIdx);
+      loadTactic(tacIdx);
+      loadStrategy(stratIdx);
+    });
+
+    // Initialize app
+    saveMastery();
+    loadDrill(0);
+    loadTactic(0);
+    loadStrategy(0);
+    loadTape(0);
+  </script>
+</body>
+</html>
