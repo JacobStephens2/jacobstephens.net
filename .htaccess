@@ -9,6 +9,20 @@ RedirectMatch 404 ^/tools(/.*)?$
 # Deliberately narrow: model-council/research.md is linked from published posts
 # as "Raw markdown" and must keep serving.
 RedirectMatch 404 ^/(.*/)?CONTEXT(-MAP)?\.md$
+# Dot-path interiors: the <FilesMatch "^\."> below only sees the final path
+# segment, so /.git/config and /.github/workflows/deploy.yml would otherwise
+# be served straight from the deployed checkout. Deny any path segment that
+# starts with a dot, at any depth - except /.well-known/, which holds public
+# metadata such as security.txt and ACME challenges for certificate renewal.
+RedirectMatch 404 ^/(.*/)?\.(?!well-known(/|$))[^/]*(/.*)?$
+# Tests, like the tools above, are kept in the repo but never served.
+RedirectMatch 404 ^/tests(/.*)?$
+# Repository documents and design artifacts: tracked, but not site pages.
+# /style/ is the design-system directory; the served CSS lives in /styles/.
+# Post downloads linked from published pages (model-council/research.md,
+# the Tigris simulation files) are deliberately not covered here.
+RedirectMatch 404 ^/(README\.md|CHANGELOG\.md|LICENSE)$
+RedirectMatch 404 ^/style(/.*)?$
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>
