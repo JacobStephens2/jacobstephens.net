@@ -1354,314 +1354,8 @@
     </div>
   </div>
 
+  <script src="trainer-progression.js"></script>
   <script>
-    // =========================================================================
-    // 1. CHESS ENGINE & SAN PARSER (Full legal move generation + castling/EP)
-    // =========================================================================
-    const FILES = "abcdefgh";
-    const RANKS = "12345678";
-
-    function createInitialState() {
-      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
-      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
-      for (let c = 0; c < 8; c++) {
-        board[7][c] = { c: "w", t: back[c] };
-        board[6][c] = { c: "w", t: "P" };
-        board[1][c] = { c: "b", t: "P" };
-        board[0][c] = { c: "b", t: back[c] };
-      }
-      return {
-        board,
-        turn: "w",
-        castling: { K: true, Q: true, k: true, q: true },
-        ep: null,
-        lastMove: null,
-      };
-    }
-
-    function cloneState(s) {
-      return {
-        board: s.board.map((row) => row.map((cell) => (cell ? { ...cell } : null))),
-        turn: s.turn,
-        castling: { ...s.castling },
-        ep: s.ep ? { ...s.ep } : null,
-        lastMove: s.lastMove ? { ...s.lastMove } : null,
-      };
-    }
-
-    function sqName(r, c) {
-      return FILES[c] + String(8 - r);
-    }
-
-    function parseSq(str) {
-      return { r: 8 - Number(str[1]), c: FILES.indexOf(str[0]) };
-    }
-
-    function inBounds(r, c) {
-      return r >= 0 && r < 8 && c >= 0 && c < 8;
-    }
-
-    function findKing(board, color) {
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = board[r][c];
-          if (p && p.c === color && p.t === "K") return { r, c };
-        }
-      }
-      return null;
-    }
-
-    function isSquareAttacked(board, r, c, byColor) {
-      const pDir = byColor === "w" ? 1 : -1;
-      for (const dc of [-1, 1]) {
-        const pr = r + pDir, pc = c + dc;
-        if (inBounds(pr, pc)) {
-          const p = board[pr][pc];
-          if (p && p.c === byColor && p.t === "P") return true;
-        }
-      }
-      const kJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-      for (const [dr, dc] of kJumps) {
-        const nr = r + dr, nc = c + dc;
-        if (inBounds(nr, nc)) {
-          const p = board[nr][nc];
-          if (p && p.c === byColor && p.t === "N") return true;
-        }
-      }
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          const nr = r + dr, nc = c + dc;
-          if (inBounds(nr, nc)) {
-            const p = board[nr][nc];
-            if (p && p.c === byColor && p.t === "K") return true;
-          }
-        }
-      }
-      const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
-      for (const [dr, dc] of diag) {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          const p = board[nr][nc];
-          if (p) {
-            if (p.c === byColor && (p.t === "B" || p.t === "Q")) return true;
-            break;
-          }
-          nr += dr; nc += dc;
-        }
-      }
-      const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
-      for (const [dr, dc] of ortho) {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          const p = board[nr][nc];
-          if (p) {
-            if (p.c === byColor && (p.t === "R" || p.t === "Q")) return true;
-            break;
-          }
-          nr += dr; nc += dc;
-        }
-      }
-      return false;
-    }
-
-    function pseudoMoves(state) {
-      const { board, turn, castling, ep } = state;
-      const opp = turn === "w" ? "b" : "w";
-      const moves = [];
-
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = board[r][c];
-          if (!p || p.c !== turn) continue;
-
-          if (p.t === "P") {
-            const dir = turn === "w" ? -1 : 1;
-            const startRank = turn === "w" ? 6 : 1;
-            const promoRank = turn === "w" ? 0 : 7;
-
-            if (inBounds(r + dir, c) && !board[r + dir][c]) {
-              const promo = (r + dir === promoRank) ? "Q" : null;
-              moves.push({ fromR: r, fromC: c, toR: r + dir, toC: c, piece: "P", promo });
-              if (r === startRank && !board[r + 2 * dir][c]) {
-                moves.push({ fromR: r, fromC: c, toR: r + 2 * dir, toC: c, piece: "P", doublePush: true });
-              }
-            }
-            for (const dc of [-1, 1]) {
-              const nr = r + dir, nc = c + dc;
-              if (!inBounds(nr, nc)) continue;
-              const target = board[nr][nc];
-              if (target && target.c === opp) {
-                const promo = (nr === promoRank) ? "Q" : null;
-                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "P", capture: true, promo });
-              } else if (ep && ep.r === nr && ep.c === nc) {
-                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "P", capture: true, ep: true });
-              }
-            }
-          } else if (p.t === "N") {
-            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-              const nr = r + dr, nc = c + dc;
-              if (!inBounds(nr, nc)) continue;
-              const target = board[nr][nc];
-              if (!target || target.c === opp) {
-                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "N", capture: Boolean(target) });
-              }
-            }
-          } else if (p.t === "K") {
-            for (let dr = -1; dr <= 1; dr++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                if (dr === 0 && dc === 0) continue;
-                const nr = r + dr, nc = c + dc;
-                if (!inBounds(nr, nc)) continue;
-                const target = board[nr][nc];
-                if (!target || target.c === opp) {
-                  moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: "K", capture: Boolean(target) });
-                }
-              }
-            }
-            const homeR = turn === "w" ? 7 : 0;
-            if (r === homeR && c === 4 && !isSquareAttacked(board, homeR, 4, opp)) {
-              const kRight = turn === "w" ? castling.K : castling.k;
-              const qRight = turn === "w" ? castling.Q : castling.q;
-              if (kRight && !board[homeR][5] && !board[homeR][6] &&
-                  board[homeR][7] && board[homeR][7].c === turn && board[homeR][7].t === "R" &&
-                  !isSquareAttacked(board, homeR, 5, opp) && !isSquareAttacked(board, homeR, 6, opp)) {
-                moves.push({ fromR: homeR, fromC: 4, toR: homeR, toC: 6, piece: "K", castle: "O-O" });
-              }
-              if (qRight && !board[homeR][3] && !board[homeR][2] && !board[homeR][1] &&
-                  board[homeR][0] && board[homeR][0].c === turn && board[homeR][0].t === "R" &&
-                  !isSquareAttacked(board, homeR, 3, opp) && !isSquareAttacked(board, homeR, 2, opp)) {
-                moves.push({ fromR: homeR, fromC: 4, toR: homeR, toC: 2, piece: "K", castle: "O-O-O" });
-              }
-            }
-          } else {
-            const dirs = p.t === "B"
-              ? [[-1,-1],[-1,1],[1,-1],[1,1]]
-              : p.t === "R"
-                ? [[-1,0],[1,0],[0,-1],[0,1]]
-                : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
-            for (const [dr, dc] of dirs) {
-              let nr = r + dr, nc = c + dc;
-              while (inBounds(nr, nc)) {
-                const target = board[nr][nc];
-                if (!target) {
-                  moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: p.t, capture: false });
-                } else {
-                  if (target.c === opp) {
-                    moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, piece: p.t, capture: true });
-                  }
-                  break;
-                }
-                nr += dr; nc += dc;
-              }
-            }
-          }
-        }
-      }
-      return moves;
-    }
-
-    function applyMoveRaw(state, mv) {
-      const next = cloneState(state);
-      const b = next.board;
-      const moving = b[mv.fromR][mv.fromC];
-      const opp = state.turn === "w" ? "b" : "w";
-
-      b[mv.fromR][mv.fromC] = null;
-      if (mv.ep) {
-        b[mv.fromR][mv.toC] = null;
-      }
-      b[mv.toR][mv.toC] = { c: moving.c, t: mv.promo || moving.t };
-
-      if (mv.castle === "O-O") {
-        b[mv.fromR][5] = b[mv.fromR][7];
-        b[mv.fromR][7] = null;
-      } else if (mv.castle === "O-O-O") {
-        b[mv.fromR][3] = b[mv.fromR][0];
-        b[mv.fromR][0] = null;
-      }
-
-      if (moving.t === "K") {
-        if (moving.c === "w") { next.castling.K = false; next.castling.Q = false; }
-        else { next.castling.k = false; next.castling.q = false; }
-      }
-      if (moving.t === "R") {
-        if (mv.fromR === 7 && mv.fromC === 0) next.castling.Q = false;
-        if (mv.fromR === 7 && mv.fromC === 7) next.castling.K = false;
-        if (mv.fromR === 0 && mv.fromC === 0) next.castling.q = false;
-        if (mv.fromR === 0 && mv.fromC === 7) next.castling.k = false;
-      }
-      if (mv.toR === 7 && mv.toC === 0) next.castling.Q = false;
-      if (mv.toR === 7 && mv.toC === 7) next.castling.K = false;
-      if (mv.toR === 0 && mv.toC === 0) next.castling.q = false;
-      if (mv.toR === 0 && mv.toC === 7) next.castling.k = false;
-
-      next.ep = mv.doublePush ? { r: (mv.fromR + mv.toR) / 2, c: mv.fromC } : null;
-      next.turn = opp;
-      next.lastMove = { fromR: mv.fromR, fromC: mv.fromC, toR: mv.toR, toC: mv.toC };
-      return next;
-    }
-
-    function getLegalMoves(state) {
-      const opp = state.turn === "w" ? "b" : "w";
-      return pseudoMoves(state).filter((mv) => {
-        const after = applyMoveRaw(state, mv);
-        const kPos = findKing(after.board, state.turn);
-        return kPos && !isSquareAttacked(after.board, kPos.r, kPos.c, opp);
-      });
-    }
-
-    function formatSAN(state, mv, allLegal) {
-      if (mv.castle) {
-        const after = applyMoveRaw(state, mv);
-        const oppK = findKing(after.board, after.turn);
-        const inChk = oppK && isSquareAttacked(after.board, oppK.r, oppK.c, state.turn);
-        const mate = inChk && getLegalMoves(after).length === 0;
-        return mv.castle + (mate ? "#" : inChk ? "+" : "");
-      }
-      let out = "";
-      if (mv.piece === "P") {
-        if (mv.capture) out += FILES[mv.fromC] + "x";
-        out += sqName(mv.toR, mv.toC);
-        if (mv.promo) out += "=" + mv.promo;
-      } else {
-        out += mv.piece;
-        const peers = allLegal.filter((other) =>
-          (other.fromR !== mv.fromR || other.fromC !== mv.fromC) && other.piece === mv.piece && other.toR === mv.toR && other.toC === mv.toC
-        );
-        if (peers.length > 0) {
-          const sameFile = peers.some((p) => p.fromC === mv.fromC);
-          const sameRank = peers.some((p) => p.fromR === mv.fromR);
-          if (!sameFile) out += FILES[mv.fromC];
-          else if (!sameRank) out += String(8 - mv.fromR);
-          else out += FILES[mv.fromC] + String(8 - mv.fromR);
-        }
-        if (mv.capture) out += "x";
-        out += sqName(mv.toR, mv.toC);
-      }
-      const after = applyMoveRaw(state, mv);
-      const oppK = findKing(after.board, after.turn);
-      const inChk = oppK && isSquareAttacked(after.board, oppK.r, oppK.c, state.turn);
-      const mate = inChk && getLegalMoves(after).length === 0;
-      return out + (mate ? "#" : inChk ? "+" : "");
-    }
-
-    function normalizeSAN(s) {
-      return s.replace(/[+#!?]+$/g, "");
-    }
-
-    function playSAN(state, san) {
-      const legal = getLegalMoves(state);
-      const targetNorm = normalizeSAN(san);
-      for (const mv of legal) {
-        const formatted = normalizeSAN(formatSAN(state, mv, legal));
-        if (formatted === targetNorm) {
-          return { move: mv, san: formatSAN(state, mv, legal), next: applyMoveRaw(state, mv) };
-        }
-      }
-      throw new Error(`Illegal SAN "${san}" on turn ${state.turn}`);
-    }
-
     // =========================================================================
     // 2. DATA: 8 OPENING DRILLS, 5 TACTICS PUZZLES, 5 GAME TAPES
     // =========================================================================
@@ -2276,6 +1970,19 @@
       if (mf) mf.style.inlineSize = `${Math.round((100 * count) / total)}%`;
     }
 
+    function recordMastery(id, masteryEligible, renderList) {
+      if (!masteryEligible) return;
+      mastered.add(id);
+      saveMastery();
+      renderList();
+    }
+
+    function masteryFeedback(masteryEligible, slips) {
+      return masteryEligible
+        ? "Mastered with 0 mistakes."
+        : `(${slips} slip${slips > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
+    }
+
     // =========================================================================
     // 6. REUSABLE INTERACTIVE BOARD WIDGET (Click + Pointer Drag)
     // =========================================================================
@@ -2474,14 +2181,61 @@
       };
     }
 
+    function setCoach(banner, cls, msg) {
+      banner.className = "coach-banner" + (cls ? " " + cls : "");
+      banner.querySelector("div:nth-child(2)").textContent = msg;
+    }
+
+    function createPracticePanel(boardEl, coachEl, {
+      warn, noteFor, updateMoves, waitingText, reply, finish,
+    }) {
+      const progression = createTrainerProgression((event) => {
+        const { kind, snapshot, playerMove, completion } = event;
+        board.setState(snapshot.position);
+        if (kind === "wrong") {
+          playTone("bad");
+          warn(event);
+          return;
+        }
+
+        playTone("move");
+        updateMoves(snapshot);
+        const note = noteFor(playerMove);
+        if (completion) {
+          finish(note, completion.masteryEligible, snapshot.slips);
+        } else if (kind === "player") {
+          setCoach(coachEl, "status-ok", `${note} ${waitingText}`);
+        } else {
+          reply(note, event);
+        }
+      });
+      const board = createBoardController(boardEl, { interactive: true, onAttemptMove: progression.attempt });
+      return { board, progression };
+    }
+
+    function showPracticeHint(board, progression) {
+      const hint = progression.hint();
+      if (hint) board.setHint(hint);
+    }
+
+    function renderPracticeMoves(container, moves, ply, { setupPly = 0, revealUpcoming = false } = {}) {
+      const frag = document.createDocumentFragment();
+      moves.forEach((move, idx) => {
+        const absPly = setupPly + idx;
+        const moveNumber = Math.floor(absPly / 2) + 1;
+        const span = document.createElement("span");
+        span.className = "move-chip" + (idx >= ply ? " hidden-step" : "") + (idx === ply - 1 ? " current" : "");
+        const prefix = absPly % 2 === 0 ? `${moveNumber}.` : (idx === 0 ? `${moveNumber}...` : "");
+        span.textContent = prefix + (idx < ply || revealUpcoming ? move : "?");
+        frag.appendChild(span);
+      });
+      container.replaceChildren(frag);
+    }
+
     // =========================================================================
     // 7. OPENING DRILLS & QUIZ CONTROLLER
     // =========================================================================
     let drillIdx = 0;
-    let drillPly = 0;
-    let drillMistakes = 0;
-    let drillState = createInitialState();
-    let drillTimer = null;
     let quizMode = null; // null | "d4" | "all"
     let quizStreak = 0;
     let learnMode = true;
@@ -2498,75 +2252,35 @@
     const quizStatusEl = document.getElementById("quiz-status-text");
     const learnBtnEl = document.getElementById("learn-mode-btn");
 
-    function drillPlayerSide(d) {
-      return d.side || "w";
-    }
-
-    const drillBoard = createBoardController(drillBoardEl, {
-      interactive: true,
-      onAttemptMove(mv, san) {
-        const drill = DRILLS[drillIdx];
-        const side = drillPlayerSide(drill);
-        if (drillPly >= drill.moves.length || drillState.turn !== side) return;
-        const expected = drill.moves[drillPly];
-        if (normalizeSAN(san) === normalizeSAN(expected)) {
-          drillState = applyMoveRaw(drillState, mv);
-          drillBoard.setState(drillState);
-          playTone("move");
-          const note = drill.notes[drillPly] || `Good! Played ${san}.`;
-          drillPly++;
-          updateDrillMoves();
-
-          if (drillPly >= drill.moves.length) {
-            finishDrill(note);
-          } else {
-            setCoach(drillCoachEl, "status-ok", note + " Dad is thinking…");
-            clearTimeout(drillTimer);
-            drillTimer = setTimeout(() => {
-              const dadMoveSan = drill.moves[drillPly];
-              const res = playSAN(drillState, dadMoveSan);
-              drillState = res.next;
-              drillBoard.setState(drillState);
-              playTone("move");
-              drillPly++;
-              updateDrillMoves();
-              if (drillPly >= drill.moves.length) {
-                finishDrill(note);
-              } else if (learnMode && !quizMode) {
-                applyLearnGuidance(`Dad played ${res.san}. `);
-              } else {
-                setCoach(drillCoachEl, "", `${note} Dad played ${res.san}. Your move!`);
-              }
-            }, 340);
-          }
-        } else {
-          drillMistakes++;
-          playTone("bad");
-          drillBoard.setState(drillState);
-          const customWarn = drill.warnings && drill.warnings[drillPly] && drill.warnings[drillPly][normalizeSAN(san)];
-          const msg = customWarn || `Not ${san} — in this prep line, look for ${expected} (press H for a hint).`;
-          setCoach(drillCoachEl, "status-warn", msg);
-          if (learnMode && !quizMode) {
-            const res = playSAN(drillState, expected);
-            drillBoard.setHint(res.move);
-          }
-        }
-      }
+    const { board: drillBoard, progression: drillProgression } = createPracticePanel(drillBoardEl, drillCoachEl, {
+      warn({ san, normalizedSan, snapshot }) {
+        const customWarn = DRILLS[drillIdx].warnings?.[snapshot.ply]?.[normalizedSan];
+        const msg = customWarn || `Not ${san} — in this prep line, look for ${snapshot.expectedSan} (press H for a hint).`;
+        setCoach(drillCoachEl, "status-warn", msg);
+        if (learnMode && !quizMode) showPracticeHint(drillBoard, drillProgression);
+      },
+      noteFor({ ply, san }) {
+        return DRILLS[drillIdx].notes[ply] || `Good! Played ${san}.`;
+      },
+      updateMoves: updateDrillMoves,
+      waitingText: "Dad is thinking…",
+      reply(note, { san, snapshot }) {
+        if (learnMode && !quizMode) applyLearnGuidance(snapshot, `Dad played ${san}. `);
+        else setCoach(drillCoachEl, "", `${note} Dad played ${san}. Your move!`);
+      },
+      finish: finishDrill,
     });
 
-    function applyLearnGuidance(prefixText = "") {
+    function applyLearnGuidance({ ply, expectedSan, playerSide }, prefixText = "") {
       const drill = DRILLS[drillIdx];
-      const side = drillPlayerSide(drill);
-      if (!learnMode || quizMode || drillPly >= drill.moves.length || drillState.turn !== side) {
+      if (!expectedSan) {
         drillBoard.clearHint();
         return;
       }
-      const nextSan = drill.moves[drillPly];
-      const moveNum = Math.floor(drillPly / 2) + 1;
-      const moveLabel = side === "b" ? `${moveNum}...${nextSan}` : `${moveNum}. ${nextSan}`;
-      const reason = drill.notes[drillPly] || drill.summary;
-      const res = playSAN(drillState, nextSan);
-      drillBoard.setHint(res.move);
+      const moveNum = Math.floor(ply / 2) + 1;
+      const moveLabel = playerSide === "b" ? `${moveNum}...${expectedSan}` : `${moveNum}. ${expectedSan}`;
+      const reason = drill.notes[ply] || drill.summary;
+      showPracticeHint(drillBoard, drillProgression);
       setCoach(drillCoachEl, "", `${prefixText}Next: ${moveLabel} — ${reason}`);
     }
 
@@ -2578,88 +2292,61 @@
       learnBtnEl.disabled = Boolean(quizMode);
     }
 
-    function finishDrill(lastNote) {
+    function finishDrill(lastNote, masteryEligible, slips) {
       playTone("win");
       drillBoard.clearHint();
-      let statusMsg = `${lastNote} Line complete!`;
-      if (drillMistakes === 0) {
-        mastered.add("drill:" + DRILLS[drillIdx].id);
-        saveMastery();
-        renderDrillList();
-        statusMsg += " Mastered with 0 mistakes.";
-      } else {
-        statusMsg += ` (${drillMistakes} slip${drillMistakes > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
-      }
+      recordMastery("drill:" + DRILLS[drillIdx].id, masteryEligible, renderDrillList);
       if (quizMode) {
-        if (drillMistakes === 0) quizStreak++;
+        if (masteryEligible) quizStreak++;
         else quizStreak = 0;
-        quizStatusEl.textContent = `Quiz Mode (${quizMode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: ${quizStreak} · Line revealed: ${DRILLS[drillIdx].title}`;
+        if (!masteryEligible) renderDrillList();
+        updateQuizStatus(DRILLS[drillIdx].title);
       }
-      setCoach(drillCoachEl, "status-ok", statusMsg);
+      setCoach(drillCoachEl, "status-ok", `${lastNote} Line complete! ${masteryFeedback(masteryEligible, slips)}`);
     }
 
-    function setCoach(banner, cls, msg) {
-      banner.className = "coach-banner" + (cls ? " " + cls : "");
-      banner.querySelector("div:nth-child(2)").textContent = msg;
-    }
-
-    function updateDrillMoves() {
-      const drill = DRILLS[drillIdx];
-      const showUpcoming = learnMode && !quizMode;
-      const frag = document.createDocumentFragment();
-      drill.moves.forEach((m, idx) => {
-        const span = document.createElement("span");
-        span.className = "move-chip" + (idx >= drillPly ? " hidden-step" : "") + (idx === drillPly - 1 ? " current" : "");
-        const prefix = idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : "";
-        span.textContent = prefix + (idx < drillPly || showUpcoming ? m : "?");
-        frag.appendChild(span);
-      });
-      drillMovesEl.replaceChildren(frag);
+    function updateDrillMoves({ ply }) {
+      renderPracticeMoves(drillMovesEl, DRILLS[drillIdx].moves, ply, { revealUpcoming: learnMode && !quizMode });
     }
 
     function loadDrill(idx) {
-      clearTimeout(drillTimer);
       drillIdx = idx;
-      drillPly = 0;
-      drillMistakes = 0;
-      drillState = createInitialState();
       const d = DRILLS[idx];
-      const side = drillPlayerSide(d);
+      const { snapshot, openingSan, completion } = drillProgression.load({ playerSide: d.side || "w", moves: d.moves });
+      const side = snapshot.playerSide;
       drillBoard.setPlayerColor(side);
       drillBoard.setOrientation(side);
       if (drillBoardHintEl) {
         drillBoardHintEl.textContent = side === "b" ? "Click or drag Black pieces" : "Click or drag White pieces";
       }
-      let startPrefix = "";
-      if (side === "b") {
-        const res = playSAN(drillState, d.moves[0]);
-        drillState = res.next;
-        drillPly = 1;
-        startPrefix = `Dad opened ${res.san}. `;
-      }
-      drillBoard.setState(drillState);
+      const startPrefix = openingSan ? `Dad opened ${openingSan}. ` : "";
+      drillBoard.setState(snapshot.position);
       const quizGroupLabel = d.group === "d4" ? "1.d4" : d.group === "black" ? "Black Counter" : "1.e4";
       drillTitleEl.textContent = quizMode ? `Mystery Dad Line (${quizGroupLabel} Quiz)` : d.title;
+      if (quizMode) updateQuizStatus();
       drillBadgeEl.textContent = mastered.has("drill:" + d.id) ? "Mastered ✓" : d.badge;
       drillBadgeEl.className = "badge " + (mastered.has("drill:" + d.id) ? "mastered" : "star");
-      if (learnMode && !quizMode) {
-        applyLearnGuidance(startPrefix);
+      if (completion) {
+        finishDrill(startPrefix.trimEnd(), completion.masteryEligible, snapshot.slips);
+      } else if (learnMode && !quizMode) {
+        applyLearnGuidance(snapshot, startPrefix);
       } else {
         drillBoard.clearHint();
         const sideLabel = side === "b" ? "Black" : "White";
         setCoach(drillCoachEl, "", quizMode ? `Find the recommended ${sideLabel} moves against Dad's responses.` : `${startPrefix}${d.summary} Play your move from memory (or press H for a hint).`);
       }
-      updateDrillMoves();
+      updateDrillMoves(snapshot);
       renderDrillList();
     }
 
     function renderDrillList() {
+      const showCurrent = !quizMode || drillProgression.snapshot().complete;
       const frag = document.createDocumentFragment();
       DRILLS.forEach((d, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "item-btn";
-        if (idx === drillIdx) btn.setAttribute("aria-current", "true");
+        if (showCurrent && idx === drillIdx) btn.setAttribute("aria-current", "true");
         const done = mastered.has("drill:" + d.id);
         btn.innerHTML = `<span class="item-head"><span>${d.title}</span><span class="badge ${done ? "mastered" : ""}">${done ? "✓" : d.group}</span></span><span class="item-sub">${d.badge}</span>`;
         btn.addEventListener("click", () => {
@@ -2675,6 +2362,12 @@
       return mode === "d4"
         ? DRILLS.map((d, i) => (d.group === "d4" ? i : -1)).filter((i) => i >= 0)
         : DRILLS.map((_, i) => i);
+    }
+
+    function updateQuizStatus(revealedTitle) {
+      const name = quizMode === "d4" ? "1.d4 Gauntlet" : "Full Mix";
+      const status = `Quiz Mode (${name}) · Streak: ${quizStreak}`;
+      quizStatusEl.textContent = revealedTitle ? `${status} · Line revealed: ${revealedTitle}` : status;
     }
 
     function nextDrill() {
@@ -2697,7 +2390,6 @@
       document.getElementById("quiz-d4-btn").classList.toggle("active-mode", mode === "d4");
       document.getElementById("quiz-all-btn").classList.toggle("active-mode", mode === "all");
       document.getElementById("quiz-stop-btn").hidden = false;
-      quizStatusEl.textContent = `Quiz Mode (${mode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: 0`;
       const pool = quizPoolForMode(mode);
       loadDrill(pool[Math.floor(Math.random() * pool.length)]);
     }
@@ -2723,23 +2415,21 @@
       quizStatusEl.textContent = learnMode
         ? "Learn Mode: Follow the highlighted move & note, then test yourself"
         : "Blind Recall: Play moves from memory or launch Random Quiz";
-      updateDrillMoves();
+      const snapshot = drillProgression.snapshot();
+      updateDrillMoves(snapshot);
       if (learnMode) {
-        applyLearnGuidance();
+        applyLearnGuidance(snapshot);
       } else {
         drillBoard.clearHint();
-        if (drillPly < DRILLS[drillIdx].moves.length) {
-          const sideLabel = drillPlayerSide(DRILLS[drillIdx]) === "b" ? "Black" : "White";
+        if (!snapshot.complete) {
+          const sideLabel = snapshot.playerSide === "b" ? "Black" : "White";
           setCoach(drillCoachEl, "", `Blind Recall: Play the next ${sideLabel} move from memory (or press H for a hint).`);
         }
       }
     });
 
     document.getElementById("drill-hint-btn").addEventListener("click", () => {
-      const d = DRILLS[drillIdx];
-      if (drillPly >= d.moves.length || drillState.turn !== drillPlayerSide(d)) return;
-      const res = playSAN(drillState, d.moves[drillPly]);
-      drillBoard.setHint(res.move);
+      showPracticeHint(drillBoard, drillProgression);
     });
     document.getElementById("drill-reset-btn").addEventListener("click", () => loadDrill(drillIdx));
     document.getElementById("drill-next-btn").addEventListener("click", nextDrill);
@@ -2751,10 +2441,6 @@
     // 8. TACTICS PUZZLES CONTROLLER
     // =========================================================================
     let tacIdx = 0;
-    let tacPly = 0;
-    let tacMistakes = 0;
-    let tacState = createInitialState();
-    let tacTimer = null;
 
     const tacBoardEl = document.getElementById("tactic-board");
     const tacCoachEl = document.getElementById("tactic-coach");
@@ -2764,86 +2450,44 @@
     const tacSourceEl = document.getElementById("tactic-source");
     const tacListEl = document.getElementById("tactic-list");
 
-    const tacBoard = createBoardController(tacBoardEl, {
-      interactive: true,
-      onAttemptMove(mv, san) {
-        const t = TACTICS[tacIdx];
-        if (tacPly >= t.solution.length || tacState.turn !== "w") return;
-        const expected = t.solution[tacPly];
-        if (normalizeSAN(san) === normalizeSAN(expected)) {
-          tacState = applyMoveRaw(tacState, mv);
-          tacBoard.setState(tacState);
-          playTone("move");
-          const note = t.notes[tacPly] || `Found ${san}!`;
-          tacPly++;
-          updateTacticMoves();
-          if (tacPly >= t.solution.length) {
-            finishTactic(note);
-          } else {
-            setCoach(tacCoachEl, "status-ok", note + " Dad responds…");
-            clearTimeout(tacTimer);
-            tacTimer = setTimeout(() => {
-              const res = playSAN(tacState, t.solution[tacPly]);
-              tacState = res.next;
-              tacBoard.setState(tacState);
-              playTone("move");
-              tacPly++;
-              updateTacticMoves();
-              if (tacPly >= t.solution.length) finishTactic(note);
-              else setCoach(tacCoachEl, "", `${note} Dad played ${res.san}. Keep going!`);
-            }, 340);
-          }
-        } else {
-          tacMistakes++;
-          playTone("bad");
-          tacBoard.setState(tacState);
-          setCoach(tacCoachEl, "status-warn", `Not ${san} — look for a forcing check, capture, or threat (press H for a hint).`);
-        }
-      }
+    const { board: tacBoard, progression: tacProgression } = createPracticePanel(tacBoardEl, tacCoachEl, {
+      warn({ san }) {
+        setCoach(tacCoachEl, "status-warn", `Not ${san} — look for a forcing check, capture, or threat (press H for a hint).`);
+      },
+      noteFor({ ply, san }) {
+        return TACTICS[tacIdx].notes[ply] || `Found ${san}!`;
+      },
+      updateMoves: updateTacticMoves,
+      waitingText: "Dad responds…",
+      reply(note, { san }) {
+        setCoach(tacCoachEl, "", `${note} Dad played ${san}. Keep going!`);
+      },
+      finish: finishTactic,
     });
 
-    function finishTactic(note) {
+    function finishTactic(note, masteryEligible) {
       playTone("win");
-      if (tacMistakes === 0) {
-        mastered.add("tactic:" + TACTICS[tacIdx].id);
-        saveMastery();
-        renderTacticList();
-      }
+      recordMastery("tactic:" + TACTICS[tacIdx].id, masteryEligible, renderTacticList);
       setCoach(tacCoachEl, "status-ok", `${note} Solved!`);
     }
 
-    function updateTacticMoves() {
+    function updateTacticMoves({ ply }) {
       const t = TACTICS[tacIdx];
-      const basePly = t.setup.length;
-      const frag = document.createDocumentFragment();
-      t.solution.forEach((m, idx) => {
-        const absPly = basePly + idx;
-        const span = document.createElement("span");
-        span.className = "move-chip" + (idx >= tacPly ? " hidden-step" : "") + (idx === tacPly - 1 ? " current" : "");
-        const prefix = absPly % 2 === 0 ? `${Math.floor(absPly / 2) + 1}.` : (idx === 0 ? `${Math.floor(absPly / 2) + 1}...` : "");
-        span.textContent = prefix + (idx < tacPly ? m : "?");
-        frag.appendChild(span);
-      });
-      tacMovesEl.replaceChildren(frag);
+      renderPracticeMoves(tacMovesEl, t.solution, ply, { setupPly: t.setup.length });
     }
 
     function loadTactic(idx) {
-      clearTimeout(tacTimer);
       tacIdx = idx;
-      tacPly = 0;
-      tacMistakes = 0;
       const t = TACTICS[idx];
-      let s = createInitialState();
-      for (const m of t.setup) s = playSAN(s, m).next;
-      tacState = s;
-      tacBoard.setState(tacState);
+      const { snapshot } = tacProgression.load({ playerSide: "w", setup: t.setup, moves: t.solution });
+      tacBoard.setState(snapshot.position);
       tacTitleEl.textContent = t.title;
       const done = mastered.has("tactic:" + t.id);
       tacBadgeEl.textContent = done ? "Solved ✓" : t.badge;
       tacBadgeEl.className = "badge " + (done ? "mastered" : "star");
       setCoach(tacCoachEl, "", t.prompt);
       tacSourceEl.innerHTML = `Source game: <a href="${t.url}" target="_blank" rel="noopener">${t.url}</a>`;
-      updateTacticMoves();
+      updateTacticMoves(snapshot);
       renderTacticList();
     }
 
@@ -2863,9 +2507,7 @@
     }
 
     document.getElementById("tactic-hint-btn").addEventListener("click", () => {
-      const t = TACTICS[tacIdx];
-      if (tacPly >= t.solution.length || tacState.turn !== "w") return;
-      tacBoard.setHint(playSAN(tacState, t.solution[tacPly]).move);
+      showPracticeHint(tacBoard, tacProgression);
     });
     document.getElementById("tactic-reset-btn").addEventListener("click", () => loadTactic(tacIdx));
     document.getElementById("tactic-next-btn").addEventListener("click", () => loadTactic((tacIdx + 1) % TACTICS.length));
@@ -2874,10 +2516,6 @@
     // 8B. STRATEGY DRILLS CONTROLLER
     // =========================================================================
     let stratIdx = 0;
-    let stratPly = 0;
-    let stratMistakes = 0;
-    let stratState = createInitialState();
-    let stratTimer = null;
     let stratLearnMode = true;
 
     const stratBoardEl = document.getElementById("strategy-board");
@@ -2890,115 +2528,66 @@
     const stratLearnBtnEl = document.getElementById("strategy-learn-btn");
     const stratStatusEl = document.getElementById("strategy-mode-status");
 
-    const stratBoard = createBoardController(stratBoardEl, {
-      interactive: true,
-      onAttemptMove(mv, san) {
-        const s = STRATEGY_DRILLS[stratIdx];
-        if (stratPly >= s.solution.length || stratState.turn !== "w") return;
-        const expected = s.solution[stratPly];
-        if (normalizeSAN(san) === normalizeSAN(expected)) {
-          stratState = applyMoveRaw(stratState, mv);
-          stratBoard.setState(stratState);
-          playTone("move");
-          const note = s.notes[stratPly] || `Good! Played ${san}.`;
-          stratPly++;
-          updateStrategyMoves();
-          if (stratPly >= s.solution.length) {
-            finishStrategy(note);
-          } else {
-            setCoach(stratCoachEl, "status-ok", note + " Dad responds…");
-            clearTimeout(stratTimer);
-            stratTimer = setTimeout(() => {
-              const res = playSAN(stratState, s.solution[stratPly]);
-              stratState = res.next;
-              stratBoard.setState(stratState);
-              playTone("move");
-              stratPly++;
-              updateStrategyMoves();
-              if (stratPly >= s.solution.length) finishStrategy(note);
-              else if (stratLearnMode) applyStrategyGuidance(`Dad played ${res.san}. `);
-              else setCoach(stratCoachEl, "", `${note} Dad played ${res.san}. Your move!`);
-            }, 340);
-          }
-        } else {
-          stratMistakes++;
-          playTone("bad");
-          stratBoard.setState(stratState);
-          const customWarn = s.warnings && s.warnings[stratPly] && s.warnings[stratPly][normalizeSAN(san)];
-          setCoach(stratCoachEl, "status-warn", customWarn || `Not ${san} — look for the move that fits this strategy rule (press H for a hint).`);
-          if (stratLearnMode) {
-            stratBoard.setHint(playSAN(stratState, expected).move);
-          }
-        }
-      }
+    const { board: stratBoard, progression: stratProgression } = createPracticePanel(stratBoardEl, stratCoachEl, {
+      warn({ san, normalizedSan, snapshot }) {
+        const customWarn = STRATEGY_DRILLS[stratIdx].warnings?.[snapshot.ply]?.[normalizedSan];
+        setCoach(stratCoachEl, "status-warn", customWarn || `Not ${san} — look for the move that fits this strategy rule (press H for a hint).`);
+        if (stratLearnMode) showPracticeHint(stratBoard, stratProgression);
+      },
+      noteFor({ ply, san }) {
+        return STRATEGY_DRILLS[stratIdx].notes[ply] || `Good! Played ${san}.`;
+      },
+      updateMoves: updateStrategyMoves,
+      waitingText: "Dad responds…",
+      reply(note, { san, snapshot }) {
+        if (stratLearnMode) applyStrategyGuidance(snapshot, `Dad played ${san}. `);
+        else setCoach(stratCoachEl, "", `${note} Dad played ${san}. Your move!`);
+      },
+      finish: finishStrategy,
     });
 
-    function applyStrategyGuidance(prefixText = "") {
+    function applyStrategyGuidance({ ply, expectedSan }, prefixText = "") {
       const s = STRATEGY_DRILLS[stratIdx];
-      if (!stratLearnMode || stratPly >= s.solution.length || stratState.turn !== "w") {
+      if (!expectedSan) {
         stratBoard.clearHint();
         return;
       }
-      const nextSan = s.solution[stratPly];
-      const absPly = s.setup.length + stratPly;
+      const absPly = s.setup.length + ply;
       const moveNum = Math.floor(absPly / 2) + 1;
-      const reason = s.notes[stratPly] || s.prompt;
-      stratBoard.setHint(playSAN(stratState, nextSan).move);
-      setCoach(stratCoachEl, "", `${prefixText}Next: ${moveNum}. ${nextSan} — ${reason}`);
+      const reason = s.notes[ply] || s.prompt;
+      showPracticeHint(stratBoard, stratProgression);
+      setCoach(stratCoachEl, "", `${prefixText}Next: ${moveNum}. ${expectedSan} — ${reason}`);
     }
 
-    function finishStrategy(note) {
+    function finishStrategy(note, masteryEligible, slips) {
       playTone("win");
       stratBoard.clearHint();
-      let msg = `${note} Drill complete!`;
-      if (stratMistakes === 0) {
-        mastered.add("strategy:" + STRATEGY_DRILLS[stratIdx].id);
-        saveMastery();
-        renderStrategyList();
-        msg += " Mastered with 0 mistakes.";
-      } else {
-        msg += ` (${stratMistakes} slip${stratMistakes > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
-      }
-      setCoach(stratCoachEl, "status-ok", msg);
+      recordMastery("strategy:" + STRATEGY_DRILLS[stratIdx].id, masteryEligible, renderStrategyList);
+      setCoach(stratCoachEl, "status-ok", `${note} Drill complete! ${masteryFeedback(masteryEligible, slips)}`);
     }
 
-    function updateStrategyMoves() {
+    function updateStrategyMoves({ ply }) {
       const s = STRATEGY_DRILLS[stratIdx];
-      const basePly = s.setup.length;
-      const frag = document.createDocumentFragment();
-      s.solution.forEach((m, idx) => {
-        const absPly = basePly + idx;
-        const span = document.createElement("span");
-        span.className = "move-chip" + (idx >= stratPly ? " hidden-step" : "") + (idx === stratPly - 1 ? " current" : "");
-        const prefix = absPly % 2 === 0 ? `${Math.floor(absPly / 2) + 1}.` : (idx === 0 ? `${Math.floor(absPly / 2) + 1}...` : "");
-        span.textContent = prefix + (idx < stratPly || stratLearnMode ? m : "?");
-        frag.appendChild(span);
-      });
-      stratMovesEl.replaceChildren(frag);
+      renderPracticeMoves(stratMovesEl, s.solution, ply, { setupPly: s.setup.length, revealUpcoming: stratLearnMode });
     }
 
     function loadStrategy(idx) {
-      clearTimeout(stratTimer);
       stratIdx = idx;
-      stratPly = 0;
-      stratMistakes = 0;
       const s = STRATEGY_DRILLS[idx];
-      let st = createInitialState();
-      for (const m of s.setup) st = playSAN(st, m).next;
-      stratState = st;
-      stratBoard.setState(stratState);
+      const { snapshot } = stratProgression.load({ playerSide: "w", setup: s.setup, moves: s.solution });
+      stratBoard.setState(snapshot.position);
       stratTitleEl.textContent = s.title;
       const done = mastered.has("strategy:" + s.id);
       stratBadgeEl.textContent = done ? "Mastered ✓" : s.badge;
       stratBadgeEl.className = "badge " + (done ? "mastered" : "star");
       stratTakeawayEl.textContent = s.takeaway;
       if (stratLearnMode) {
-        applyStrategyGuidance();
+        applyStrategyGuidance(snapshot);
       } else {
         stratBoard.clearHint();
         setCoach(stratCoachEl, "", s.prompt);
       }
-      updateStrategyMoves();
+      updateStrategyMoves(snapshot);
       renderStrategyList();
     }
 
@@ -3025,21 +2614,20 @@
       stratStatusEl.textContent = stratLearnMode
         ? "Learn Mode: Follow the highlighted move & rule, then turn it off to test yourself"
         : "Recall Mode: Find the strategy moves yourself (or press H for a hint)";
-      updateStrategyMoves();
+      const snapshot = stratProgression.snapshot();
+      updateStrategyMoves(snapshot);
       if (stratLearnMode) {
-        applyStrategyGuidance();
+        applyStrategyGuidance(snapshot);
       } else {
         stratBoard.clearHint();
-        if (stratPly < STRATEGY_DRILLS[stratIdx].solution.length) {
+        if (!snapshot.complete) {
           setCoach(stratCoachEl, "", STRATEGY_DRILLS[stratIdx].prompt);
         }
       }
     });
 
     document.getElementById("strategy-hint-btn").addEventListener("click", () => {
-      const s = STRATEGY_DRILLS[stratIdx];
-      if (stratPly >= s.solution.length || stratState.turn !== "w") return;
-      stratBoard.setHint(playSAN(stratState, s.solution[stratPly]).move);
+      showPracticeHint(stratBoard, stratProgression);
     });
     document.getElementById("strategy-reset-btn").addEventListener("click", () => loadStrategy(stratIdx));
     document.getElementById("strategy-next-btn").addEventListener("click", () => loadStrategy((stratIdx + 1) % STRATEGY_DRILLS.length));
