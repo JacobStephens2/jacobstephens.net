@@ -331,6 +331,10 @@ function createTrainerProgression(onProgress, { setTimeout: schedule = setTimeou
     };
   }
 
+  function completionResult() {
+    return ply > 0 && ply === moves.length ? { masteryEligible: slips === 0 } : null;
+  }
+
   function load({ playerSide: side, setup = [], moves: line }) {
     loadVersion++;
     if (replyTimer !== null) cancel(replyTimer);
@@ -348,13 +352,11 @@ function createTrainerProgression(onProgress, { setTimeout: schedule = setTimeou
       ply++;
       openingSan = opener.san;
     }
-    return { snapshot: snapshot(), openingSan };
+    return { snapshot: snapshot(), openingSan, completion: completionResult() };
   }
 
   function reportMove(kind, san, playerMove) {
-    const progress = snapshot();
-    const completion = progress.complete ? { masteryEligible: slips === 0 } : null;
-    onProgress({ kind, san, playerMove, snapshot: progress, completion });
+    onProgress({ kind, san, playerMove, snapshot: snapshot(), completion: completionResult() });
   }
 
   function attempt(move, san) {

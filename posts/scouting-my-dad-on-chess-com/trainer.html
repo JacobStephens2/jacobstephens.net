@@ -1970,6 +1970,19 @@
       if (mf) mf.style.inlineSize = `${Math.round((100 * count) / total)}%`;
     }
 
+    function recordMastery(id, masteryEligible, renderList) {
+      if (!masteryEligible) return;
+      mastered.add(id);
+      saveMastery();
+      renderList();
+    }
+
+    function masteryFeedback(masteryEligible, slips) {
+      return masteryEligible
+        ? "Mastered with 0 mistakes."
+        : `(${slips} slip${slips > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
+    }
+
     // =========================================================================
     // 6. REUSABLE INTERACTIVE BOARD WIDGET (Click + Pointer Drag)
     // =========================================================================
@@ -2173,9 +2186,31 @@
       banner.querySelector("div:nth-child(2)").textContent = msg;
     }
 
-    function showPracticeMove(board, { kind, snapshot }) {
-      board.setState(snapshot.position);
-      playTone(kind === "wrong" ? "bad" : "move");
+    function createPracticePanel(boardEl, coachEl, {
+      warn, noteFor, updateMoves, waitingText, reply, finish,
+    }) {
+      const progression = createTrainerProgression((event) => {
+        const { kind, snapshot, playerMove, completion } = event;
+        board.setState(snapshot.position);
+        if (kind === "wrong") {
+          playTone("bad");
+          warn(event);
+          return;
+        }
+
+        playTone("move");
+        updateMoves(snapshot);
+        const note = noteFor(playerMove);
+        if (completion) {
+          finish(note, completion.masteryEligible, snapshot.slips);
+        } else if (kind === "player") {
+          setCoach(coachEl, "status-ok", `${note} ${waitingText}`);
+        } else {
+          reply(note, event);
+        }
+      });
+      const board = createBoardController(boardEl, { interactive: true, onAttemptMove: progression.attempt });
+      return { board, progression };
     }
 
     function showPracticeHint(board, progression) {
@@ -2217,33 +2252,23 @@
     const quizStatusEl = document.getElementById("quiz-status-text");
     const learnBtnEl = document.getElementById("learn-mode-btn");
 
-    const drillProgression = createTrainerProgression((event) => {
-      const { kind, san, normalizedSan, snapshot, completion, playerMove } = event;
-      const drill = DRILLS[drillIdx];
-      showPracticeMove(drillBoard, event);
-      if (kind === "wrong") {
-        const customWarn = drill.warnings?.[snapshot.ply]?.[normalizedSan];
+    const { board: drillBoard, progression: drillProgression } = createPracticePanel(drillBoardEl, drillCoachEl, {
+      warn({ san, normalizedSan, snapshot }) {
+        const customWarn = DRILLS[drillIdx].warnings?.[snapshot.ply]?.[normalizedSan];
         const msg = customWarn || `Not ${san} — in this prep line, look for ${snapshot.expectedSan} (press H for a hint).`;
         setCoach(drillCoachEl, "status-warn", msg);
         if (learnMode && !quizMode) showPracticeHint(drillBoard, drillProgression);
-        return;
-      }
-
-      const note = drill.notes[playerMove.ply] || `Good! Played ${playerMove.san}.`;
-      updateDrillMoves(snapshot);
-      if (completion) {
-        finishDrill(note, completion, snapshot.slips);
-      } else if (kind === "player") {
-        setCoach(drillCoachEl, "status-ok", note + " Dad is thinking…");
-      } else if (learnMode && !quizMode) {
-        applyLearnGuidance(snapshot, `Dad played ${san}. `);
-      } else {
-        setCoach(drillCoachEl, "", `${note} Dad played ${san}. Your move!`);
-      }
-    });
-    const drillBoard = createBoardController(drillBoardEl, {
-      interactive: true,
-      onAttemptMove: drillProgression.attempt,
+      },
+      noteFor({ ply, san }) {
+        return DRILLS[drillIdx].notes[ply] || `Good! Played ${san}.`;
+      },
+      updateMoves: updateDrillMoves,
+      waitingText: "Dad is thinking…",
+      reply(note, { san, snapshot }) {
+        if (learnMode && !quizMode) applyLearnGuidance(snapshot, `Dad played ${san}. `);
+        else setCoach(drillCoachEl, "", `${note} Dad played ${san}. Your move!`);
+      },
+      finish: finishDrill,
     });
 
     function applyLearnGuidance({ ply, expectedSan, playerSide }, prefixText = "") {
@@ -2267,24 +2292,17 @@
       learnBtnEl.disabled = Boolean(quizMode);
     }
 
-    function finishDrill(lastNote, { masteryEligible }, slips) {
+    function finishDrill(lastNote, masteryEligible, slips) {
       playTone("win");
       drillBoard.clearHint();
-      let statusMsg = `${lastNote} Line complete!`;
-      if (masteryEligible) {
-        mastered.add("drill:" + DRILLS[drillIdx].id);
-        saveMastery();
-        renderDrillList();
-        statusMsg += " Mastered with 0 mistakes.";
-      } else {
-        statusMsg += ` (${slips} slip${slips > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
-      }
+      recordMastery("drill:" + DRILLS[drillIdx].id, masteryEligible, renderDrillList);
       if (quizMode) {
         if (masteryEligible) quizStreak++;
         else quizStreak = 0;
+        if (!masteryEligible) renderDrillList();
         quizStatusEl.textContent = `Quiz Mode (${quizMode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: ${quizStreak} · Line revealed: ${DRILLS[drillIdx].title}`;
       }
-      setCoach(drillCoachEl, "status-ok", statusMsg);
+      setCoach(drillCoachEl, "status-ok", `${lastNote} Line complete! ${masteryFeedback(masteryEligible, slips)}`);
     }
 
     function updateDrillMoves({ ply }) {
@@ -2294,7 +2312,7 @@
     function loadDrill(idx) {
       drillIdx = idx;
       const d = DRILLS[idx];
-      const { snapshot, openingSan } = drillProgression.load({ playerSide: d.side || "w", moves: d.moves });
+      const { snapshot, openingSan, completion } = drillProgression.load({ playerSide: d.side || "w", moves: d.moves });
       const side = snapshot.playerSide;
       drillBoard.setPlayerColor(side);
       drillBoard.setOrientation(side);
@@ -2307,7 +2325,9 @@
       drillTitleEl.textContent = quizMode ? `Mystery Dad Line (${quizGroupLabel} Quiz)` : d.title;
       drillBadgeEl.textContent = mastered.has("drill:" + d.id) ? "Mastered ✓" : d.badge;
       drillBadgeEl.className = "badge " + (mastered.has("drill:" + d.id) ? "mastered" : "star");
-      if (learnMode && !quizMode) {
+      if (completion) {
+        finishDrill(startPrefix.trimEnd(), completion.masteryEligible, snapshot.slips);
+      } else if (learnMode && !quizMode) {
         applyLearnGuidance(snapshot, startPrefix);
       } else {
         drillBoard.clearHint();
@@ -2319,12 +2339,13 @@
     }
 
     function renderDrillList() {
+      const showCurrent = !quizMode || drillProgression.snapshot().complete;
       const frag = document.createDocumentFragment();
       DRILLS.forEach((d, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "item-btn";
-        if (idx === drillIdx) btn.setAttribute("aria-current", "true");
+        if (showCurrent && idx === drillIdx) btn.setAttribute("aria-current", "true");
         const done = mastered.has("drill:" + d.id);
         btn.innerHTML = `<span class="item-head"><span>${d.title}</span><span class="badge ${done ? "mastered" : ""}">${done ? "✓" : d.group}</span></span><span class="item-sub">${d.badge}</span>`;
         btn.addEventListener("click", () => {
@@ -2423,37 +2444,24 @@
     const tacSourceEl = document.getElementById("tactic-source");
     const tacListEl = document.getElementById("tactic-list");
 
-    const tacProgression = createTrainerProgression((event) => {
-      const { kind, san, snapshot, completion, playerMove } = event;
-      const t = TACTICS[tacIdx];
-      showPracticeMove(tacBoard, event);
-      if (kind === "wrong") {
+    const { board: tacBoard, progression: tacProgression } = createPracticePanel(tacBoardEl, tacCoachEl, {
+      warn({ san }) {
         setCoach(tacCoachEl, "status-warn", `Not ${san} — look for a forcing check, capture, or threat (press H for a hint).`);
-        return;
-      }
-
-      const note = t.notes[playerMove.ply] || `Found ${playerMove.san}!`;
-      updateTacticMoves(snapshot);
-      if (completion) {
-        finishTactic(note, completion);
-      } else if (kind === "player") {
-        setCoach(tacCoachEl, "status-ok", note + " Dad responds…");
-      } else {
+      },
+      noteFor({ ply, san }) {
+        return TACTICS[tacIdx].notes[ply] || `Found ${san}!`;
+      },
+      updateMoves: updateTacticMoves,
+      waitingText: "Dad responds…",
+      reply(note, { san }) {
         setCoach(tacCoachEl, "", `${note} Dad played ${san}. Keep going!`);
-      }
-    });
-    const tacBoard = createBoardController(tacBoardEl, {
-      interactive: true,
-      onAttemptMove: tacProgression.attempt,
+      },
+      finish: finishTactic,
     });
 
-    function finishTactic(note, { masteryEligible }) {
+    function finishTactic(note, masteryEligible) {
       playTone("win");
-      if (masteryEligible) {
-        mastered.add("tactic:" + TACTICS[tacIdx].id);
-        saveMastery();
-        renderTacticList();
-      }
+      recordMastery("tactic:" + TACTICS[tacIdx].id, masteryEligible, renderTacticList);
       setCoach(tacCoachEl, "status-ok", `${note} Solved!`);
     }
 
@@ -2514,32 +2522,22 @@
     const stratLearnBtnEl = document.getElementById("strategy-learn-btn");
     const stratStatusEl = document.getElementById("strategy-mode-status");
 
-    const stratProgression = createTrainerProgression((event) => {
-      const { kind, san, normalizedSan, snapshot, completion, playerMove } = event;
-      const s = STRATEGY_DRILLS[stratIdx];
-      showPracticeMove(stratBoard, event);
-      if (kind === "wrong") {
-        const customWarn = s.warnings?.[snapshot.ply]?.[normalizedSan];
+    const { board: stratBoard, progression: stratProgression } = createPracticePanel(stratBoardEl, stratCoachEl, {
+      warn({ san, normalizedSan, snapshot }) {
+        const customWarn = STRATEGY_DRILLS[stratIdx].warnings?.[snapshot.ply]?.[normalizedSan];
         setCoach(stratCoachEl, "status-warn", customWarn || `Not ${san} — look for the move that fits this strategy rule (press H for a hint).`);
         if (stratLearnMode) showPracticeHint(stratBoard, stratProgression);
-        return;
-      }
-
-      const note = s.notes[playerMove.ply] || `Good! Played ${playerMove.san}.`;
-      updateStrategyMoves(snapshot);
-      if (completion) {
-        finishStrategy(note, completion, snapshot.slips);
-      } else if (kind === "player") {
-        setCoach(stratCoachEl, "status-ok", note + " Dad responds…");
-      } else if (stratLearnMode) {
-        applyStrategyGuidance(snapshot, `Dad played ${san}. `);
-      } else {
-        setCoach(stratCoachEl, "", `${note} Dad played ${san}. Your move!`);
-      }
-    });
-    const stratBoard = createBoardController(stratBoardEl, {
-      interactive: true,
-      onAttemptMove: stratProgression.attempt,
+      },
+      noteFor({ ply, san }) {
+        return STRATEGY_DRILLS[stratIdx].notes[ply] || `Good! Played ${san}.`;
+      },
+      updateMoves: updateStrategyMoves,
+      waitingText: "Dad responds…",
+      reply(note, { san, snapshot }) {
+        if (stratLearnMode) applyStrategyGuidance(snapshot, `Dad played ${san}. `);
+        else setCoach(stratCoachEl, "", `${note} Dad played ${san}. Your move!`);
+      },
+      finish: finishStrategy,
     });
 
     function applyStrategyGuidance({ ply, expectedSan }, prefixText = "") {
@@ -2555,19 +2553,11 @@
       setCoach(stratCoachEl, "", `${prefixText}Next: ${moveNum}. ${expectedSan} — ${reason}`);
     }
 
-    function finishStrategy(note, { masteryEligible }, slips) {
+    function finishStrategy(note, masteryEligible, slips) {
       playTone("win");
       stratBoard.clearHint();
-      let msg = `${note} Drill complete!`;
-      if (masteryEligible) {
-        mastered.add("strategy:" + STRATEGY_DRILLS[stratIdx].id);
-        saveMastery();
-        renderStrategyList();
-        msg += " Mastered with 0 mistakes.";
-      } else {
-        msg += ` (${slips} slip${slips > 1 ? "s" : ""} — retry for 0-mistake mastery.)`;
-      }
-      setCoach(stratCoachEl, "status-ok", msg);
+      recordMastery("strategy:" + STRATEGY_DRILLS[stratIdx].id, masteryEligible, renderStrategyList);
+      setCoach(stratCoachEl, "status-ok", `${note} Drill complete! ${masteryFeedback(masteryEligible, slips)}`);
     }
 
     function updateStrategyMoves({ ply }) {

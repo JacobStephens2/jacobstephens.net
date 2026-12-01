@@ -147,6 +147,17 @@ test('loading a Black opening plays Dad’s opener immediately and gives Black t
   assert.equal(events[1].completion.masteryEligible, true);
 });
 
+test('loading a Black line that ends on Dad’s opener reports completion once', () => {
+  const { clock, events, trainer } = trainerHost();
+  const load = trainer.load({ playerSide: 'b', moves: ['e4'] });
+  assert.equal(load.openingSan, 'e4');
+  assert.equal(load.snapshot.complete, true);
+  clock.advance(340);
+  const completions = [load.completion, ...events.map(event => event.completion)].filter(Boolean);
+  assert.equal(completions.length, 1, 'Dad’s final move must report completion exactly once');
+  assert.equal(completions[0].masteryEligible, true);
+});
+
 test('setup replay keeps castling rights and starts the solution at ply zero', () => {
   const { events, trainer, attempt } = trainerHost();
   const { snapshot } = trainer.load({
