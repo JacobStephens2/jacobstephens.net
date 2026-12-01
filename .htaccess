@@ -12,17 +12,22 @@ RedirectMatch 404 ^/(.*/)?CONTEXT(-MAP)?\.md$
 # Dot-path interiors: the <FilesMatch "^\."> below only sees the final path
 # segment, so /.git/config and /.github/workflows/deploy.yml would otherwise
 # be served straight from the deployed checkout. Deny any path segment that
-# starts with a dot, at any depth - except /.well-known/, which holds public
-# metadata such as security.txt and ACME challenges for certificate renewal.
-RedirectMatch 404 ^/(.*/)?\.(?!well-known(/|$))[^/]*(/.*)?$
+# starts with a dot, at any depth. The one exception is a root /.well-known/
+# segment, which holds public metadata such as security.txt and ACME
+# challenges for certificate renewal; dot segments nested under it, like
+# any other nested dot segment, stay denied by the second rule.
+RedirectMatch 404 ^/(?!\.well-known(/|$))(.*/)?\.[^/]*(/.*)?$
+RedirectMatch 404 ^/\.well-known/(.*/)?\.[^/]*(/.*)?$
 # Tests, like the tools above, are kept in the repo but never served.
 RedirectMatch 404 ^/tests(/.*)?$
 # Repository documents and design artifacts: tracked, but not site pages.
 # /style/ is the design-system directory; the served CSS lives in /styles/.
 # Post downloads linked from published pages (model-council/research.md,
-# the Tigris simulation files) are deliberately not covered here.
+# and the Tigris post's tigris_sim.py and sim_results.json) are deliberately
+# not covered here. Unlinked post build tooling is denied like /tools/.
 RedirectMatch 404 ^/(README\.md|CHANGELOG\.md|LICENSE)$
 RedirectMatch 404 ^/style(/.*)?$
+RedirectMatch 404 ^/posts/tigris-and-euphrates-scoring-rule/build_chart_data\.py$
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>

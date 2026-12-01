@@ -60,6 +60,13 @@ class DotPathDenials(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertTrue(is_denied(url), url)
 
+    def test_nested_well_known_is_not_exempt(self):
+        self.assertTrue(is_denied("/posts/some-post/.well-known/secret.txt"))
+        self.assertFalse(is_denied("/.well-known/security.txt"))
+
+    def test_dot_segment_under_root_well_known_is_denied(self):
+        self.assertTrue(is_denied("/.well-known/.git/config"))
+
 
 class TrackedNonPageDenials(unittest.TestCase):
     DENIED = (
@@ -83,6 +90,10 @@ class TrackedNonPageDenials(unittest.TestCase):
         for url in self.DENIED:
             with self.subTest(url=url):
                 self.assertTrue(is_denied(url), url)
+
+    def test_unlinked_build_script_is_denied(self):
+        self.assertTrue(
+            is_denied("/posts/tigris-and-euphrates-scoring-rule/build_chart_data.py"))
 
     def test_every_tracked_test_file_is_denied(self):
         for path in sorted((ROOT / "tests").iterdir()):
@@ -113,7 +124,6 @@ class PublishedPathsStillServe(unittest.TestCase):
         # Downloads linked from the Tigris post itself.
         "/posts/tigris-and-euphrates-scoring-rule/tigris_sim.py",
         "/posts/tigris-and-euphrates-scoring-rule/sim_results.json",
-        "/posts/tigris-and-euphrates-scoring-rule/build_chart_data.py",
         # Site chrome: /styles/ (plural) is not the denied /style/.
         "/styles/style.css",
         "/styles/reset.css",
