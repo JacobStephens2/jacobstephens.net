@@ -2300,7 +2300,7 @@
         if (masteryEligible) quizStreak++;
         else quizStreak = 0;
         if (!masteryEligible) renderDrillList();
-        quizStatusEl.textContent = `Quiz Mode (${quizMode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: ${quizStreak} · Line revealed: ${DRILLS[drillIdx].title}`;
+        updateQuizStatus(DRILLS[drillIdx].title);
       }
       setCoach(drillCoachEl, "status-ok", `${lastNote} Line complete! ${masteryFeedback(masteryEligible, slips)}`);
     }
@@ -2323,6 +2323,7 @@
       drillBoard.setState(snapshot.position);
       const quizGroupLabel = d.group === "d4" ? "1.d4" : d.group === "black" ? "Black Counter" : "1.e4";
       drillTitleEl.textContent = quizMode ? `Mystery Dad Line (${quizGroupLabel} Quiz)` : d.title;
+      if (quizMode) updateQuizStatus();
       drillBadgeEl.textContent = mastered.has("drill:" + d.id) ? "Mastered ✓" : d.badge;
       drillBadgeEl.className = "badge " + (mastered.has("drill:" + d.id) ? "mastered" : "star");
       if (completion) {
@@ -2363,6 +2364,12 @@
         : DRILLS.map((_, i) => i);
     }
 
+    function updateQuizStatus(revealedTitle) {
+      const name = quizMode === "d4" ? "1.d4 Gauntlet" : "Full Mix";
+      const status = `Quiz Mode (${name}) · Streak: ${quizStreak}`;
+      quizStatusEl.textContent = revealedTitle ? `${status} · Line revealed: ${revealedTitle}` : status;
+    }
+
     function nextDrill() {
       if (quizMode) {
         const pool = quizPoolForMode(quizMode);
@@ -2383,7 +2390,6 @@
       document.getElementById("quiz-d4-btn").classList.toggle("active-mode", mode === "d4");
       document.getElementById("quiz-all-btn").classList.toggle("active-mode", mode === "all");
       document.getElementById("quiz-stop-btn").hidden = false;
-      quizStatusEl.textContent = `Quiz Mode (${mode === "d4" ? "1.d4 Gauntlet" : "Full Mix"}) · Streak: 0`;
       const pool = quizPoolForMode(mode);
       loadDrill(pool[Math.floor(Math.random() * pool.length)]);
     }
