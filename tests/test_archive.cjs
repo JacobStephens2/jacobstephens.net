@@ -85,11 +85,12 @@ function buildArchive(t, body) {
   const publisher = path.join(site, 'tools/publish.py');
   const archive = path.join(site, 'posts/index.html');
   mkdirSync(path.dirname(publisher));
-  mkdirSync(path.join(site, 'posts/observation-log'), { recursive: true });
+  mkdirSync(path.join(site, '.drafts/observation-log'), { recursive: true });
+  mkdirSync(path.dirname(archive));
   copyFileSync(path.join(root, 'tools/publish.py'), publisher);
   const authored = '<!doctype html><html><head><title>Posts</title></head>' + body.html() + '</html>';
   writeFileSync(archive, authored);
-  writeFileSync(path.join(site, 'posts/observation-log/index.html'),
+  writeFileSync(path.join(site, '.drafts/observation-log/index.html'),
     '<!doctype html><html><head><title>Observation Log</title></head><body></body></html>');
   writeFileSync(path.join(site, 'posts.json'), JSON.stringify({
     categories: { 'field-notes': 'Field Notes', 'empty-notes': 'Empty Notes' },

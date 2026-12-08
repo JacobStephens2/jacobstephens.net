@@ -75,6 +75,9 @@ yarn-error.log
 # Working notes: kept locally, never served, not worth git weight
 .notes/
 
+# Draft post sources: readable drafts live only here, never in the pushed tree
+.drafts/
+
 # Python bytecode
 __pycache__/
 *.pyc
