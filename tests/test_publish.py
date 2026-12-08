@@ -818,6 +818,309 @@ class PublishCommands(unittest.TestCase):
                     self.assert_rejected_without_writes(*args, message=message)
 
 
+class TrackedDraftGuard(unittest.TestCase):
+    """A committed (pushable) tree must never carry readable draft content."""
+
+    def setUp(self):
+        git = shutil.which("git")
+        if git is None:
+            self.skipTest("requires git")
+        self.git = git
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        (self.root / "tools").mkdir()
+        shutil.copyfile(SCRIPT, self.root / "tools" / "publish.py")
+        (self.root / "posts").mkdir()
+        self.write(".gitignore", ".drafts/\n")
+        self.data = {
+            "categories": {"general": "General", "essay": "Essay"},
+            "posts": [
+                {"slug": "first", "title": "First", "date": "Older date",
+                 "categories": ["general"], "status": "draft"},
+                {"slug": "second", "title": "Second", "date": "Newer date",
+                 "categories": ["essay"], "status": "published"},
+            ],
+        }
+        self.write_manifest()
+        self.write("posts/index.html", ARCHIVE)
+        self.write("posts/second/index.html", POST)
+        self.write(".drafts/first/index.html", POST)
+        self.assert_success("build")
+        self.git_run("init", "-q")
+        self.git_run("config", "user.email", "tests@example.invalid")
+        self.git_run("config", "user.name", "Publishing Tests")
+
+    def write(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def write_manifest(self):
+        self.write("posts.json", json.dumps(self.data, ensure_ascii=False) + "\n")
+
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(self.root / "tools" / "publish.py"), *args],
+            cwd="/", capture_output=True, text=True,
+        )
+
+    def assert_success(self, *args):
+        result = self.run_cli(*args)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def git_run(self, *args):
+        result = subprocess.run(
+            [self.git, "-C", str(self.root), *args],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def snapshot(self):
+        return {str(p.relative_to(self.root)): p.read_bytes()
+                for p in self.root.rglob("*")
+                if p.is_file() and ".git" not in p.relative_to(self.root).parts}
+
+    def test_gate_only_draft_at_head_passes_check(self):
+        # The normal post-#28 state: HEAD tracks the manifest and the gate,
+        # the readable source stays in the ignored local store.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        tracked = self.git_run("ls-tree", "-r", "--name-only", "HEAD").stdout
+        self.assertIn("posts/first/.htaccess", tracked)
+        self.assertNotIn(".drafts/", tracked)
+        self.assert_success("check")
+
+    def test_tracked_drafts_store_fails_check_without_writes(self):
+        self.git_run("add", "-A")
+        self.git_run("add", "-f", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "force-add the draft store")
+        before = self.snapshot()
+        for args in [("check",), ("build",)]:
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                self.assertNotEqual(result.returncode, 0,
+                                    result.stdout + result.stderr)
+                self.assertIn(".drafts/first/index.html", result.stderr)
+                self.assertIn("tracked draft file", result.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_head_draft_content_in_posts_fails_even_when_deleted_from_disk(self):
+        # Simulate a pushed master that still carries draft HTML: commit it,
+        # then clean the working tree. Deployment must refuse the HEAD tree,
+        # not just what happens to be on disk.
+        self.write("posts/first/index.html", POST)
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "draft html in the pushed tree")
+        (self.root / "posts/first/index.html").unlink()
+        before = self.snapshot()
+        for args in [("check",), ("build",)]:
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                self.assertNotEqual(result.returncode, 0,
+                                    result.stdout + result.stderr)
+                self.assertIn("posts/first/index.html", result.stderr)
+                self.assertIn("tracked draft file", result.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+
+class PreviewCommands(unittest.TestCase):
+    """Preview materializes drafts outside the site tree, behind a gate."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.base = Path(temporary.name)
+        self.root = self.base / "site"
+        (self.root / "tools").mkdir(parents=True)
+        shutil.copyfile(SCRIPT, self.root / "tools" / "publish.py")
+        (self.root / "posts").mkdir()
+        self.data = {
+            "categories": {"general": "General", "essay": "Essay"},
+            "posts": [
+                {"slug": "first", "title": "First", "date": "Older date",
+                 "categories": ["general"], "status": "draft"},
+                {"slug": "second", "title": "Second", "date": "Newer date",
+                 "categories": ["essay"], "status": "published"},
+            ],
+        }
+        self.write_manifest()
+        self.write("posts/index.html", ARCHIVE)
+        self.write("posts/second/index.html", POST)
+        self.write(".drafts/first/index.html", POST)
+        asset = self.root / ".drafts/first/hero.jpg"
+        asset.write_bytes(b"dummy image bytes")
+        self.assert_success("build")
+        self.assert_success("check")
+
+    def write(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def write_manifest(self):
+        self.write("posts.json", json.dumps(self.data, ensure_ascii=False) + "\n")
+
+    def run_cli(self, *args, env=None):
+        return subprocess.run(
+            [sys.executable, str(self.root / "tools" / "publish.py"), *args],
+            cwd="/", capture_output=True, text=True, env=env,
+        )
+
+    def assert_success(self, *args):
+        result = self.run_cli(*args)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def snapshot(self):
+        return {str(p.relative_to(self.root)): p.read_bytes()
+                for p in self.root.rglob("*") if p.is_file()}
+
+    def test_preview_build_materializes_gated_draft_without_touching_site(self):
+        before = self.snapshot()
+        output = self.base / "preview-out"
+        result = self.assert_success("preview", "first", "--output", str(output))
+        self.assertIn(str(output), result.stdout)
+        page = output / "posts/first/index.html"
+        self.assertTrue(page.is_file())
+        self.assertIn("noindex, nofollow", page.read_text(encoding="utf-8"))
+        self.assertEqual((output / "posts/first/.htaccess").read_text(encoding="utf-8"), GATE)
+        self.assertEqual((output / "posts/first/hero.jpg").read_bytes(), b"dummy image bytes")
+        self.assertTrue((output / "posts/second/index.html").is_file())
+        self.assertFalse((output / ".drafts").exists())
+        self.assertFalse((output / ".git").exists())
+        self.assertEqual(self.snapshot(), before)
+
+    def test_preview_without_slug_materializes_local_drafts(self):
+        output = self.base / "preview-all"
+        self.assert_success("preview", "--output", str(output))
+        self.assertTrue((output / "posts/first/index.html").is_file())
+
+    def test_preview_requires_a_built_site(self):
+        self.write(".drafts/first/index.html", POST)  # drops the managed robots tag
+        output = self.base / "preview-stale"
+        result = self.run_cli("preview", "first", "--output", str(output))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("build", result.stderr)
+        self.assertFalse((output / "posts/first/index.html").exists())
+
+    def test_preview_rejects_published_unknown_and_sourceless_drafts(self):
+        output = self.base / "preview-nope"
+        published = self.run_cli("preview", "second", "--output", str(output))
+        self.assertNotEqual(published.returncode, 0, published.stdout)
+        self.assertIn("not a draft", published.stderr)
+        unknown = self.run_cli("preview", "nope", "--output", str(output))
+        self.assertNotEqual(unknown.returncode, 0, unknown.stdout)
+        self.assertIn("unknown slug", unknown.stderr)
+        shutil.rmtree(self.root / ".drafts/first")
+        self.assert_success("check")  # a sourceless draft still checks clean
+        sourceless = self.run_cli("preview", "first", "--output", str(output))
+        self.assertNotEqual(sourceless.returncode, 0, sourceless.stdout)
+        self.assertIn("no local draft source", sourceless.stderr)
+
+    def test_preview_output_inside_site_is_refused(self):
+        before = self.snapshot()
+        result = self.run_cli("preview", "first", "--output", str(self.root / "preview-out"))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("outside the site tree", result.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_preview_server_gates_drafts_and_serves_published_posts(self):
+        import signal
+        import urllib.error
+        import urllib.request
+
+        env = dict(os.environ)
+        env["DRAFT_PREVIEW_USERNAME"] = "reader"
+        env["DRAFT_PREVIEW_PASSWORD"] = "correct horse dummy"
+        process = subprocess.Popen(
+            [sys.executable, str(self.root / "tools" / "publish.py"),
+             "preview", "first", "--port", "0"],
+            cwd="/", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, env=env,
+        )
+        try:
+            lines = []
+            url = None
+            tree = None
+            for _ in range(20):
+                line = process.stdout.readline()
+                if not line:
+                    break
+                lines.append(line.strip())
+                if line.startswith("Preview URL:"):
+                    url = line.split(":", 1)[1].strip()
+                if line.startswith("Preview tree:"):
+                    tree = Path(line.split(":", 1)[1].strip())
+                if url and tree:
+                    break
+            self.assertIsNotNone(url, "\n".join(lines))
+            self.assertTrue(tree.is_dir())
+
+            def fetch(path, credentials=None):
+                request = urllib.request.Request(url + path.lstrip("/"))
+                if credentials is not None:
+                    import base64
+                    token = base64.b64encode(credentials.encode()).decode()
+                    request.add_header("Authorization", f"Basic {token}")
+                try:
+                    with urllib.request.urlopen(request, timeout=10) as response:
+                        return response.status, response.headers, response.read().decode()
+                except urllib.error.HTTPError as error:
+                    return error.code, error.headers, error.read().decode()
+
+            status, _, body = fetch("posts/second/")
+            self.assertEqual(status, 200)
+            self.assertIn("Prose", body)
+
+            status, headers, body = fetch("posts/first/")
+            self.assertEqual(status, 401)
+            self.assertIn("jacobstephens.net draft preview",
+                          headers.get("WWW-Authenticate", ""))
+            self.assertIn("noindex, nofollow", headers.get("X-Robots-Tag", ""))
+            self.assertNotIn("Prose", body)
+
+            status, _, _ = fetch("posts/first/", "reader:wrong password")
+            self.assertEqual(status, 401)
+
+            status, headers, body = fetch("posts/first/", "reader:correct horse dummy")
+            self.assertEqual(status, 200)
+            self.assertIn("Prose", body)
+            self.assertIn("noindex, nofollow", headers.get("X-Robots-Tag", ""))
+
+            status, _, _ = fetch("posts.json")
+            self.assertEqual(status, 404)
+            status, _, _ = fetch("tools/publish.py")
+            self.assertEqual(status, 404)
+
+            import http.client
+
+            def raw_status(raw_path):
+                host = url.split("://", 1)[1].rstrip("/")
+                connection = http.client.HTTPConnection(host, timeout=10)
+                try:
+                    connection.request("GET", raw_path)
+                    response = connection.getresponse()
+                    response.read()
+                    return response.status
+                finally:
+                    connection.close()
+
+            # Dot segments and encodings must not smuggle a draft past the gate.
+            self.assertEqual(raw_status("/x/../posts/first/"), 401)
+            self.assertEqual(raw_status("/posts/%66irst/"), 401)
+            self.assertEqual(raw_status("/posts/first/../../posts.json"), 404)
+        finally:
+            process.send_signal(signal.SIGINT)
+            process.wait(timeout=30)
+            process.stdout.close()
+            process.stderr.close()
+        self.assertEqual(process.returncode, 0)
+        self.assertFalse(tree.exists(), "ephemeral preview tree must be removed")
+
+
 class DraftStoreIgnore(unittest.TestCase):
     def test_drafts_directory_is_git_ignored_in_this_repository(self):
         git = shutil.which("git")

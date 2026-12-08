@@ -19,6 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Guard before any deploy credential is touched: check validates the
+      # pushed tree and refuses tracked draft content at HEAD, so a
+      # draft-state push to master fails here instead of deploying.
+      - name: Check out the pushed tree
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Refuse draft-state deployments
+        run: python3 tools/publish.py check
+
       - name: Install the restricted deploy key
         env:
           DEPLOY_KEY: ${{ secrets.JSNET_DEPLOY_KEY }}

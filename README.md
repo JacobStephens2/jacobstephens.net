@@ -127,6 +127,20 @@ python3 tools/publish.py check
 `python3 tools/publish.py status my-new-post` shows one record. These commands
 validate only the manifest, so they remain usable while repairing site markup.
 
+To preview a draft, run `python3 tools/publish.py preview my-new-post` (omit
+the slug to preview every draft with a local source). Preview requires a built
+site, never writes the site tree and never needs a commit or push: it
+assembles a disposable copy of the site outside the repository with the draft
+materialized beside its generated `.htaccess` gate, serves it on loopback
+with equivalent Basic Auth (same realm and `X-Robots-Tag`), and deletes the
+copy when stopped. It prints a generated password unless
+`DRAFT_PREVIEW_USERNAME` and `DRAFT_PREVIEW_PASSWORD` pin the credentials.
+`python3 tools/publish.py preview my-new-post --output DIR` instead writes
+the assembled tree to `DIR` (which must be outside the site tree) for Apache
+to serve under the existing `/var/www/.htpasswd-drafts` gate. Draft
+directories on production stay gate-only; readable draft content is no longer
+pushed to `master` to obtain a preview.
+
 Do not manually edit generated listing contents, robots directives or post gates.
 Category headings and navigation remain authored. When adding a category, add its
 safe id and nonempty label to the manifest's `categories` mapping, then add its
@@ -179,11 +193,17 @@ python3 tools/publish.py check
 
 ## Deployment
 
-Every push to `master` triggers `.github/workflows/deploy.yml`. The workflow
-connects to the production server with a deploy-only SSH key whose server-side
-entry is restricted to one forced command. That command validates the incoming
-tree, fast-forwards the clean live checkout at `/var/www/jacobstephens.net`, and
-runs `python3 tools/publish.py check` again after deployment.
+Every push to `master` triggers `.github/workflows/deploy.yml`. Before it
+touches any deploy credential, the workflow checks out the pushed tree and
+runs `python3 tools/publish.py check`. Inside a git worktree, `check` also
+inspects the tracked tree at `HEAD` and fails when it carries readable draft
+content - a tracked `.drafts/` path or tracked files beside a draft's gate in
+`posts/<slug>/` - so a draft-state push to `master` fails in Actions instead
+of deploying. The workflow then connects to the production server with a
+deploy-only SSH key whose server-side entry is restricted to one forced
+command. That command validates the incoming tree, fast-forwards the clean
+live checkout at `/var/www/jacobstephens.net`, and runs
+`python3 tools/publish.py check` again after deployment.
 
 The server-side command and its Ansible installation playbook live in the
 `stephens-page-infra` repository. If a deployment fails, inspect the repository's
