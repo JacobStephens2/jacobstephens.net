@@ -123,44 +123,7 @@
     CHARTS.renderCohen(document.getElementById("chart-cohen"), DATA);
   }
 
-  // 3. Light-dismiss PNG lightbox dialog (with Safari fallback)
-  function initLightbox() {
-    const dialog = document.getElementById("chart-lightbox");
-    const titleEl = document.getElementById("lightbox-title");
-    const imgEl = document.getElementById("lightbox-img");
-    const capEl = document.getElementById("lightbox-caption");
-    const dlEl = document.getElementById("lightbox-download");
-    if (!dialog || !imgEl) return;
-
-    document.querySelectorAll("[data-lightbox-src]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const src = btn.getAttribute("data-lightbox-src");
-        const title = btn.getAttribute("data-lightbox-title") || "Chart";
-        const caption = btn.getAttribute("data-lightbox-caption") || "";
-        titleEl.textContent = title;
-        imgEl.src = src;
-        imgEl.alt = title;
-        capEl.textContent = caption;
-        if (dlEl) dlEl.href = src;
-        dialog.showModal();
-      });
-    });
-
-    if (!("closedBy" in HTMLDialogElement.prototype)) {
-      dialog.addEventListener("click", (event) => {
-        if (event.target !== dialog) return;
-        const rect = dialog.getBoundingClientRect();
-        const isDialogContent =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (!isDialogContent) dialog.close();
-      });
-    }
-  }
-
-  // 4. Accordion Expand/Collapse All + toggle state sync
+  // 3. Accordion Expand/Collapse All + toggle state sync
   function initAccordion() {
     const accordion = document.getElementById("evidence-accordion");
     if (!accordion) return;
@@ -202,7 +165,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     initThemeToggle();
     initCharts();
-    initLightbox();
     initAccordion();
   });
 })();
