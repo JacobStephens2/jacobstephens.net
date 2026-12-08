@@ -11,6 +11,10 @@ function attribute(markup, name) {
   return markup.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? null;
 }
 
+function hasAttribute(markup, name) {
+  return new RegExp(`\\s${name}(?=[\\s=>])`).test(markup);
+}
+
 function element(attributes = {}) {
   const listeners = new Map();
   return {
@@ -61,13 +65,15 @@ function printButtons(html) {
     });
 }
 
-function browserHost(page, { missingMethod, missingHook, nativeDismissal = true } = {}) {
-  const html = read(page);
-  const scripts = Array.from(html.matchAll(/<script\b[^>]*>/g), ([tag]) => tag)
+function browserHost(page, { markup = read(page), missingMethod, missingHook, nativeDismissal = true } = {}) {
+  const html = markup.replace(/<!--[\s\S]*?-->/g, '');
+  const scripts = Array.from(html.matchAll(/(<script\b[^>]*>)[\s\S]*?<\/script>/g), ([, tag]) => tag)
     .filter(tag => attribute(tag, 'src') === 'chart-lightbox.js');
   assert.equal(scripts.length, 1, `${page} loads the shared script once`);
-  assert.match(scripts[0], /\sdefer\b/);
+  assert.equal(hasAttribute(scripts[0], 'defer'), true, `${page} defers the shared script`);
+  assert.equal(hasAttribute(scripts[0], 'async'), false, `${page} runs the shared script after parsing`);
   assert.equal(attribute(scripts[0], 'type'), null, `${page} uses a classic script`);
+  const script = attribute(scripts[0], 'src');
 
   const dialogMarkup = html.match(/<dialog\b[^>]*>[\s\S]*?<\/dialog>/)[0];
   const dialogTag = dialogMarkup.match(/<dialog\b[^>]*>/)[0];
@@ -86,7 +92,7 @@ function browserHost(page, { missingMethod, missingHook, nativeDismissal = true 
       this.open = false;
       closeEvents.push(() => this.dispatch('close'));
     },
-    hasAttribute: name => new RegExp(`\\s${name}(?=[\\s=>])`).test(dialogTag),
+    hasAttribute: name => hasAttribute(dialogTag, name),
     getBoundingClientRect: () => ({ left: 10, top: 20, right: 110, bottom: 120 }),
     querySelector(selector) {
       if (selector === '[data-lightbox-close]' && /<button\b[^>]*\sdata-lightbox-close\b/.test(dialogMarkup)) return closeButton;
@@ -111,12 +117,18 @@ function browserHost(page, { missingMethod, missingHook, nativeDismissal = true 
     getElementById: id => attribute(dialogTag, 'id') === id ? dialog : null,
     querySelectorAll: selector => triggers[selector] ?? [],
   };
-  vm.runInNewContext(read('chart-lightbox.js'), { document }, { filename: 'chart-lightbox.js' });
+  vm.runInNewContext(read(script), { document }, { filename: script });
   return {
-    dialog, image, caption, closeButton, title, rawLink, figures, prints,
+    dialog, dialogMarkup, image, caption, closeButton, title, rawLink, figures, prints,
     flushCloseEvents() { for (const notify of closeEvents.splice(0)) notify(); },
   };
 }
+
+test('a commented-out script include does not wire up the lightbox', () => {
+  const markup = read('index.html').replace(/<script\b[^>]*src="chart-lightbox\.js"[^>]*><\/script>/,
+    include => `<!-- ${include} -->`);
+  assert.throws(() => browserHost('index.html', { markup }), /loads the shared script once/);
+});
 
 test('the article opens the displayed chart with its alt text and caption', () => {
   const host = browserHost('index.html');
@@ -161,6 +173,16 @@ test('every explorer print button opens its chart and matching raw PNG link', ()
   assert.equal(host.title.textContent, 'Chart');
   assert.equal(host.image.alt, 'Chart');
   assert.equal(host.caption.textContent, '');
+});
+
+test('the explorer Close button submits the native dialog form', () => {
+  const { dialogMarkup } = browserHost('explorer.html');
+  const form = dialogMarkup.match(/(<form\b[^>]*>)([\s\S]*?)<\/form>/);
+  assert.ok(form, 'the explorer lightbox contains a form');
+  assert.equal(attribute(form[1], 'method'), 'dialog');
+  const close = form[2].match(/(<button\b[^>]*>)\s*Close\s*<\/button>/);
+  assert.ok(close, 'the explorer form contains the Close button');
+  assert.equal(attribute(close[1], 'type'), 'submit');
 });
 
 test('article links keep their default handling for modified, canceled and imageless clicks', () => {
