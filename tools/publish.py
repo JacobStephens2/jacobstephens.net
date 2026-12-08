@@ -6,7 +6,8 @@
     python3 tools/publish.py publish <slug>       publish
     python3 tools/publish.py build                repair generated output
     python3 tools/publish.py check                read-only validation and drift check
-    python3 tools/publish.py preview [slug]       serve local drafts behind a password gate
+    python3 tools/publish.py preview [slug] [--port N]
+                                                  serve local drafts behind a password gate
     python3 tools/publish.py preview [slug] --output DIR
                                                   write an Apache-ready preview tree
 
@@ -36,21 +37,22 @@ check on the pushed master tree, so a draft-state push cannot deploy.
 Preview never writes the site tree and never needs a push. It assembles a
 disposable copy of the built site outside the repository with each selected
 draft materialized beside its generated .htaccess gate, then either serves it
-on loopback with equivalent Basic Auth (same realm and X-Robots-Tag; set
-DRAFT_PREVIEW_USERNAME/DRAFT_PREVIEW_PASSWORD to pin credentials) or, with
+on loopback with equivalent Basic Auth (same realm and X-Robots-Tag; the
+password is generated unless DRAFT_PREVIEW_PASSWORD is set, and the username
+defaults to "preview" unless DRAFT_PREVIEW_USERNAME is set) or, with
 --output, leaves the tree for Apache to serve under the existing
 /var/www/.htpasswd-drafts gate. Production draft directories stay gate-only.
 """
 
 import base64
 from dataclasses import dataclass, field
+import fnmatch
 from html import escape
 from html.parser import HTMLParser
 import http.server
 import json
 import os
 from pathlib import Path
-import posixpath
 import re
 import secrets
 import shutil
@@ -270,28 +272,50 @@ def _git_bytes(*args):
     return result.stdout if result.returncode == 0 else None
 
 
+def _in_git_worktree():
+    return any((parent / ".git").exists() for parent in (ROOT, *ROOT.parents))
+
+
 def require_no_tracked_draft_files():
     """Fail when HEAD tracks readable draft content a push would distribute.
 
     The filesystem rules cannot see this: a force-added .drafts/ file looks
     like an ordinary local source, and draft HTML deleted from disk still
     sits in the pushed tree. Outside a git worktree (or before the first
-    commit) there is no tracked tree to guard; once HEAD resolves, later
-    git failures fail closed.
+    commit) there is no tracked tree to guard. Inside a worktree, a missing
+    git or an uninspectable tracked tree fails closed.
     """
-    if _git_bytes("rev-parse", "--verify", "HEAD") is None:
+    if not _in_git_worktree():
         return
+    if shutil.which("git") is None:
+        raise InvalidSite(
+            "git is required to inspect the tracked tree in this worktree; "
+            "refusing to validate"
+        )
+    if _git_bytes("rev-parse", "--verify", "HEAD") is None:
+        if _git_bytes("rev-parse", "--git-dir") is None:
+            raise InvalidSite(
+                "cannot inspect the tracked tree at HEAD; refusing to validate"
+            )
+        return  # No commits yet: there is no tracked tree to push.
     prefix_bytes = _git_bytes("rev-parse", "--show-prefix")
     tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", "HEAD")
     if prefix_bytes is None or tracked_bytes is None:
         raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
     prefix = os.fsdecode(prefix_bytes).strip()
-    draft_slugs = set()
     manifest_bytes = _git_bytes("show", f"HEAD:{prefix}posts.json")
-    if manifest_bytes is not None:
-        head_data = load_manifest(FileSnapshot(MANIFEST, manifest_bytes, None))
-        draft_slugs = {post["slug"] for post in head_data["posts"]
-                       if post["status"] == "draft"}
+    if manifest_bytes is None:
+        tracked_text = os.fsdecode(tracked_bytes)
+        if any(path.startswith((f"{prefix}posts/", f"{prefix}.drafts/"))
+               for path in tracked_text.split("\0") if path):
+            raise InvalidSite(
+                f"HEAD:{prefix}posts.json: tracked site files have no manifest "
+                "at HEAD to name their draft status; refusing to validate"
+            )
+        return
+    head_data = load_manifest(FileSnapshot(MANIFEST, manifest_bytes, None))
+    draft_slugs = {post["slug"] for post in head_data["posts"]
+                   if post["status"] == "draft"}
     for raw_path in sorted(tracked_bytes.split(b"\0")):
         if not raw_path:
             continue
@@ -1353,7 +1377,69 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
 PREVIEW_EXCLUDED_DIRS = frozenset({".git", ".drafts", "__pycache__"})
 
 
-def _copy_preview_tree(source, destination, excluded_dirs, refuse_symlinks):
+def _preview_ignore_patterns():
+    """Root .gitignore rules, so local-only files never enter a preview tree.
+
+    Simplified matching (fnmatch, last match wins, nested .gitignore files
+    not consulted): production is a git checkout and can never contain
+    ignored files, so preview assembly skips them too.
+    """
+    try:
+        lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    patterns = []
+    for line in lines:
+        text = line.rstrip()
+        if not text or text.startswith("#"):
+            continue
+        negated = text.startswith("!")
+        if negated:
+            text = text[1:]
+        patterns.append((negated, text.endswith("/"), text.strip("/")))
+    return patterns
+
+
+def _preview_ignored(relative, is_dir, patterns):
+    ignored = False
+    for negated, dir_only, pattern in patterns:
+        if not pattern or (dir_only and not is_dir):
+            continue
+        if "/" in pattern:
+            matched = fnmatch.fnmatch(relative, pattern)
+        else:
+            matched = fnmatch.fnmatch(relative.rsplit("/", 1)[-1], pattern)
+        if matched:
+            ignored = not negated
+    return ignored
+
+
+def _validate_preview_sources(preview_slugs):
+    """Check gates and draft trees before preview writes anything."""
+    for slug in preview_slugs:
+        gate = POSTS / slug / ".htaccess"
+        try:
+            gate_bytes = gate.read_bytes()
+        except OSError:
+            gate_bytes = None
+        if gate_bytes != DRAFT_HTACCESS.encode("utf-8"):
+            raise InvalidSite(
+                f"{gate}: preview draft is missing its generated password "
+                "gate; run python3 tools/publish.py build"
+            )
+        for dirpath, dirnames, filenames in os.walk(DRAFTS / slug):
+            current = Path(dirpath)
+            for name in (*dirnames, *filenames):
+                child = current / name
+                if child.is_symlink() or not (child.is_file() or child.is_dir()):
+                    raise InvalidSite(
+                        f"{child}: only regular files are previewed; "
+                        "copy the real file into the draft"
+                    )
+
+
+def _copy_preview_tree(source, destination, excluded_dirs, refuse_symlinks,
+                       ignore_patterns=()):
     for dirpath, dirnames, filenames in os.walk(source):
         current = Path(dirpath)
         relative = current.relative_to(source)
@@ -1369,6 +1455,10 @@ def _copy_preview_tree(source, destination, excluded_dirs, refuse_symlinks):
                 continue
             if relative == Path(".") and name in excluded_dirs:
                 continue
+            if ignore_patterns and _preview_ignored(
+                (relative / name).as_posix(), True, ignore_patterns,
+            ):
+                continue
             kept.append(name)
         dirnames[:] = kept
         target_dir = destination / relative
@@ -1382,11 +1472,19 @@ def _copy_preview_tree(source, destination, excluded_dirs, refuse_symlinks):
                         "copy the real file into the draft"
                     )
                 continue
+            if ignore_patterns and _preview_ignored(
+                (relative / name).as_posix(), False, ignore_patterns,
+            ):
+                continue
             shutil.copy2(child, target_dir / name)
 
 
 def assemble_preview(destination, preview_slugs):
-    _copy_preview_tree(ROOT, destination, PREVIEW_EXCLUDED_DIRS, refuse_symlinks=False)
+    _validate_preview_sources(preview_slugs)
+    _copy_preview_tree(
+        ROOT, destination, PREVIEW_EXCLUDED_DIRS, refuse_symlinks=False,
+        ignore_patterns=_preview_ignore_patterns(),
+    )
     for slug in preview_slugs:
         _copy_preview_tree(
             DRAFTS / slug, destination / "posts" / slug,
@@ -1407,9 +1505,13 @@ def assemble_preview(destination, preview_slugs):
 class _PreviewHandler(http.server.SimpleHTTPRequestHandler):
     """Serve a preview tree, gating draft paths like the Apache gate does."""
 
+    # Defence in depth behind the copy-time excludes: mirror of the root
+    # .htaccess RedirectMatch 404 denials for developer artifacts. Keep the
+    # two lists in step; .htaccess stays authoritative for Apache serving.
     def _preview_denied(self, normalized, segments):
         if normalized == "/posts.json" or normalized in (
             "/README.md", "/CHANGELOG.md", "/LICENSE",
+            "/posts/tigris-and-euphrates-scoring-rule/build_chart_data.py",
         ):
             return True
         if segments and segments[0] in ("tests", "tools", "style"):
@@ -1424,17 +1526,20 @@ class _PreviewHandler(http.server.SimpleHTTPRequestHandler):
         return False
 
     def _handle_preview(self, method):
-        split = urlsplit(self.path)
-        decoded = unquote(split.path or "/")
-        normalized = posixpath.normpath(decoded)
-        if not normalized.startswith("/"):
-            normalized = "/" + normalized
-        if decoded.endswith("/") and normalized != "/":
-            normalized += "/"
-        # Classify and serve the same normalized path, so dot segments and
-        # encodings cannot smuggle a draft past the gate check below.
-        self.path = normalized + (f"?{split.query}" if split.query else "")
-        segments = [part for part in normalized.split("/") if part]
+        # Classify by the filesystem path the server will actually serve:
+        # translate_path performs the one decoding/normalization pass that
+        # serving uses, so repeated encodings cannot classify as one path
+        # and serve as another.
+        raw_path = urlsplit(self.path).path or "/"
+        served = Path(self.translate_path(raw_path)).resolve()
+        base = Path(self.directory).resolve()
+        try:
+            relative = served.relative_to(base)
+        except ValueError:
+            self.send_error(404)
+            return
+        segments = [] if relative == Path(".") else list(relative.parts)
+        normalized = "/" + "/".join(segments)
         if self._preview_denied(normalized, segments):
             self.send_error(404)
             return
@@ -1555,8 +1660,18 @@ def run_preview(data, manifest, index, slug, output, port):
             raise InvalidSite(
                 f"{destination}: preview output directory must be empty or absent"
             )
-        destination.mkdir(parents=True, exist_ok=True)
-        assemble_preview(destination, preview_slugs)
+        # Assemble in a staging sibling and rename, so a rejected preview
+        # never leaves a partial tree (with materialized drafts) behind.
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(
+            prefix=".publish-preview-", dir=destination.parent,
+        ))
+        try:
+            assemble_preview(staging, preview_slugs)
+            os.rename(staging, destination)
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
         print(f"Preview tree: {destination}")
         for name in preview_slugs:
             print(f"  draft posts/{name}/ (gate posts/{name}/.htaccess)")

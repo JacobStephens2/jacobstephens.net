@@ -12,7 +12,7 @@ class DeployWorkflowGuard(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
 
-    def test_deploy_triggers_only_on_master_pushes(self):
+    def test_push_trigger_is_master_only(self):
         self.assertIn("branches:\n      - master", self.text)
 
     def test_publisher_check_runs_before_ssh_deploy(self):
@@ -21,6 +21,10 @@ class DeployWorkflowGuard(unittest.TestCase):
         deploy = self.text.index("jacob@stephens.page deploy")
         self.assertLess(checkout, guard)
         self.assertLess(guard, deploy)
+
+    def test_guard_cannot_be_bypassed_by_dispatch_ref(self):
+        self.assertIn("if: github.ref == 'refs/heads/master'", self.text)
+        self.assertIn("ref: master", self.text)
 
     def test_checkout_does_not_persist_credentials(self):
         self.assertIn("persist-credentials: false", self.text)

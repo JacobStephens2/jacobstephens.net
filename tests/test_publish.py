@@ -1,14 +1,19 @@
 """Command-level publishing tests; each test uses a disposable site tree."""
 
+import base64
+import http.client
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,27 +45,8 @@ Require valid-user
 """
 
 
-class PublishCommands(unittest.TestCase):
-    def setUp(self):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
-        (self.root / "tools").mkdir()
-        shutil.copyfile(SCRIPT, self.root / "tools" / "publish.py")
-        (self.root / "posts").mkdir()
-        self.data = {
-            "categories": {"general": "General", "essay": "Essay"},
-            "posts": [
-                {"slug": "first", "title": "First", "date": "Older date",
-                 "categories": ["general", "essay"], "status": "published"},
-                {"slug": "second", "title": "Second", "date": "Newer date",
-                 "categories": ["essay"], "status": "published"},
-            ],
-        }
-        self.write_manifest()
-        self.write("posts/index.html", ARCHIVE)
-        for post in self.data["posts"]:
-            self.write(f"posts/{post['slug']}/index.html", POST)
+class DisposableSite(unittest.TestCase):
+    """Shared helpers for command-level tests on a disposable site tree."""
 
     def write(self, path, text):
         target = self.root / path
@@ -83,7 +69,31 @@ class PublishCommands(unittest.TestCase):
 
     def snapshot(self):
         return {str(p.relative_to(self.root)): p.read_bytes()
-                for p in self.root.rglob("*") if p.is_file()}
+                for p in self.root.rglob("*")
+                if p.is_file() and ".git" not in p.relative_to(self.root).parts}
+
+
+class PublishCommands(DisposableSite):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        (self.root / "tools").mkdir()
+        shutil.copyfile(SCRIPT, self.root / "tools" / "publish.py")
+        (self.root / "posts").mkdir()
+        self.data = {
+            "categories": {"general": "General", "essay": "Essay"},
+            "posts": [
+                {"slug": "first", "title": "First", "date": "Older date",
+                 "categories": ["general", "essay"], "status": "published"},
+                {"slug": "second", "title": "Second", "date": "Newer date",
+                 "categories": ["essay"], "status": "published"},
+            ],
+        }
+        self.write_manifest()
+        self.write("posts/index.html", ARCHIVE)
+        for post in self.data["posts"]:
+            self.write(f"posts/{post['slug']}/index.html", POST)
 
     def assert_rejected_without_writes(self, *args, message):
         before = self.snapshot()
@@ -818,7 +828,7 @@ class PublishCommands(unittest.TestCase):
                     self.assert_rejected_without_writes(*args, message=message)
 
 
-class TrackedDraftGuard(unittest.TestCase):
+class TrackedDraftGuard(DisposableSite):
     """A committed (pushable) tree must never carry readable draft content."""
 
     def setUp(self):
@@ -851,25 +861,6 @@ class TrackedDraftGuard(unittest.TestCase):
         self.git_run("config", "user.email", "tests@example.invalid")
         self.git_run("config", "user.name", "Publishing Tests")
 
-    def write(self, path, text):
-        target = self.root / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-
-    def write_manifest(self):
-        self.write("posts.json", json.dumps(self.data, ensure_ascii=False) + "\n")
-
-    def run_cli(self, *args):
-        return subprocess.run(
-            [sys.executable, str(self.root / "tools" / "publish.py"), *args],
-            cwd="/", capture_output=True, text=True,
-        )
-
-    def assert_success(self, *args):
-        result = self.run_cli(*args)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return result
-
     def git_run(self, *args):
         result = subprocess.run(
             [self.git, "-C", str(self.root), *args],
@@ -877,11 +868,6 @@ class TrackedDraftGuard(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
-
-    def snapshot(self):
-        return {str(p.relative_to(self.root)): p.read_bytes()
-                for p in self.root.rglob("*")
-                if p.is_file() and ".git" not in p.relative_to(self.root).parts}
 
     def test_gate_only_draft_at_head_passes_check(self):
         # The normal post-#28 state: HEAD tracks the manifest and the gate,
@@ -907,6 +893,29 @@ class TrackedDraftGuard(unittest.TestCase):
                 self.assertIn("tracked draft file", result.stderr)
         self.assertEqual(self.snapshot(), before)
 
+    def test_head_without_manifest_fails_closed(self):
+        self.write("posts/first/index.html", POST)
+        self.git_run("add", "-A")
+        self.git_run("rm", "-q", "--cached", "posts.json")
+        self.git_run("commit", "-qm", "draft html, no manifest at HEAD")
+        (self.root / "posts/first/index.html").unlink()
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+
+    def test_missing_git_fails_closed_inside_a_worktree(self):
+        self.git_run("add", "-A")
+        self.git_run("add", "-f", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "force-add the draft store")
+        env = dict(os.environ)
+        env["PATH"] = "/nonexistent"
+        result = subprocess.run(
+            [sys.executable, str(self.root / "tools" / "publish.py"), "check"],
+            cwd="/", capture_output=True, text=True, env=env,
+        )
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+
     def test_head_draft_content_in_posts_fails_even_when_deleted_from_disk(self):
         # Simulate a pushed master that still carries draft HTML: commit it,
         # then clean the working tree. Deployment must refuse the HEAD tree,
@@ -926,7 +935,7 @@ class TrackedDraftGuard(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
 
-class PreviewCommands(unittest.TestCase):
+class PreviewCommands(DisposableSite):
     """Preview materializes drafts outside the site tree, behind a gate."""
 
     def setUp(self):
@@ -955,29 +964,6 @@ class PreviewCommands(unittest.TestCase):
         self.assert_success("build")
         self.assert_success("check")
 
-    def write(self, path, text):
-        target = self.root / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-
-    def write_manifest(self):
-        self.write("posts.json", json.dumps(self.data, ensure_ascii=False) + "\n")
-
-    def run_cli(self, *args, env=None):
-        return subprocess.run(
-            [sys.executable, str(self.root / "tools" / "publish.py"), *args],
-            cwd="/", capture_output=True, text=True, env=env,
-        )
-
-    def assert_success(self, *args):
-        result = self.run_cli(*args)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return result
-
-    def snapshot(self):
-        return {str(p.relative_to(self.root)): p.read_bytes()
-                for p in self.root.rglob("*") if p.is_file()}
-
     def test_preview_build_materializes_gated_draft_without_touching_site(self):
         before = self.snapshot()
         output = self.base / "preview-out"
@@ -992,6 +978,23 @@ class PreviewCommands(unittest.TestCase):
         self.assertFalse((output / ".drafts").exists())
         self.assertFalse((output / ".git").exists())
         self.assertEqual(self.snapshot(), before)
+
+    def test_preview_symlink_failure_leaves_no_output(self):
+        (self.root / ".drafts/first/linked.txt").symlink_to(
+            self.root / "posts/index.html")
+        output = self.base / "preview-symlink"
+        result = self.run_cli("preview", "first", "--output", str(output))
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertFalse(output.exists(),
+                         "a rejected preview must not write a partial tree")
+
+    def test_preview_output_excludes_ignored_local_files(self):
+        self.write(".gitignore", "mapsAPIKey.js\n")
+        self.write("mapsAPIKey.js", "SECRETKEY")
+        output = self.base / "preview-out"
+        self.assert_success("preview", "first", "--output", str(output))
+        self.assertFalse((output / "mapsAPIKey.js").exists())
 
     def test_preview_without_slug_materializes_local_drafts(self):
         output = self.base / "preview-all"
@@ -1028,10 +1031,6 @@ class PreviewCommands(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_preview_server_gates_drafts_and_serves_published_posts(self):
-        import signal
-        import urllib.error
-        import urllib.request
-
         env = dict(os.environ)
         env["DRAFT_PREVIEW_USERNAME"] = "reader"
         env["DRAFT_PREVIEW_PASSWORD"] = "correct horse dummy"
@@ -1062,7 +1061,6 @@ class PreviewCommands(unittest.TestCase):
             def fetch(path, credentials=None):
                 request = urllib.request.Request(url + path.lstrip("/"))
                 if credentials is not None:
-                    import base64
                     token = base64.b64encode(credentials.encode()).decode()
                     request.add_header("Authorization", f"Basic {token}")
                 try:
@@ -1095,8 +1093,6 @@ class PreviewCommands(unittest.TestCase):
             status, _, _ = fetch("tools/publish.py")
             self.assertEqual(status, 404)
 
-            import http.client
-
             def raw_status(raw_path):
                 host = url.split("://", 1)[1].rstrip("/")
                 connection = http.client.HTTPConnection(host, timeout=10)
@@ -1112,6 +1108,10 @@ class PreviewCommands(unittest.TestCase):
             self.assertEqual(raw_status("/x/../posts/first/"), 401)
             self.assertEqual(raw_status("/posts/%66irst/"), 401)
             self.assertEqual(raw_status("/posts/first/../../posts.json"), 404)
+            # Double-encoded names denote literal %-named paths that do not
+            # exist: like Apache they fail closed (404), never 200.
+            self.assertIn(raw_status("/posts/%2566irst/"), (401, 404))
+            self.assertIn(raw_status("/posts%252ffirst/"), (401, 404))
         finally:
             process.send_signal(signal.SIGINT)
             process.wait(timeout=30)

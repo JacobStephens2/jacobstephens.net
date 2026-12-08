@@ -16,6 +16,10 @@ permissions:
 jobs:
   deploy:
     name: Fast-forward production
+    # The server only ever deploys master, so only master may run this job;
+    # a manual dispatch from another ref must not guard one tree and
+    # deploy another.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,6 +29,7 @@ jobs:
       - name: Check out the pushed tree
         uses: actions/checkout@v4
         with:
+          ref: master
           persist-credentials: false
 
       - name: Refuse draft-state deployments

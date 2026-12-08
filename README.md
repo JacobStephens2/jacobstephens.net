@@ -128,13 +128,16 @@ python3 tools/publish.py check
 validate only the manifest, so they remain usable while repairing site markup.
 
 To preview a draft, run `python3 tools/publish.py preview my-new-post` (omit
-the slug to preview every draft with a local source). Preview requires a built
+the slug to preview every draft with a local source; add `--port N` to pin
+the loopback port instead of an ephemeral one). Preview requires a built
 site, never writes the site tree and never needs a commit or push: it
-assembles a disposable copy of the site outside the repository with the draft
+assembles a disposable copy of the site outside the repository - skipping
+files the root `.gitignore` marks local-only - with the draft
 materialized beside its generated `.htaccess` gate, serves it on loopback
 with equivalent Basic Auth (same realm and `X-Robots-Tag`), and deletes the
 copy when stopped. It prints a generated password unless
-`DRAFT_PREVIEW_USERNAME` and `DRAFT_PREVIEW_PASSWORD` pin the credentials.
+`DRAFT_PREVIEW_PASSWORD` pins one; the username defaults to `preview` unless
+`DRAFT_PREVIEW_USERNAME` is set.
 `python3 tools/publish.py preview my-new-post --output DIR` instead writes
 the assembled tree to `DIR` (which must be outside the site tree) for Apache
 to serve under the existing `/var/www/.htpasswd-drafts` gate. Draft
