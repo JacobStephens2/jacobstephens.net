@@ -1030,6 +1030,51 @@ class PreviewCommands(DisposableSite):
         self.assertIn("outside the site tree", result.stderr)
         self.assertEqual(self.snapshot(), before)
 
+    def test_preview_ephemeral_tree_stays_outside_site_when_tmpdir_inside(self):
+        (self.root / "tmp").mkdir()
+        env = dict(os.environ)
+        env["TMPDIR"] = str(self.root / "tmp")
+        env["DRAFT_PREVIEW_USERNAME"] = "reader"
+        env["DRAFT_PREVIEW_PASSWORD"] = "correct horse dummy"
+        process = subprocess.Popen(
+            [sys.executable, str(self.root / "tools" / "publish.py"),
+             "preview", "first", "--port", "0"],
+            cwd="/", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, env=env,
+        )
+        try:
+            lines = []
+            url = None
+            tree = None
+            for _ in range(20):
+                line = process.stdout.readline()
+                if not line:
+                    break
+                lines.append(line.strip())
+                if line.startswith("Preview URL:"):
+                    url = line.split(":", 1)[1].strip()
+                if line.startswith("Preview tree:"):
+                    tree = Path(line.split(":", 1)[1].strip())
+                if url and tree:
+                    break
+            self.assertIsNotNone(url, "\n".join(lines))
+            self.assertIsNotNone(tree, "\n".join(lines))
+            self.assertTrue(tree.is_dir())
+            self.assertFalse(tree.resolve().is_relative_to(self.root.resolve()))
+            request = urllib.request.Request(url + "posts/first/")
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(request, timeout=10)
+            self.assertEqual(caught.exception.code, 401)
+            caught.exception.close()
+        finally:
+            process.send_signal(signal.SIGINT)
+            process.wait(timeout=30)
+            process.stdout.close()
+            process.stderr.close()
+        self.assertEqual(process.returncode, 0)
+        self.assertFalse(tree.exists(),
+                         "ephemeral preview tree must be removed")
+
     def test_preview_server_gates_drafts_and_serves_published_posts(self):
         env = dict(os.environ)
         env["DRAFT_PREVIEW_USERNAME"] = "reader"

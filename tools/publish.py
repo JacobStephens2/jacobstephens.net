@@ -1480,6 +1480,11 @@ def _copy_preview_tree(source, destination, excluded_dirs, refuse_symlinks,
 
 
 def assemble_preview(destination, preview_slugs):
+    resolved = destination.resolve()
+    if resolved == ROOT or resolved.is_relative_to(ROOT):
+        raise InvalidSite(
+            f"{destination}: preview tree must be outside the site tree"
+        )
     _validate_preview_sources(preview_slugs)
     _copy_preview_tree(
         ROOT, destination, PREVIEW_EXCLUDED_DIRS, refuse_symlinks=False,
@@ -1681,6 +1686,13 @@ def run_preview(data, manifest, index, slug, output, port):
         )
         return
     destination = Path(tempfile.mkdtemp(prefix="publish-preview-"))
+    if destination.resolve().is_relative_to(ROOT):
+        # A TMPDIR inside the site tree would make assembling the copy walk
+        # into its own destination; park the tree beside the site instead.
+        shutil.rmtree(destination, ignore_errors=True)
+        destination = Path(tempfile.mkdtemp(
+            prefix="publish-preview-", dir=ROOT.parent,
+        ))
     try:
         assemble_preview(destination, preview_slugs)
         serve_preview(destination, preview_slugs, port)
