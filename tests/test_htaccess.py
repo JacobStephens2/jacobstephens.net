@@ -50,6 +50,7 @@ class DotPathDenials(unittest.TestCase):
         "/.env",
         "/.notes",
         "/.notes/draft.md",
+        "/.drafts/some-draft/index.html",
         "/.htpasswd-drafts",
         "/posts/some-post/.htaccess",
         "/.well-known-evil/secret",

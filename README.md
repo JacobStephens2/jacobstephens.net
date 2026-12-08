@@ -74,13 +74,17 @@ python3 tools/publish.py check
 
 ## Adding a new post
 
-1. Create `posts/my-new-post/index.html` using an existing post as a template.
-   Use a unique lowercase hyphenated slug and exactly one complete `<head>`.
+1. Create `.drafts/my-new-post/index.html` using an existing post as a template.
+   Draft sources live in `.drafts/<slug>/`, which is git-ignored and stays on
+   this machine; readable draft HTML and assets never enter the committable
+   site tree under `posts/`. Use a unique lowercase hyphenated slug and exactly
+   one complete `<head>`.
    Include at most one robots meta tag, directly inside the head; the publisher
    handles its contents and can insert it without a theme-color anchor.
    Colocate all post-specific images, PDFs, scripts, data files, and nested pages
    (such as `model-council/` and `model-council/sources/`) inside
-   `posts/my-new-post/` rather than `/static/`, so draft gates protect every
+   `.drafts/my-new-post/` (published: `posts/my-new-post/`) rather than
+   `/static/`, so draft gates protect every
    post asset alongside the post HTML. Reference post-local targets using
    relative paths inside `posts/my-new-post/`, root-relative
    `/posts/my-new-post/...` paths, or same-site
@@ -99,15 +103,22 @@ python3 tools/publish.py check
    set to `draft`. An empty category list is valid. The array order controls
    listing order; display dates are preserved as text.
 3. Run `python3 tools/publish.py build`, then `python3 tools/publish.py check`.
-   Commit the manifest, post and generated changes together. Drafts are omitted
-   from listings, carry `noindex, nofollow`, and get a generated `.htaccess`
+   Commit the manifest and generated changes together; the draft source under
+   `.drafts/` is git-ignored and is not committed. In the committable tree a
+   draft's `posts/my-new-post/` holds only its generated `.htaccess`; any other
+   file there fails `check`, `build` and the status commands before writes.
+   Drafts are omitted from listings, carry `noindex, nofollow` (managed in the
+   `.drafts/` source), and get a generated `.htaccess`
    requiring the shared preview password via HTTP Basic Auth plus
    `<IfModule mod_headers.c>` `Header always set X-Robots-Tag "noindex, nofollow"`.
    Its credential file remains `/var/www/.htpasswd-drafts` on the server; never
-   commit credentials.
-4. To publish, run `python3 tools/publish.py publish my-new-post`, then `check`
-   again and commit the changes. To return a post to draft, run
-   `python3 tools/publish.py draft my-new-post` and check/commit again.
+   commit credentials. A draft with no local `.drafts/<slug>/` source (a fresh
+   clone, the server) still passes `check`; only `publish` needs the source.
+4. To publish, run `python3 tools/publish.py publish my-new-post`: it moves the
+   post tree from `.drafts/my-new-post/` into `posts/my-new-post/`, removes the
+   gate, then `check` again and commit the changes. To return a post to draft,
+   run `python3 tools/publish.py draft my-new-post`, which moves the tree back
+   into `.drafts/`, and check/commit again.
 
 `python3 tools/publish.py` (or `list`) shows all registered posts;
 `python3 tools/publish.py status my-new-post` shows one record. These commands
@@ -140,7 +151,9 @@ directory—alongside archive targets and existing gates before writing anything
 `check` is read-only and fails on invalid
 input or stale output. `build` repairs drift; repeating it leaves files untouched.
 Status changes reconcile the whole site in the same plan, creating draft gates
-first, updating HTML and the manifest next, and removing published gates last.
+first, updating HTML and the manifest next, moving the post tree between
+`posts/<slug>/` and `.drafts/<slug>/` after the manifest, and removing
+published gates last.
 Replacements are atomic per file and retain existing permissions. An operating
 system write failure returns nonzero but may leave partial changes; repair the
 reported cause, then run `build` and `check`. There is no multi-file rollback or

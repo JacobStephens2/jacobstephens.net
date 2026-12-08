@@ -14,6 +14,15 @@ post-local asset and link boundaries across all HTML files under each registered
 post directory—before computing the same desired-file plan. Application creates
 gates first and removes them last. An OS write failure may leave a partial
 application; rerun build after repair.
+
+Draft source HTML and colocated assets live outside the committable site tree in
+.drafts/<slug>/ (git-ignored, local to this machine). In posts/<slug>/ a draft may
+carry only its generated .htaccess gate; any other file there fails every
+reconciliation command before writes. Drafting moves a post's files into
+.drafts/<slug>/ and publishing moves them back, so a status change never leaves
+readable draft content where git would pick it up. A draft with no local
+.drafts/<slug>/ source (for example on a fresh clone or the server) still gets
+its gate and stays out of the listings; only publishing requires the source.
 """
 
 from dataclasses import dataclass, field
@@ -32,6 +41,8 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "posts.json"
 ARCHIVE = ROOT / "posts" / "index.html"
+POSTS = ROOT / "posts"
+DRAFTS = ROOT / ".drafts"
 ROBOTS = '<meta name="robots" content="noindex, nofollow">'
 IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SAME_SITE_HOSTS = frozenset({"jacobstephens.net", "www.jacobstephens.net", "blog.stephens.page"})
@@ -147,6 +158,74 @@ class Change:
 def changed_files(desired_files):
     return [Change(original, desired) for original, desired in desired_files
             if original.contents != desired]
+
+
+@dataclass
+class Move:
+    """Move one post tree between posts/<slug>/ and .drafts/<slug>/ on a status change."""
+
+    source: Path
+    destination: Path
+    keep_gate: bool
+
+    def apply(self):
+        self.destination.mkdir(parents=True, exist_ok=True)
+        with os.scandir(self.source) as entries:
+            names = sorted(entry.name for entry in entries)
+        for name in names:
+            if self.keep_gate and name == ".htaccess":
+                continue
+            os.rename(self.source / name, self.destination / name)
+        if self.source.parent == DRAFTS:
+            try:
+                self.source.rmdir()
+            except OSError:
+                pass
+
+
+@dataclass
+class Plan:
+    directories: list
+    changes: list
+    moves: list
+    removals: list
+
+    def stale(self):
+        return self.changes + self.removals
+
+
+def directory_state(directory):
+    """Entry names of a real directory, None when absent, InvalidSite otherwise."""
+    try:
+        metadata = directory.lstat()
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISDIR(metadata.st_mode):
+        raise InvalidSite(f"{directory}: expected a real directory")
+    try:
+        with os.scandir(directory) as entries:
+            return sorted(entry.name for entry in entries)
+    except OSError as error:
+        raise InvalidSite(f"{directory}: cannot inspect directory: {error}") from error
+
+
+def draft_source_entries(slug):
+    """Entry names under .drafts/<slug>/, or None when this machine has no source."""
+    if directory_state(DRAFTS) is None:
+        return None
+    return directory_state(DRAFTS / slug)
+
+
+def require_gate_only(directory, slug):
+    entries = directory_state(directory)
+    if entries is None:
+        return
+    extras = [name for name in entries if name != ".htaccess"]
+    if extras:
+        raise InvalidSite(
+            f"{directory}: draft file {extras[0]!r} belongs in .drafts/{slug}/, "
+            f"not the committable site tree posts/{slug}/"
+        )
 
 
 def unique_json_object(pairs):
@@ -1095,29 +1174,71 @@ class PostBoundaryValidator:
             self._validate_document_relative(html_path, parsed.path, ref)
 
 
-def desired_plan(data, manifest, status_changed):
+def desired_plan(data, manifest, status_changed, transition=None):
     # All reads, validation and rendering finish before a caller can apply changes.
     archive = FileSnapshot.read(ARCHIVE)
     pages = [(archive, archive_html(archive, data))]
     registered_slugs = {post["slug"] for post in data["posts"]}
+    directories = []
     gates = []
+    moves = []
     removals = []
     for post in data["posts"]:
-        directory = ROOT / "posts" / post["slug"]
-        page = FileSnapshot.read(directory / "index.html")
-        PostBoundaryValidator(directory, registered_slugs).validate(page)
+        slug = post["slug"]
+        directory = POSTS / slug
+        draft_dir = DRAFTS / slug
         draft = post["status"] == "draft"
-        pages.append((page, post_html(page, draft)))
         gate = FileSnapshot.read(directory / ".htaccess", optional=True)
+        transitioning = transition is not None and transition[0] == slug
+        if transitioning and transition[1] == "draft":
+            existing = draft_source_entries(slug)
+            if existing:
+                raise InvalidSite(
+                    f"{draft_dir}: .drafts/{slug}/ already contains files; "
+                    "refusing to overwrite an existing draft source"
+                )
+            source_dir = directory
+            moves.append(Move(directory, draft_dir, keep_gate=True))
+        elif transitioning and transition[1] == "publish":
+            require_gate_only(directory, slug)
+            source_dir = draft_dir
+            moves.append(Move(draft_dir, directory, keep_gate=False))
+        elif draft:
+            require_gate_only(directory, slug)
+            source_dir = draft_dir if draft_source_entries(slug) is not None else None
+        else:
+            leftover = draft_source_entries(slug)
+            if leftover:
+                raise InvalidSite(
+                    f"{draft_dir}: published post keeps a draft source in "
+                    f".drafts/{slug}/; publish from it or remove it"
+                )
+            source_dir = directory
+        if source_dir is not None:
+            if source_dir == draft_dir and ".htaccess" in (draft_source_entries(slug) or []):
+                raise InvalidSite(
+                    f"{draft_dir}: draft gates are generated in posts/{slug}/; "
+                    f"remove .drafts/{slug}/.htaccess"
+                )
+            page = FileSnapshot.read(source_dir / "index.html")
+            PostBoundaryValidator(source_dir, registered_slugs).validate(page)
+            pages.append((page, post_html(page, draft)))
         if draft:
             gates.append((gate, DRAFT_HTACCESS.encode("utf-8")))
+            if directory_state(directory) is None:
+                directories.append(directory)
         else:
             removals.append((gate, None))
     manifest_changes = []
     if status_changed:
         serialized = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         manifest_changes.append((manifest, serialized.encode("utf-8")))
-    return changed_files(gates + pages + manifest_changes + removals)
+    return Plan(
+        directories=directories,
+        changes=changed_files(gates + pages + manifest_changes),
+        moves=moves,
+        removals=changed_files(removals),
+    )
 
 
 def main():
@@ -1145,25 +1266,38 @@ def main():
         sys.exit(__doc__)
 
     status_changed = False
+    transition = None
     if cmd in ("draft", "publish"):
         status = "draft" if cmd == "draft" else "published"
         status_changed = index[slug]["status"] != status
+        if status_changed:
+            transition = (slug, cmd)
         index[slug]["status"] = status
-    plan = desired_plan(data, manifest, status_changed)
+    plan = desired_plan(data, manifest, status_changed, transition)
     if cmd == "check":
-        if plan:
+        stale = plan.stale()
+        if stale:
             raise InvalidSite(
                 "STALE: the site does not match posts.json:\n"
-                + "\n".join(f"  {change.original.path.relative_to(ROOT)}" for change in plan)
+                + "\n".join(f"  {change.original.path.relative_to(ROOT)}" for change in stale)
                 + "\nRun: python3 tools/publish.py build"
             )
         print("site matches posts.json")
         return
 
-    for change in plan:
+    for directory in plan.directories:
+        directory.mkdir(parents=True, exist_ok=True)
+    for change in plan.changes:
         change.apply()
-    print("\n".join(f"  updated {change.original.path.relative_to(ROOT)}" for change in plan)
-          or "  already up to date")
+    for move in plan.moves:
+        move.apply()
+    for change in plan.removals:
+        change.apply()
+    applied = plan.changes + plan.removals
+    lines = [f"  updated {change.original.path.relative_to(ROOT)}" for change in applied]
+    lines += [f"  moved {move.source.relative_to(ROOT)} -> {move.destination.relative_to(ROOT)}"
+              for move in plan.moves]
+    print("\n".join(lines) or "  already up to date")
     if cmd in ("draft", "publish"):
         print(f"{slug} is now {index[slug]['status']}")
 
