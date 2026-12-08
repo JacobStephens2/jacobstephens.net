@@ -31,8 +31,11 @@ its gate and stays out of the listings; only publishing requires the source.
 Every reconciliation command also inspects the tracked tree at HEAD when run
 inside a git worktree: a tracked .drafts/ path, or tracked content beside a
 draft's gate in posts/<slug>/, fails before writes, because pushing that tree
-would hand the readable draft to every repository reader. Deployment runs
-check on the pushed master tree, so a draft-state push cannot deploy.
+would hand the readable draft to every repository reader. A .drafts/ path
+staged in the index fails the same way, while it can still be unstaged.
+Deployment runs check on the pushed master tree, so a draft-state push
+cannot deploy, and the CI check workflow runs it on every push and pull
+request, so a draft-state branch fails before it can merge.
 
 Preview never writes the site tree and never needs a push. It assembles a
 disposable copy of the built site outside the repository with each selected
@@ -281,9 +284,13 @@ def require_no_tracked_draft_files():
 
     The filesystem rules cannot see this: a force-added .drafts/ file looks
     like an ordinary local source, and draft HTML deleted from disk still
-    sits in the pushed tree. Outside a git worktree (or before the first
-    commit) there is no tracked tree to guard. Inside a worktree, a missing
-    git or an uninspectable tracked tree fails closed.
+    sits in the pushed tree. A staged .drafts/ path fails too, while the
+    operator can still unstage it; staging posts/<slug>/ content needs no
+    index rule, because the gate-only filesystem check already sees it and
+    a staged publish is legitimate. Outside a git worktree there is no
+    tracked tree to guard, and before the first commit only the index can
+    carry draft content into a push. Inside a worktree, a missing git or
+    an uninspectable tracked tree or index fails closed.
     """
     if not _in_git_worktree():
         return
@@ -292,17 +299,46 @@ def require_no_tracked_draft_files():
             "git is required to inspect the tracked tree in this worktree; "
             "refusing to validate"
         )
+    prefix_bytes = _git_bytes("rev-parse", "--show-prefix")
+    if prefix_bytes is None:
+        raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
+    prefix = os.fsdecode(prefix_bytes).strip()
+
+    def site_path(raw_path):
+        path = os.fsdecode(raw_path)
+        if prefix:
+            if not path.startswith(prefix):
+                return None
+            return path[len(prefix):]
+        return path
+
+    def require_no_staged_drafts():
+        # Runs after the HEAD scan, so a committed .drafts/ path keeps its
+        # tracked-file message; this catches what only the index carries.
+        staged_bytes = _git_bytes("ls-files", "--cached", "--full-name", "-z")
+        if staged_bytes is None:
+            raise InvalidSite("cannot inspect the staged tree; refusing to validate")
+        for raw_path in sorted(staged_bytes.split(b"\0")):
+            if not raw_path:
+                continue
+            path = site_path(raw_path)
+            if path is not None and (path == ".drafts" or path.startswith(".drafts/")):
+                raise InvalidSite(
+                    f"{path}: staged draft file would be committed to the "
+                    "pushed tree; keep draft sources in the local, ignored "
+                    ".drafts/ store and unstage this path"
+                )
+
     if _git_bytes("rev-parse", "--verify", "HEAD") is None:
         if _git_bytes("rev-parse", "--git-dir") is None:
             raise InvalidSite(
                 "cannot inspect the tracked tree at HEAD; refusing to validate"
             )
+        require_no_staged_drafts()
         return  # No commits yet: there is no tracked tree to push.
-    prefix_bytes = _git_bytes("rev-parse", "--show-prefix")
     tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", "HEAD")
-    if prefix_bytes is None or tracked_bytes is None:
+    if tracked_bytes is None:
         raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
-    prefix = os.fsdecode(prefix_bytes).strip()
     manifest_bytes = _git_bytes("show", f"HEAD:{prefix}posts.json")
     if manifest_bytes is None:
         tracked_text = os.fsdecode(tracked_bytes)
@@ -312,6 +348,7 @@ def require_no_tracked_draft_files():
                 f"HEAD:{prefix}posts.json: tracked site files have no manifest "
                 "at HEAD to name their draft status; refusing to validate"
             )
+        require_no_staged_drafts()
         return
     head_data = load_manifest(FileSnapshot(MANIFEST, manifest_bytes, None))
     draft_slugs = {post["slug"] for post in head_data["posts"]
@@ -319,11 +356,9 @@ def require_no_tracked_draft_files():
     for raw_path in sorted(tracked_bytes.split(b"\0")):
         if not raw_path:
             continue
-        path = os.fsdecode(raw_path)
-        if prefix:
-            if not path.startswith(prefix):
-                continue
-            path = path[len(prefix):]
+        path = site_path(raw_path)
+        if path is None:
+            continue
         if path == ".drafts" or path.startswith(".drafts/"):
             raise InvalidSite(
                 f"{path}: tracked draft file in HEAD would be pushed to "
@@ -338,6 +373,7 @@ def require_no_tracked_draft_files():
                 f"repository readers; in the pushed tree a draft's "
                 f"posts/{parts[1]}/ may track only its .htaccess gate"
             )
+    require_no_staged_drafts()
 
 
 def unique_json_object(pairs):

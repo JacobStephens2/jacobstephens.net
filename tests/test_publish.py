@@ -934,6 +934,21 @@ class TrackedDraftGuard(DisposableSite):
                 self.assertIn("tracked draft file", result.stderr)
         self.assertEqual(self.snapshot(), before)
 
+    def test_staged_drafts_store_fails_check_before_commit(self):
+        # A force-added draft source must fail while it only sits in the
+        # index: that is exactly when the operator can still unstage it.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.git_run("add", "-f", ".drafts/first/index.html")
+        before = self.snapshot()
+        for args in [("check",), ("build",)]:
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                self.assertNotEqual(result.returncode, 0,
+                                    result.stdout + result.stderr)
+                self.assertIn(".drafts/first/index.html", result.stderr)
+        self.assertEqual(self.snapshot(), before)
+
 
 class PreviewCommands(DisposableSite):
     """Preview materializes drafts outside the site tree, behind a gate."""
@@ -1176,11 +1191,11 @@ class PreviewCommands(DisposableSite):
 
 
 class DraftStoreIgnore(unittest.TestCase):
-    def test_drafts_directory_is_git_ignored_in_this_repository(self):
+    def assert_ignored(self, paths):
         git = shutil.which("git")
         if git is None or not (ROOT / ".git").exists():
             self.skipTest("requires a git checkout of this repository")
-        for path in [".drafts/any-draft/index.html", ".drafts/any-draft/hero.jpg"]:
+        for path in paths:
             with self.subTest(path=path):
                 result = subprocess.run(
                     [git, "-C", str(ROOT), "check-ignore", "-q", path],
@@ -1188,6 +1203,18 @@ class DraftStoreIgnore(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0,
                                  f"{path} must stay out of git: " + result.stderr)
+
+    def test_drafts_directory_is_git_ignored_in_this_repository(self):
+        self.assert_ignored(
+            [".drafts/any-draft/index.html", ".drafts/any-draft/hero.jpg"])
+
+    def test_local_credentials_are_git_ignored_in_this_repository(self):
+        # Preview credentials (DRAFT_PREVIEW_PASSWORD in a dotenv file, a
+        # local copy of the server's draft password file) are local-only
+        # like draft sources: the repository is public, so committing one
+        # would hand the draft gate's credential to every reader.
+        self.assert_ignored(
+            [".env", ".htpasswd-drafts", "posts/any-draft/.htpasswd"])
 
 
 if __name__ == "__main__":
