@@ -996,6 +996,15 @@ class PreviewCommands(DisposableSite):
         self.assert_success("preview", "first", "--output", str(output))
         self.assertFalse((output / "mapsAPIKey.js").exists())
 
+    def test_preview_output_excludes_nested_ignored_local_files(self):
+        self.write("nested/.gitignore", "private.txt\n")
+        self.write("nested/private.txt", "SECRETKEY")
+        self.write("nested/kept.txt", "kept")
+        output = self.base / "preview-out"
+        self.assert_success("preview", "first", "--output", str(output))
+        self.assertFalse((output / "nested/private.txt").exists())
+        self.assertTrue((output / "nested/kept.txt").is_file())
+
     def test_preview_without_slug_materializes_local_drafts(self):
         output = self.base / "preview-all"
         self.assert_success("preview", "--output", str(output))

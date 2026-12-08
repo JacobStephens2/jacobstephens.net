@@ -1377,15 +1377,10 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
 PREVIEW_EXCLUDED_DIRS = frozenset({".git", ".drafts", "__pycache__"})
 
 
-def _preview_ignore_patterns():
-    """Root .gitignore rules, so local-only files never enter a preview tree.
-
-    Simplified matching (fnmatch, last match wins, nested .gitignore files
-    not consulted): production is a git checkout and can never contain
-    ignored files, so preview assembly skips them too.
-    """
+def _load_ignore_patterns(path, base):
+    """One .gitignore file's rules as (base, negated, dir_only, pattern)."""
     try:
-        lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
     patterns = []
@@ -1396,19 +1391,50 @@ def _preview_ignore_patterns():
         negated = text.startswith("!")
         if negated:
             text = text[1:]
-        patterns.append((negated, text.endswith("/"), text.strip("/")))
+        patterns.append((base, negated, text.endswith("/"), text.strip("/")))
+    return patterns
+
+
+def _preview_patterns_for(source, relative_dir, cache):
+    """.gitignore rules for a preview-copy directory, so local-only files
+    never enter a preview tree. Simplified matching (fnmatch, deeper
+    files and later lines win): production is a git checkout and can
+    never contain ignored files, so preview assembly skips them too.
+    """
+    key = relative_dir.as_posix()
+    if key in cache:
+        return cache[key]
+    if relative_dir == Path("."):
+        ancestors = [Path(".")]
+    else:
+        parts = relative_dir.parts
+        ancestors = [Path(".")] + [
+            Path(*parts[: index + 1]) for index in range(len(parts))
+        ]
+    patterns = []
+    for ancestor in ancestors:
+        base = "" if ancestor == Path(".") else ancestor.as_posix()
+        patterns.extend(
+            _load_ignore_patterns(source / ancestor / ".gitignore", base))
+    cache[key] = patterns
     return patterns
 
 
 def _preview_ignored(relative, is_dir, patterns):
     ignored = False
-    for negated, dir_only, pattern in patterns:
+    for base, negated, dir_only, pattern in patterns:
         if not pattern or (dir_only and not is_dir):
             continue
-        if "/" in pattern:
-            matched = fnmatch.fnmatch(relative, pattern)
+        if base:
+            if relative == base or not relative.startswith(base + "/"):
+                continue
+            sub = relative[len(base) + 1:]
         else:
-            matched = fnmatch.fnmatch(relative.rsplit("/", 1)[-1], pattern)
+            sub = relative
+        if "/" in pattern:
+            matched = fnmatch.fnmatch(sub, pattern)
+        else:
+            matched = fnmatch.fnmatch(sub.rsplit("/", 1)[-1], pattern)
         if matched:
             ignored = not negated
     return ignored
@@ -1439,10 +1465,15 @@ def _validate_preview_sources(preview_slugs):
 
 
 def _copy_preview_tree(source, destination, excluded_dirs, refuse_symlinks,
-                       ignore_patterns=()):
+                       use_gitignore=False):
+    pattern_cache = {}
     for dirpath, dirnames, filenames in os.walk(source):
         current = Path(dirpath)
         relative = current.relative_to(source)
+        ignore_patterns = (
+            _preview_patterns_for(source, relative, pattern_cache)
+            if use_gitignore else ()
+        )
         kept = []
         for name in sorted(dirnames):
             child = current / name
@@ -1488,7 +1519,7 @@ def assemble_preview(destination, preview_slugs):
     _validate_preview_sources(preview_slugs)
     _copy_preview_tree(
         ROOT, destination, PREVIEW_EXCLUDED_DIRS, refuse_symlinks=False,
-        ignore_patterns=_preview_ignore_patterns(),
+        use_gitignore=True,
     )
     for slug in preview_slugs:
         _copy_preview_tree(
