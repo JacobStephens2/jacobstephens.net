@@ -382,6 +382,11 @@ class PublishCommands(DisposableSite):
         self.write("posts/secret-draft/hero.jpg", "dummy asset")
         self.assert_rejected_without_writes("check", message="secret-draft")
 
+    def test_loose_file_under_posts_fails_check(self):
+        self.assert_success("build")
+        self.write("posts/secret.html", POST)
+        self.assert_rejected_without_writes("check", message="secret.html")
+
     def test_draft_command_relocates_after_hand_flipped_manifest(self):
         self.assert_success("build")
         self.data["posts"][0]["status"] = "draft"
@@ -397,6 +402,42 @@ class PublishCommands(DisposableSite):
         self.assert_success("publish", "first")
         self.assertTrue((self.root / "posts/first/index.html").exists())
         self.assert_success("check")
+
+    def test_draft_command_finishes_interrupted_move(self):
+        # Simulate a move stopped entry-by-entry: index.html reached
+        # .drafts/ but hero.jpg is still beside the gate in posts/.
+        self.write("posts/first/hero.jpg", "dummy asset")
+        self.assert_success("draft", "first")
+        (self.root / ".drafts/first/hero.jpg").rename(
+            self.root / "posts/first/hero.jpg")
+        self.assert_success("draft", "first")
+        self.assertTrue((self.root / ".drafts/first/hero.jpg").exists())
+        self.assertEqual(
+            [p.name for p in (self.root / "posts/first").iterdir()],
+            [".htaccess"])
+        self.assert_success("check")
+
+    def test_publish_command_finishes_interrupted_move(self):
+        # hero.jpg reached posts/ but index.html is still in .drafts/.
+        self.assert_success("draft", "first")
+        self.write(".drafts/first/hero.jpg", "dummy asset")
+        self.assert_success("publish", "first")
+        (self.root / ".drafts/first").mkdir(parents=True)
+        (self.root / "posts/first/index.html").rename(
+            self.root / ".drafts/first/index.html")
+        self.assert_success("publish", "first")
+        self.assertTrue((self.root / "posts/first/index.html").exists())
+        self.assertTrue((self.root / "posts/first/hero.jpg").exists())
+        self.assert_success("check")
+
+    def test_split_move_with_name_collision_fails_without_writes(self):
+        self.write("posts/first/hero.jpg", "dummy asset")
+        self.assert_success("draft", "first")
+        (self.root / ".drafts/first/hero.jpg").rename(
+            self.root / "posts/first/hero.jpg")
+        self.write(".drafts/first/hero.jpg", "conflicting dummy asset")
+        self.assert_rejected_without_writes(
+            "draft", "first", message="hero.jpg")
 
     def test_published_post_ignores_local_draft_notes(self):
         self.assert_success("build")
@@ -989,6 +1030,68 @@ class TrackedDraftGuard(DisposableSite):
         self.assertIn("posts/first/index.html", result.stderr)
         self.assertIn("staged draft file", result.stderr)
 
+    def test_head_unregistered_post_directory_fails_even_when_deleted_from_disk(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/secret-draft/index.html", POST)
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "unregistered draft dir")
+        shutil.rmtree(self.root / "posts/secret-draft")
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/secret-draft/index.html", result.stderr)
+
+    def test_staged_unregistered_post_directory_fails_check_after_disk_delete(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/secret-draft/index.html", POST)
+        self.git_run("add", "posts/secret-draft/index.html")
+        shutil.rmtree(self.root / "posts/secret-draft")
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/secret-draft/index.html", result.stderr)
+
+    def test_head_loose_file_under_posts_fails_even_when_deleted_from_disk(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/secret.html", POST)
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "loose draft page")
+        (self.root / "posts/secret.html").unlink()
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/secret.html", result.stderr)
+
+    def test_draft_content_in_unpushed_history_fails_even_with_clean_tip(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.git_run("add", "-f", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "draft in history")
+        self.git_run("rm", "-q", "--cached", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "remove at tip")
+        tracked = self.git_run("ls-tree", "-r", "--name-only", "HEAD").stdout
+        self.assertNotIn(".drafts/", tracked)
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn(".drafts/first/index.html", result.stderr)
+        self.assertIn("unpushed commit", result.stderr)
+
+    def test_history_already_on_a_remote_is_not_rescanned(self):
+        # origin/master legitimately carries pre-.drafts history; only
+        # commits no remote has seen can still be kept off GitHub.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.git_run("add", "-f", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "draft in history")
+        self.git_run("rm", "-q", "--cached", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "remove at tip")
+        self.git_run("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assert_success("check")
+
     def test_staged_publish_passes_check(self):
         # The staged scan judges draft status by the index manifest, so
         # staging a publish (flipped manifest plus moved content) is
@@ -1060,6 +1163,15 @@ class PreviewCommands(DisposableSite):
         output = self.base / "preview-out"
         self.assert_success("preview", "first", "--output", str(output))
         self.assertFalse((output / "mapsAPIKey.js").exists())
+
+    def test_preview_output_excludes_double_star_ignored_files(self):
+        self.write(".gitignore", "**/secret.txt\nsub/**/mid.txt\n")
+        self.write("secret.txt", "SECRETKEY")
+        self.write("sub/mid.txt", "SECRETKEY")
+        output = self.base / "preview-out"
+        self.assert_success("preview", "first", "--output", str(output))
+        self.assertFalse((output / "secret.txt").exists())
+        self.assertFalse((output / "sub/mid.txt").exists())
 
     def test_preview_output_excludes_nested_ignored_local_files(self):
         self.write("nested/.gitignore", "private.txt\n")

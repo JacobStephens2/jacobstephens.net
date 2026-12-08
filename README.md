@@ -157,9 +157,10 @@ force-add a draft source with `git add -f .drafts/...`. Before pushing, run
 `python3 tools/publish.py check`, confirm `git ls-files .drafts` prints
 nothing, and read the staged diff (`git diff --cached`): a draft commit may
 carry only the `posts.json` entry, generated listing changes and the
-generated `posts/<slug>/.htaccess` gate. `check` enforces it against staged
-and tracked `.drafts/` paths, content beside a draft's gate, and local
-credential files: `.env`, `.env.*` and `.htpasswd*` are git-ignored and
+generated `posts/<slug>/.htaccess` gate. `check` enforces it against staged,
+tracked and not-yet-pushed-history `.drafts/` paths, anything under `posts/`
+beyond `index.html`, `.htaccess`, a published post's tree and a draft's gate,
+and local credential files: `.env`, `.env.*` and `.htpasswd*` are git-ignored and
 rejected by the same guard, and the live draft password file stays at
 `/var/www/.htpasswd-drafts` on the server. The tracked pre-push hook in
 `.githooks/` runs that check for you once enabled with
@@ -184,8 +185,9 @@ its following list as direct children. Keep exactly one
 one direct `<ul class="archive-list">`. Attribute order, quoting and whitespace
 may vary. The publisher replaces only list interiors and managed robots tags;
 headings, navigation, prose and styling stay authored. Unregistered directories
-under `posts/` fail every reconciliation command: readable post content belongs
-either to a registered post or in `.drafts/`, never loose in the committable tree.
+and loose files under `posts/` fail every reconciliation command: readable post
+content belongs either to a registered post or in `.drafts/`, never loose in
+the committable tree.
 
 All reconciliation commands validate every registered post—including all HTML
 files and post-local asset and link boundaries under each registered post
@@ -209,7 +211,7 @@ Tests use only standard libraries and disposable sites:
 ```sh
 python3 -m unittest discover -s tests -v
 python3 -m unittest discover -s tests -p test_publish.py -k transitions -v
-python3 -m py_compile tools/publish.py tests/test_publish.py tests/test_post_assets.py tests/test_git_hooks.py tests/test_check_workflow.py
+python3 -m py_compile tools/publish.py tests/test_publish.py tests/test_post_assets.py tests/test_git_hooks.py tests/test_check_workflow.py tests/test_deploy_workflow.py
 node --test tests/test_theme.cjs tests/test_archive.cjs tests/test_chart_lightbox.cjs tests/test_trainer_progression.cjs
 python3 tools/publish.py build
 python3 tools/publish.py check
@@ -223,10 +225,11 @@ test suites on every push and pull request, with no deploy credential.
 Every push to `master` triggers `.github/workflows/deploy.yml`. Before it
 touches any deploy credential, the workflow checks out the pushed tree and
 runs `python3 tools/publish.py check`. Inside a git worktree, `check` also
-inspects the tracked tree at `HEAD` and fails when it carries readable draft
-content - a tracked `.drafts/` path or tracked files beside a draft's gate in
-`posts/<slug>/` - so a draft-state push to `master` fails in Actions instead
-of deploying. The workflow then connects to the production server with a
+inspects the tracked tree at `HEAD` (plus the staged index and commits no
+remote has seen) and fails when it carries readable draft content - a
+`.drafts/` path or anything under `posts/` beyond `index.html`, `.htaccess`,
+a published post's tree and a draft's lone gate - so a draft-state push to
+`master` fails in Actions instead of deploying. The workflow then connects to the production server with a
 deploy-only SSH key whose server-side entry is restricted to one forced
 command. That command validates the incoming tree, fast-forwards the clean
 live checkout at `/var/www/jacobstephens.net`, and runs
@@ -242,8 +245,8 @@ still been readable on GitHub since the moment they were pushed. Keeping
 drafts private is the pre-push discipline above, backed by the same `check`
 at three points: locally by the tracked pre-push hook (`.githooks/pre-push`,
 active after `git config core.hooksPath .githooks`; it validates pushes of
-the checked-out branch - staged and tracked draft and credential paths
-fail - and refuses other refs until they are checked out), in `check.yml`
+the checked-out branch - staged, tracked and not-yet-pushed-history draft
+and credential paths fail - and refuses other refs until they are checked out), in `check.yml`
 on every push and pull request (tracked draft content at `HEAD` fails
 before a branch can merge),
 and in `deploy.yml` on `master` before any deploy credential is touched.

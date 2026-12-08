@@ -28,12 +28,14 @@ readable draft content where git would pick it up. A draft with no local
 .drafts/<slug>/ source (for example on a fresh clone or the server) still gets
 its gate and stays out of the listings; only publishing requires the source.
 
-Every reconciliation command also inspects the tracked tree at HEAD and the
-staged index when run inside a git worktree: a tracked or staged .drafts/
-path, readable content beside a draft's gate in posts/<slug>/, or a local
-credential file (.env, .env.* or .htpasswd*) fails before writes, because
-pushing that tree would hand the draft or the credential to every
-repository reader. Staged paths fail while they can still be unstaged.
+Every reconciliation command also inspects the tracked tree at HEAD, the
+staged index and commits no remote-tracking ref has seen when run inside
+a git worktree: a .drafts/ path at any of those points, anything under
+posts/ beyond index.html, .htaccess, a published post's tree and a draft's
+lone gate, or a local credential file (.env, .env.* or .htpasswd*) fails
+before writes, because pushing would hand the draft or the credential to
+every repository reader - history included, not just the tip tree. Staged
+paths fail while they can still be unstaged.
 Deployment runs check on the pushed master tree, so a draft-state push
 cannot deploy; the CI check workflow runs it on every push and pull
 request, so a draft-state branch fails before it can merge; and the tracked
@@ -51,7 +53,6 @@ defaults to "preview" unless DRAFT_PREVIEW_USERNAME is set) or, with
 
 import base64
 from dataclasses import dataclass, field
-import fnmatch
 from html import escape
 from html.parser import HTMLParser
 import http.server
@@ -74,6 +75,8 @@ MANIFEST = ROOT / "posts.json"
 ARCHIVE = ROOT / "posts" / "index.html"
 POSTS = ROOT / "posts"
 DRAFTS = ROOT / ".drafts"
+# The only files allowed directly under posts/ beside registered posts.
+POSTS_LOOSE_FILES = frozenset({"index.html", ".htaccess"})
 ROBOTS = '<meta name="robots" content="noindex, nofollow">'
 IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SAME_SITE_HOSTS = frozenset({"jacobstephens.net", "www.jacobstephens.net", "blog.stephens.page"})
@@ -282,22 +285,28 @@ def _in_git_worktree():
 
 
 def require_no_tracked_private_files():
-    """Fail when HEAD or the index carries content a push would distribute.
+    """Fail when HEAD, the index or unpushed history would distribute drafts.
 
-    Guarded content is readable draft material (the .drafts/ store and
-    non-gate files under a draft's posts/<slug>/) and local credential
-    files (.env, .env.* and .htpasswd* at any depth, mirroring
-    .gitignore). The filesystem rules cannot see this: a force-added
-    .drafts/ file looks like an ordinary local source, and a staged file
-    deleted from disk still sits in the next commit. Staged violations
-    fail while the operator can still unstage them, judged against the
-    index manifest so a staged publish stays legitimate; tracked
-    violations fail because pushing HEAD hands them to every repository
-    reader. Outside a git worktree there is no tracked tree to guard,
-    and before the first commit only the index can carry guarded content
-    into a push. Inside a worktree, a missing git or an uninspectable
-    tracked tree or index fails closed. Each scan reports every
-    violation it finds, so one run names all the paths to fix.
+    Guarded content is readable draft material (the .drafts/ store and,
+    judged as an allowlist, anything under posts/ that is not
+    posts/index.html, posts/.htaccess, a published post's tree or a
+    draft's lone .htaccess gate) and local credential files (.env,
+    .env.* and .htpasswd* at any depth, mirroring .gitignore). The
+    filesystem rules cannot see this: a force-added .drafts/ file looks
+    like an ordinary local source, and a staged file deleted from disk
+    still sits in the next commit. Staged violations fail while the
+    operator can still unstage them, judged against the index manifest
+    so a staged publish stays legitimate; tracked violations fail
+    because pushing HEAD hands them to every repository reader.
+    Commits no remote-tracking ref has seen are scanned the same way,
+    each against its own manifest, because a push distributes history,
+    not just the tip tree; history a remote already carries cannot be
+    un-pushed and is not rescanned. Outside a git worktree there is no
+    tracked tree to guard, and before the first commit only the index
+    can carry guarded content into a push. Inside a worktree, a missing
+    git or an uninspectable tracked tree or index fails closed. Each
+    scan reports every violation it finds, so one run names all the
+    paths to fix.
     """
     if not _in_git_worktree():
         return
@@ -327,19 +336,44 @@ def require_no_tracked_private_files():
         return (name == ".env" or name.startswith(".env.")
                 or name.startswith(".htpasswd"))
 
-    def draft_gate_violation(path, draft_slugs):
-        # The draft slug whose posts/<slug>/ gate this path sits beside.
-        parts = path.split("/")
-        if (len(parts) >= 3 and parts[0] == "posts"
-                and parts[1] in draft_slugs
-                and path != f"posts/{parts[1]}/.htaccess"):
-            return parts[1]
-        return None
-
-    def slugs_from(manifest):
+    def statuses_from(manifest):
         data = load_manifest(FileSnapshot(MANIFEST, manifest, None))
-        return {post["slug"] for post in data["posts"]
-                if post["status"] == "draft"}
+        return {post["slug"]: post["status"] for post in data["posts"]}
+
+    def guarded_kind(path, status_by_slug):
+        """The guarded class of a site path, or None when a push may carry it.
+
+        status_by_slug maps slug to manifest status, or is None when no
+        manifest is available to judge posts/ files by (fail closed on
+        anything under posts/ but a gate-shaped path).
+        Returns (kind, slug-or-None).
+        """
+        if is_drafts_path(path):
+            return ("drafts-store", None)
+        if is_credential_path(path):
+            return ("credential", None)
+        parts = path.split("/")
+        if parts[0] != "posts" or len(parts) < 2:
+            return None
+        if len(parts) == 2:
+            if parts[1] in POSTS_LOOSE_FILES:
+                return None
+            return ("posts-loose", None)
+        slug = parts[1]
+        if path == f"posts/{slug}/.htaccess":
+            # A registered post's gate, or a gate-shaped path no manifest
+            # is available to judge. An unregistered slug's gate is not.
+            if status_by_slug is None or slug in status_by_slug:
+                return None
+            return ("posts-unregistered", slug)
+        if status_by_slug is None:
+            return ("posts-unknown", slug)
+        status = status_by_slug.get(slug)
+        if status == "published":
+            return None
+        if status == "draft":
+            return ("draft-gate", slug)
+        return ("posts-unregistered", slug)
 
     def require_no_staged_private_files():
         # Catches what only the index carries. Where a HEAD scan ran
@@ -353,8 +387,8 @@ def require_no_tracked_private_files():
         staged_manifest = _git_bytes("show", f":{prefix}posts.json")
         if staged_manifest is None:
             staged_manifest = _git_bytes("show", f"HEAD:{prefix}posts.json")
-        staged_slugs = (None if staged_manifest is None
-                        else slugs_from(staged_manifest))
+        staged_statuses = (None if staged_manifest is None
+                           else statuses_from(staged_manifest))
         violations = []
         for raw_path in sorted(staged_bytes.split(b"\0")):
             if not raw_path:
@@ -362,37 +396,102 @@ def require_no_tracked_private_files():
             path = site_path(raw_path)
             if path is None:
                 continue
-            if is_drafts_path(path):
+            found = guarded_kind(path, staged_statuses)
+            if found is None:
+                continue
+            kind, slug = found
+            if kind == "drafts-store":
                 violations.append(
                     f"{path}: staged draft file would be committed to the "
                     "pushed tree; keep draft sources in the local, ignored "
                     ".drafts/ store and unstage this path")
-            elif is_credential_path(path):
+            elif kind == "credential":
                 violations.append(
                     f"{path}: staged credential file would be committed "
                     "to the pushed tree; credentials stay local (see "
                     ".gitignore) and the draft password file stays on "
                     "the server; unstage this path")
-            elif staged_slugs is None:
-                parts = path.split("/")
-                if (len(parts) >= 3 and parts[0] == "posts"
-                        and path != f"posts/{parts[1]}/.htaccess"):
-                    violations.append(
-                        f"{path}: staged file has no manifest in the "
-                        "index or HEAD to name its draft status; "
-                        "refusing to validate")
-            else:
-                slug = draft_gate_violation(path, staged_slugs)
-                if slug is not None:
-                    violations.append(
-                        f"{path}: staged draft file would be committed to "
-                        f"the pushed tree; in the pushed tree a draft's "
-                        f"posts/{slug}/ may track only its .htaccess "
-                        "gate; unstage this path")
+            elif kind == "posts-unknown":
+                violations.append(
+                    f"{path}: staged file has no manifest in the "
+                    "index or HEAD to name its draft status; "
+                    "refusing to validate")
+            elif kind == "draft-gate":
+                violations.append(
+                    f"{path}: staged draft file would be committed to "
+                    f"the pushed tree; in the pushed tree a draft's "
+                    f"posts/{slug}/ may track only its .htaccess "
+                    "gate; unstage this path")
+            elif kind == "posts-unregistered":
+                violations.append(
+                    f"{path}: staged file under posts/{slug}/ would be "
+                    "committed to the pushed tree, but no registered post "
+                    f"has that slug in the index manifest; register the "
+                    f"post or keep its source in .drafts/{slug}/ and "
+                    "unstage this path")
+            else:  # posts-loose
+                violations.append(
+                    f"{path}: staged file directly under posts/ would be "
+                    "committed to the pushed tree; posts/ may carry only "
+                    "index.html, .htaccess and registered post files; "
+                    "unstage this path")
         if violations:
             raise InvalidSite("; ".join(violations))
 
-    if _git_bytes("rev-parse", "--verify", "HEAD") is None:
+    def require_no_unpushed_private_commits(head_sha):
+        # A push distributes every commit it carries, so a draft blob in
+        # an intermediate commit leaks even with a clean tip. Only
+        # commits no remote-tracking ref has seen can still be kept off
+        # the remote; already-pushed history is not rescanned.
+        commits_bytes = _git_bytes("rev-list", "HEAD", "--not", "--remotes")
+        if commits_bytes is None:
+            raise InvalidSite(
+                "cannot inspect unpushed history; refusing to validate")
+        for raw_sha in commits_bytes.splitlines():
+            sha = os.fsdecode(raw_sha).strip()
+            if not sha or sha == head_sha:
+                continue
+            tree_bytes = _git_bytes(
+                "ls-tree", "-r", "-z", "--name-only", sha)
+            if tree_bytes is None:
+                raise InvalidSite(
+                    "cannot inspect unpushed history; refusing to validate")
+            manifest = _git_bytes("show", f"{sha}:{prefix}posts.json")
+            statuses = (None if manifest is None
+                        else statuses_from(manifest))
+            violations = []
+            for raw_path in sorted(tree_bytes.split(b"\0")):
+                if not raw_path:
+                    continue
+                path = site_path(raw_path)
+                if path is None:
+                    continue
+                found = guarded_kind(path, statuses)
+                if found is None:
+                    continue
+                kind, slug = found
+                if kind == "credential":
+                    violations.append(
+                        f"{path}: credential file in unpushed commit "
+                        f"{sha[:12]} would be pushed to repository "
+                        "readers; remove it from that history before "
+                        "pushing")
+                elif kind == "posts-unknown":
+                    violations.append(
+                        f"{path}: file in unpushed commit {sha[:12]} has "
+                        "no manifest in that commit to name its draft "
+                        "status; refusing to validate")
+                else:
+                    violations.append(
+                        f"{path}: draft file in unpushed commit "
+                        f"{sha[:12]} would be pushed to repository "
+                        "readers, even though the tip tree is clean; "
+                        "remove it from that history before pushing")
+            if violations:
+                raise InvalidSite("; ".join(violations))
+
+    head_bytes = _git_bytes("rev-parse", "--verify", "HEAD")
+    if head_bytes is None:
         if _git_bytes("rev-parse", "--git-dir") is None:
             raise InvalidSite(
                 "cannot inspect the tracked tree at HEAD; refusing to validate"
@@ -412,8 +511,10 @@ def require_no_tracked_private_files():
                 "at HEAD to name their draft status; refusing to validate"
             )
         require_no_staged_private_files()
+        require_no_unpushed_private_commits(
+            os.fsdecode(head_bytes).strip())
         return
-    draft_slugs = slugs_from(manifest_bytes)
+    statuses = statuses_from(manifest_bytes)
     violations = []
     for raw_path in sorted(tracked_bytes.split(b"\0")):
         if not raw_path:
@@ -421,27 +522,43 @@ def require_no_tracked_private_files():
         path = site_path(raw_path)
         if path is None:
             continue
-        if is_drafts_path(path):
+        found = guarded_kind(path, statuses)
+        if found is None:
+            continue
+        kind, slug = found
+        if kind == "drafts-store":
             violations.append(
                 f"{path}: tracked draft file in HEAD would be pushed to "
                 "repository readers; keep draft sources in the local, ignored "
                 ".drafts/ store and remove this path from the pushed tree")
-        elif is_credential_path(path):
+        elif kind == "credential":
             violations.append(
                 f"{path}: tracked credential file in HEAD would be "
                 "pushed to repository readers; credentials stay local "
                 "(see .gitignore) and the draft password file stays on "
                 "the server; remove this path from the pushed tree")
-        else:
-            slug = draft_gate_violation(path, draft_slugs)
-            if slug is not None:
-                violations.append(
-                    f"{path}: tracked draft file in HEAD would be pushed to "
-                    f"repository readers; in the pushed tree a draft's "
-                    f"posts/{slug}/ may track only its .htaccess gate")
+        elif kind == "draft-gate":
+            violations.append(
+                f"{path}: tracked draft file in HEAD would be pushed to "
+                f"repository readers; in the pushed tree a draft's "
+                f"posts/{slug}/ may track only its .htaccess gate")
+        elif kind == "posts-unregistered":
+            violations.append(
+                f"{path}: tracked file in HEAD under posts/{slug}/ would "
+                "be pushed to repository readers, but no registered post "
+                f"has that slug at HEAD; register the post or keep its "
+                f"source in .drafts/{slug}/ and remove this path from "
+                "the pushed tree")
+        else:  # posts-loose (posts-unknown cannot occur: manifest known)
+            violations.append(
+                f"{path}: tracked file in HEAD directly under posts/ "
+                "would be pushed to repository readers; posts/ may carry "
+                "only index.html, .htaccess and registered post files; "
+                "remove this path from the pushed tree")
     if violations:
         raise InvalidSite("; ".join(violations))
     require_no_staged_private_files()
+    require_no_unpushed_private_commits(os.fsdecode(head_bytes).strip())
 
 
 def unique_json_object(pairs):
@@ -1412,20 +1529,46 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
         has_draft_page = draft_entries is not None and "index.html" in draft_entries
         relocating = relocate_slug == slug
         move = None
-        if relocating and draft and has_posts_page:
-            if draft_entries:
-                raise InvalidSite(
-                    f"{draft_dir}: .drafts/{slug}/ already contains files; "
-                    "refusing to overwrite an existing draft source"
-                )
-            source_dir = directory
-            move = Move(directory, draft_dir,
-                        [name for name in post_entries if name != ".htaccess"],
-                        remove_source_dir=False)
+        if relocating and draft and (has_posts_page or has_draft_page):
+            # Finish a fresh move or one interrupted entry-by-entry: the
+            # entries still beside the gate merge into .drafts/ unless a
+            # name survived on both sides. A .drafts/ directory holding
+            # files but no post page is not a split move - it is an
+            # existing draft source the move must not absorb.
+            remaining = [name for name in (post_entries or [])
+                         if name != ".htaccess"]
+            if remaining:
+                if draft_entries and not has_draft_page:
+                    raise InvalidSite(
+                        f"{draft_dir}: .drafts/{slug}/ already contains files; "
+                        "refusing to overwrite an existing draft source"
+                    )
+                collisions = sorted(set(remaining) & set(draft_entries or []))
+                if collisions:
+                    raise InvalidSite(
+                        f"{draft_dir}: interrupted move left "
+                        f"{collisions[0]!r} in both posts/{slug}/ and "
+                        f".drafts/{slug}/; refusing to overwrite either copy"
+                    )
+                move = Move(directory, draft_dir, remaining,
+                            remove_source_dir=False)
+            source_dir = directory if has_posts_page else draft_dir
         elif relocating and not draft and (has_draft_page or not has_posts_page):
-            require_gate_only(directory, slug, post_entries)
+            # Entries already beside the gate are the moved half of an
+            # interrupted publish; merge the rest unless a name survived
+            # on both sides.
+            remaining = list(draft_entries or [])
+            existing = [name for name in (post_entries or [])
+                        if name != ".htaccess"]
+            collisions = sorted(set(remaining) & set(existing))
+            if collisions:
+                raise InvalidSite(
+                    f"{directory}: interrupted move left "
+                    f"{collisions[0]!r} in both .drafts/{slug}/ and "
+                    f"posts/{slug}/; refusing to overwrite either copy"
+                )
             source_dir = draft_dir
-            move = Move(draft_dir, directory, draft_entries or [], remove_source_dir=True)
+            move = Move(draft_dir, directory, remaining, remove_source_dir=True)
         elif draft:
             require_gate_only(directory, slug, post_entries)
             # An empty .drafts/<slug>/ holds no source; a nonempty one must
@@ -1457,14 +1600,21 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
             removals.append((gate, None))
     for name in directory_state(POSTS) or []:
         candidate = POSTS / name
-        if name not in registered_slugs and (
-            stat.S_ISDIR(candidate.lstat().st_mode)
-            or (candidate.is_symlink() and candidate.is_dir())
-        ):
+        if name in registered_slugs:
+            continue
+        if (stat.S_ISDIR(candidate.lstat().st_mode)
+                or (candidate.is_symlink() and candidate.is_dir())):
             raise InvalidSite(
                 f"{candidate}: unregistered post directory in the committable "
                 f"site tree; register it in posts.json or keep its source "
                 f"in .drafts/{name}/"
+            )
+        if name not in POSTS_LOOSE_FILES:
+            raise InvalidSite(
+                f"{candidate}: loose file directly under posts/ in the "
+                "committable site tree; posts/ may carry only index.html, "
+                ".htaccess and registered post files - register the post "
+                "in posts.json or keep its source in .drafts/"
             )
     manifest_changes = []
     if status_changed:
@@ -1481,8 +1631,60 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
 PREVIEW_EXCLUDED_DIRS = frozenset({".git", ".drafts", "__pycache__"})
 
 
+def _gitignore_regex(pattern):
+    """Translate one gitignore glob to a regex (git's wildmatch rules).
+
+    ``*`` and ``?`` never match ``/``; a ``**`` that forms a whole path
+    component matches across directories, including zero directories
+    for ``**/`` and ``/**/``.
+    """
+    out = []
+    index = 0
+    while index < len(pattern):
+        if pattern.startswith("**/", index) and index == 0:
+            out.append("(?:[^/]+/)*")
+            index += 3
+        elif pattern.startswith("/**/", index):
+            out.append("/(?:[^/]+/)*")
+            index += 4
+        elif pattern.startswith("/**", index) and index + 3 == len(pattern):
+            out.append("(?:/.*)?")
+            index += 3
+        elif pattern == "**":
+            out.append(".*")
+            index += 2
+        else:
+            char = pattern[index]
+            if char == "*":
+                out.append("[^/]*")
+                index += 1
+            elif char == "?":
+                out.append("[^/]")
+                index += 1
+            elif char == "[":
+                closing = pattern.find("]", index + 1)
+                if closing == -1:
+                    out.append(re.escape(char))
+                    index += 1
+                else:
+                    body = pattern[index + 1:closing]
+                    if body.startswith("!"):
+                        body = "^" + body[1:] + "/"
+                    else:
+                        body = body.replace("/", "")
+                    out.append(f"[{body}]" if body not in ("", "^/") else "(?!)")
+                    index = closing + 1
+            elif char == "\\" and index + 1 < len(pattern):
+                out.append(re.escape(pattern[index + 1]))
+                index += 2
+            else:
+                out.append(re.escape(char))
+                index += 1
+    return re.compile("".join(out))
+
+
 def _load_ignore_patterns(path, base):
-    """One .gitignore file's rules as (base, negated, dir_only, pattern)."""
+    """One .gitignore file's rules as (base, negated, dir_only, anchored, regex)."""
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -1495,15 +1697,25 @@ def _load_ignore_patterns(path, base):
         negated = text.startswith("!")
         if negated:
             text = text[1:]
-        patterns.append((base, negated, text.endswith("/"), text.strip("/")))
+        dir_only = text.endswith("/")
+        if dir_only:
+            text = text[:-1]
+        anchored = "/" in text
+        if text.startswith("/"):
+            text = text[1:]
+        if not text:
+            continue
+        patterns.append(
+            (base, negated, dir_only, anchored, _gitignore_regex(text)))
     return patterns
 
 
 def _preview_patterns_for(source, relative_dir, cache):
     """.gitignore rules for a preview-copy directory, so local-only files
-    never enter a preview tree. Simplified matching (fnmatch, deeper
-    files and later lines win): production is a git checkout and can
-    never contain ignored files, so preview assembly skips them too.
+    never enter a preview tree. Matching follows git's wildmatch rules
+    (deeper files and later lines win): production is a git checkout
+    and can never contain ignored files, so preview assembly skips
+    them too.
     """
     key = relative_dir.as_posix()
     if key in cache:
@@ -1526,8 +1738,8 @@ def _preview_patterns_for(source, relative_dir, cache):
 
 def _preview_ignored(relative, is_dir, patterns):
     ignored = False
-    for base, negated, dir_only, pattern in patterns:
-        if not pattern or (dir_only and not is_dir):
+    for base, negated, dir_only, anchored, regex in patterns:
+        if dir_only and not is_dir:
             continue
         if base:
             if relative == base or not relative.startswith(base + "/"):
@@ -1535,28 +1747,28 @@ def _preview_ignored(relative, is_dir, patterns):
             sub = relative[len(base) + 1:]
         else:
             sub = relative
-        if "/" in pattern:
-            matched = fnmatch.fnmatch(sub, pattern)
-        else:
-            matched = fnmatch.fnmatch(sub.rsplit("/", 1)[-1], pattern)
-        if matched:
+        target = sub if anchored else sub.rsplit("/", 1)[-1]
+        if regex.fullmatch(target):
             ignored = not negated
     return ignored
+
+
+def _require_preview_gate(gate):
+    try:
+        gate_bytes = gate.read_bytes()
+    except OSError:
+        gate_bytes = None
+    if gate_bytes != DRAFT_HTACCESS.encode("utf-8"):
+        raise InvalidSite(
+            f"{gate}: preview draft is missing its generated password "
+            "gate; run python3 tools/publish.py build"
+        )
 
 
 def _validate_preview_sources(preview_slugs):
     """Check gates and draft trees before preview writes anything."""
     for slug in preview_slugs:
-        gate = POSTS / slug / ".htaccess"
-        try:
-            gate_bytes = gate.read_bytes()
-        except OSError:
-            gate_bytes = None
-        if gate_bytes != DRAFT_HTACCESS.encode("utf-8"):
-            raise InvalidSite(
-                f"{gate}: preview draft is missing its generated password "
-                "gate; run python3 tools/publish.py build"
-            )
+        _require_preview_gate(POSTS / slug / ".htaccess")
         for dirpath, dirnames, filenames in os.walk(DRAFTS / slug):
             current = Path(dirpath)
             for name in (*dirnames, *filenames):
@@ -1630,16 +1842,7 @@ def assemble_preview(destination, preview_slugs):
             DRAFTS / slug, destination / "posts" / slug,
             frozenset(), refuse_symlinks=True,
         )
-        gate = destination / "posts" / slug / ".htaccess"
-        try:
-            gate_bytes = gate.read_bytes()
-        except OSError:
-            gate_bytes = None
-        if gate_bytes != DRAFT_HTACCESS.encode("utf-8"):
-            raise InvalidSite(
-                f"{gate}: preview draft is missing its generated password "
-                "gate; run python3 tools/publish.py build"
-            )
+        _require_preview_gate(destination / "posts" / slug / ".htaccess")
 
 
 class _PreviewHandler(http.server.SimpleHTTPRequestHandler):
@@ -1648,7 +1851,9 @@ class _PreviewHandler(http.server.SimpleHTTPRequestHandler):
     # Defence in depth behind the copy-time excludes: mirror of the root
     # .htaccess RedirectMatch 404 denials for developer artifacts. Keep the
     # two lists in step; .htaccess stays authoritative for Apache serving.
-    def _preview_denied(self, normalized, segments):
+    # tests/test_htaccess.py pins this classification to the .htaccess lists.
+    @staticmethod
+    def _preview_denied(normalized, segments):
         if normalized == "/posts.json" or normalized in (
             "/README.md", "/CHANGELOG.md", "/LICENSE",
             "/posts/tigris-and-euphrates-scoring-rule/build_chart_data.py",

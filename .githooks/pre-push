@@ -1,7 +1,8 @@
 #!/bin/sh
 # Refuse to push a tree the publisher rejects: readable draft content or
-# local credentials staged or tracked. The publisher check validates the
-# checked-out HEAD tree and the index, so this hook only blesses pushes
+# local credentials staged, tracked or in commits no remote has seen. The
+# publisher check validates the checked-out HEAD tree and the index, so
+# this hook only blesses pushes
 # whose pushed commits are all HEAD; any other ref is refused until it is
 # checked out (branch deletions, which push no tree, pass). Enable once
 # per clone with: git config core.hooksPath .githooks

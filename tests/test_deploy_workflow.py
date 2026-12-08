@@ -11,15 +11,23 @@ WORKFLOW = ROOT / ".github" / "workflows" / "deploy.yml"
 class DeployWorkflowGuard(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
+        # Ordering claims must not be satisfiable by a comment: drop
+        # comment lines and anchor the guard to its run: step below.
+        self.code = "\n".join(
+            line for line in self.text.splitlines()
+            if not line.lstrip().startswith("#"))
 
     def test_push_trigger_is_master_only(self):
         self.assertIn("branches:\n      - master", self.text)
 
     def test_publisher_check_runs_before_ssh_deploy(self):
-        checkout = self.text.index("actions/checkout")
-        guard = self.text.index("python3 tools/publish.py check")
-        deploy = self.text.index("jacob@stephens.page deploy")
+        self.assertIn("run: python3 tools/publish.py check", self.code)
+        checkout = self.code.index("uses: actions/checkout")
+        guard = self.code.index("run: python3 tools/publish.py check")
+        credential = self.code.index("secrets.JSNET_DEPLOY_KEY")
+        deploy = self.code.index("jacob@stephens.page deploy")
         self.assertLess(checkout, guard)
+        self.assertLess(guard, credential)
         self.assertLess(guard, deploy)
 
     def test_guard_cannot_be_bypassed_by_dispatch_ref(self):
