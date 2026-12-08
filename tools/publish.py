@@ -162,25 +162,19 @@ def changed_files(desired_files):
 
 @dataclass
 class Move:
-    """Move one post tree between posts/<slug>/ and .drafts/<slug>/ on a status change."""
+    """Move validated post entries between posts/<slug>/ and .drafts/<slug>/."""
 
     source: Path
     destination: Path
-    keep_gate: bool
+    names: list
+    remove_source_dir: bool
 
     def apply(self):
         self.destination.mkdir(parents=True, exist_ok=True)
-        with os.scandir(self.source) as entries:
-            names = sorted(entry.name for entry in entries)
-        for name in names:
-            if self.keep_gate and name == ".htaccess":
-                continue
+        for name in self.names:
             os.rename(self.source / name, self.destination / name)
-        if self.source.parent == DRAFTS:
-            try:
-                self.source.rmdir()
-            except OSError:
-                pass
+        if self.remove_source_dir:
+            self.source.rmdir()
 
 
 @dataclass
@@ -216,11 +210,21 @@ def draft_source_entries(slug):
     return directory_state(DRAFTS / slug)
 
 
-def require_gate_only(directory, slug):
-    entries = directory_state(directory)
+def has_committable_content(path):
+    """True unless path is a directory tree of only empty directories (git tracks none)."""
+    if path.is_symlink() or not path.is_dir():
+        return True
+    for dirpath, dirnames, filenames in os.walk(path):
+        if filenames or any((Path(dirpath) / name).is_symlink() for name in dirnames):
+            return True
+    return False
+
+
+def require_gate_only(directory, slug, entries):
     if entries is None:
         return
-    extras = [name for name in entries if name != ".htaccess"]
+    extras = [name for name in entries
+              if name != ".htaccess" and has_committable_content(directory / name)]
     if extras:
         raise InvalidSite(
             f"{directory}: draft file {extras[0]!r} belongs in .drafts/{slug}/, "
@@ -1174,7 +1178,7 @@ class PostBoundaryValidator:
             self._validate_document_relative(html_path, parsed.path, ref)
 
 
-def desired_plan(data, manifest, status_changed, transition=None):
+def desired_plan(data, manifest, status_changed, relocate_slug=None):
     # All reads, validation and rendering finish before a caller can apply changes.
     archive = FileSnapshot.read(ARCHIVE)
     pages = [(archive, archive_html(archive, data))]
@@ -1189,33 +1193,40 @@ def desired_plan(data, manifest, status_changed, transition=None):
         draft_dir = DRAFTS / slug
         draft = post["status"] == "draft"
         gate = FileSnapshot.read(directory / ".htaccess", optional=True)
-        transitioning = transition is not None and transition[0] == slug
-        if transitioning and transition[1] == "draft":
-            existing = draft_source_entries(slug)
-            if existing:
+        post_entries = directory_state(directory)
+        draft_entries = draft_source_entries(slug)
+        has_posts_page = post_entries is not None and "index.html" in post_entries
+        has_draft_page = draft_entries is not None and "index.html" in draft_entries
+        relocating = relocate_slug == slug
+        move = None
+        if relocating and draft and has_posts_page:
+            if draft_entries:
                 raise InvalidSite(
                     f"{draft_dir}: .drafts/{slug}/ already contains files; "
                     "refusing to overwrite an existing draft source"
                 )
             source_dir = directory
-            moves.append(Move(directory, draft_dir, keep_gate=True))
-        elif transitioning and transition[1] == "publish":
-            require_gate_only(directory, slug)
+            move = Move(directory, draft_dir,
+                        [name for name in post_entries if name != ".htaccess"],
+                        remove_source_dir=False)
+        elif relocating and not draft and (has_draft_page or not has_posts_page):
+            require_gate_only(directory, slug, post_entries)
             source_dir = draft_dir
-            moves.append(Move(draft_dir, directory, keep_gate=False))
+            move = Move(draft_dir, directory, draft_entries or [], remove_source_dir=True)
         elif draft:
-            require_gate_only(directory, slug)
-            source_dir = draft_dir if draft_source_entries(slug) is not None else None
+            require_gate_only(directory, slug, post_entries)
+            # An empty .drafts/<slug>/ holds no source; a nonempty one must
+            # carry a readable index.html or the read below fails.
+            source_dir = draft_dir if draft_entries else None
         else:
-            leftover = draft_source_entries(slug)
-            if leftover:
+            if has_draft_page:
                 raise InvalidSite(
                     f"{draft_dir}: published post keeps a draft source in "
                     f".drafts/{slug}/; publish from it or remove it"
                 )
             source_dir = directory
         if source_dir is not None:
-            if source_dir == draft_dir and ".htaccess" in (draft_source_entries(slug) or []):
+            if source_dir == draft_dir and ".htaccess" in (draft_entries or []):
                 raise InvalidSite(
                     f"{draft_dir}: draft gates are generated in posts/{slug}/; "
                     f"remove .drafts/{slug}/.htaccess"
@@ -1223,12 +1234,25 @@ def desired_plan(data, manifest, status_changed, transition=None):
             page = FileSnapshot.read(source_dir / "index.html")
             PostBoundaryValidator(source_dir, registered_slugs).validate(page)
             pages.append((page, post_html(page, draft)))
+        if move is not None:
+            moves.append(move)
         if draft:
             gates.append((gate, DRAFT_HTACCESS.encode("utf-8")))
-            if directory_state(directory) is None:
+            if post_entries is None:
                 directories.append(directory)
         else:
             removals.append((gate, None))
+    for name in directory_state(POSTS) or []:
+        candidate = POSTS / name
+        if name not in registered_slugs and (
+            stat.S_ISDIR(candidate.lstat().st_mode)
+            or (candidate.is_symlink() and candidate.is_dir())
+        ):
+            raise InvalidSite(
+                f"{candidate}: unregistered post directory in the committable "
+                f"site tree; register it in posts.json or keep its source "
+                f"in .drafts/{name}/"
+            )
     manifest_changes = []
     if status_changed:
         serialized = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -1266,14 +1290,15 @@ def main():
         sys.exit(__doc__)
 
     status_changed = False
-    transition = None
+    relocate_slug = None
     if cmd in ("draft", "publish"):
         status = "draft" if cmd == "draft" else "published"
         status_changed = index[slug]["status"] != status
-        if status_changed:
-            transition = (slug, cmd)
+        # The status commands also relocate a post whose manifest status and
+        # file location disagree (hand-edited manifest, interrupted move).
+        relocate_slug = slug
         index[slug]["status"] = status
-    plan = desired_plan(data, manifest, status_changed, transition)
+    plan = desired_plan(data, manifest, status_changed, relocate_slug)
     if cmd == "check":
         stale = plan.stale()
         if stale:

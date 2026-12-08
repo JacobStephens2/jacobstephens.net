@@ -118,7 +118,10 @@ python3 tools/publish.py check
    post tree from `.drafts/my-new-post/` into `posts/my-new-post/`, removes the
    gate, then `check` again and commit the changes. To return a post to draft,
    run `python3 tools/publish.py draft my-new-post`, which moves the tree back
-   into `.drafts/`, and check/commit again.
+   into `.drafts/`, and check/commit again. The status commands also perform
+   the relocation when the manifest status and the file location disagree
+   (a hand-edited manifest or an interrupted move); `check` and `build`
+   report that state instead of moving authored trees.
 
 `python3 tools/publish.py` (or `list`) shows all registered posts;
 `python3 tools/publish.py status my-new-post` shows one record. These commands
@@ -142,8 +145,9 @@ its following list as direct children. Keep exactly one
 `<section class="archive-view archive-view-chrono" id="chronological">` with
 one direct `<ul class="archive-list">`. Attribute order, quoting and whitespace
 may vary. The publisher replaces only list interiors and managed robots tags;
-headings, navigation, prose and styling stay authored. Undeclared post directories
-are outside the publisher's scope.
+headings, navigation, prose and styling stay authored. Unregistered directories
+under `posts/` fail every reconciliation command: readable post content belongs
+either to a registered post or in `.drafts/`, never loose in the committable tree.
 
 All reconciliation commands validate every registered post—including all HTML
 files and post-local asset and link boundaries under each registered post

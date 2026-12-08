@@ -11,7 +11,8 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "publish.py"
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "publish.py"
 ARCHIVE = """<!doctype html><html><head><title>Archive</title></head><body>
 <!-- Authored archive prose -->
 <section id='chronological' class='archive-view archive-view-chrono'>
@@ -276,8 +277,9 @@ class PublishCommands(unittest.TestCase):
     def test_draft_files_in_committable_tree_fail_without_writes(self):
         self.data["posts"][0]["status"] = "draft"
         self.write_manifest()
-        for args in [("check",), ("build",), ("draft", "first"), ("publish", "first"),
-                     ("draft", "second"), ("publish", "second")]:
+        # The target post's own status commands relocate the tree instead
+        # (see the hand-flipped manifest tests); every other command fails.
+        for args in [("check",), ("build",), ("draft", "second"), ("publish", "second")]:
             with self.subTest(args=args):
                 self.assert_rejected_without_writes(*args, message="committable")
         # A stray asset or nested page is draft content too, even when the
@@ -332,6 +334,59 @@ class PublishCommands(unittest.TestCase):
     def test_draft_transition_refuses_to_clobber_existing_draft_source(self):
         self.write(".drafts/first/notes.txt", "dummy existing draft notes")
         self.assert_rejected_without_writes("draft", "first", message=".drafts/first")
+
+    @unittest.skipIf(os.geteuid() == 0, "permission failures require an unprivileged process")
+    def test_publish_reports_failure_when_draft_dir_removal_fails(self):
+        self.assert_success("draft", "first")
+        drafts = self.root / ".drafts"
+        drafts.chmod(0o555)
+        try:
+            result = self.run_cli("publish", "first")
+        finally:
+            drafts.chmod(0o755)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("is now", result.stdout)
+
+    def test_empty_draft_source_directory_is_treated_as_no_source(self):
+        self.data["posts"][0]["status"] = "draft"
+        self.write_manifest()
+        shutil.rmtree(self.root / "posts/first")
+        (self.root / ".drafts/first").mkdir(parents=True)
+        self.assert_success("build")
+        self.assertEqual([p.name for p in (self.root / "posts/first").iterdir()], [".htaccess"])
+        self.assert_success("check")
+
+    def test_unregistered_post_directory_fails_check(self):
+        self.assert_success("build")
+        self.write("posts/secret-draft/index.html", POST)
+        self.write("posts/secret-draft/hero.jpg", "dummy asset")
+        self.assert_rejected_without_writes("check", message="secret-draft")
+
+    def test_draft_command_relocates_after_hand_flipped_manifest(self):
+        self.assert_success("build")
+        self.data["posts"][0]["status"] = "draft"
+        self.write_manifest()
+        self.assert_success("draft", "first")
+        self.assertTrue((self.root / ".drafts/first/index.html").exists())
+        self.assert_success("check")
+
+    def test_publish_command_relocates_after_hand_flipped_manifest(self):
+        self.assert_success("draft", "first")
+        self.data["posts"][0]["status"] = "published"
+        self.write_manifest()
+        self.assert_success("publish", "first")
+        self.assertTrue((self.root / "posts/first/index.html").exists())
+        self.assert_success("check")
+
+    def test_published_post_ignores_local_draft_notes(self):
+        self.assert_success("build")
+        self.write(".drafts/first/notes.txt", "dummy local notes")
+        self.assert_success("check")
+
+    def test_empty_directory_under_draft_gate_passes_check(self):
+        self.assert_success("draft", "first")
+        (self.root / "posts/first/model-council").mkdir()
+        self.assert_success("check")
 
     def test_build_repairs_drift_check_is_read_only_and_build_is_idempotent(self):
         self.data["posts"][0]["status"] = "draft"
@@ -748,6 +803,21 @@ class PublishCommands(unittest.TestCase):
             for args in [("check",), ("build",), ("draft", "first"), ("publish", "first")]:
                 with self.subTest(html=html, args=args):
                     self.assert_rejected_without_writes(*args, message=message)
+
+
+class DraftStoreIgnore(unittest.TestCase):
+    def test_drafts_directory_is_git_ignored_in_this_repository(self):
+        git = shutil.which("git")
+        if git is None or not (ROOT / ".git").exists():
+            self.skipTest("requires a git checkout of this repository")
+        for path in [".drafts/any-draft/index.html", ".drafts/any-draft/hero.jpg"]:
+            with self.subTest(path=path):
+                result = subprocess.run(
+                    [git, "-C", str(ROOT), "check-ignore", "-q", path],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0,
+                                 f"{path} must stay out of git: " + result.stderr)
 
 
 if __name__ == "__main__":
