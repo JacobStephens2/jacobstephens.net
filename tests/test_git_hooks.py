@@ -35,13 +35,16 @@ def publish_fixtures():
     return module.ARCHIVE, module.POST, module.git_env
 
 
+ARCHIVE, POST, git_env = publish_fixtures()
+
+
 class PrePushHook(unittest.TestCase):
     def setUp(self):
         git = shutil.which("git")
         if git is None:
             self.skipTest("requires git")
         self.git = git
-        archive, post, self.env_for = publish_fixtures()
+        archive, post, self.env_for = ARCHIVE, POST, git_env
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.base = Path(temporary.name)
