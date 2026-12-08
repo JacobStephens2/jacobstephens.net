@@ -388,6 +388,19 @@ class PublishCommands(unittest.TestCase):
         (self.root / "posts/first/model-council").mkdir()
         self.assert_success("check")
 
+    @unittest.skipIf(os.geteuid() == 0, "permission failures require an unprivileged process")
+    def test_unreadable_directory_under_draft_gate_fails_check(self):
+        self.assert_success("draft", "first")
+        sub = self.root / "posts/first/sub"
+        self.write("posts/first/sub/secret.html", POST)
+        sub.chmod(0o000)
+        try:
+            result = self.run_cli("check")
+        finally:
+            sub.chmod(0o755)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("cannot inspect", result.stderr)
+
     def test_build_repairs_drift_check_is_read_only_and_build_is_idempotent(self):
         self.data["posts"][0]["status"] = "draft"
         self.write_manifest()

@@ -214,7 +214,11 @@ def has_committable_content(path):
     """True unless path is a directory tree of only empty directories (git tracks none)."""
     if path.is_symlink() or not path.is_dir():
         return True
-    for dirpath, dirnames, filenames in os.walk(path):
+
+    def raise_walk_error(error):
+        raise InvalidSite(f"{error.filename or path}: cannot inspect directory: {error}") from error
+
+    for dirpath, dirnames, filenames in os.walk(path, onerror=raise_walk_error):
         if filenames or any((Path(dirpath) / name).is_symlink() for name in dirnames):
             return True
     return False
