@@ -25,6 +25,8 @@ RedirectMatch 404 ^/tests(/.*)?$
 # Post downloads linked from published pages (model-council/research.md,
 # and the Tigris post's tigris_sim.py and sim_results.json) are deliberately
 # not covered here. Unlinked post build tooling is denied like /tools/.
+# The loopback preview server in tools/publish.py mirrors these denials in
+# _PreviewHandler._preview_denied; keep the two lists in step.
 RedirectMatch 404 ^/(README\.md|CHANGELOG\.md|LICENSE)$
 RedirectMatch 404 ^/style(/.*)?$
 RedirectMatch 404 ^/posts/tigris-and-euphrates-scoring-rule/build_chart_data\.py$
