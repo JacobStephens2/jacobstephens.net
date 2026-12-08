@@ -18,9 +18,11 @@ class CheckWorkflowGuard(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
 
-    def test_runs_on_push_and_pull_request(self):
-        self.assertIn("push:", self.text)
-        self.assertIn("pull_request:", self.text)
+    def test_runs_on_every_push_and_pull_request(self):
+        # The exact unfiltered trigger block: a branch filter would leave
+        # some pushed trees without the draft guard.
+        self.assertIn("on:\n  push:\n  pull_request:", self.text)
+        self.assertNotIn("branches:", self.text)
 
     def test_publisher_check_runs_after_checkout(self):
         checkout = self.text.index("actions/checkout")
@@ -30,6 +32,13 @@ class CheckWorkflowGuard(unittest.TestCase):
     def test_test_suite_runs(self):
         self.assertIn("python3 -m unittest discover -s tests", self.text)
         self.assertIn("node --test", self.text)
+
+    def test_node_step_runs_every_node_test_file(self):
+        node_tests = sorted(path.name for path in (ROOT / "tests").glob("*.cjs"))
+        self.assertTrue(node_tests, "expected Node test files under tests/")
+        for name in node_tests:
+            with self.subTest(name=name):
+                self.assertIn(f"tests/{name}", self.text)
 
     def test_no_deploy_credential_is_touched(self):
         self.assertNotIn("secrets.", self.text)

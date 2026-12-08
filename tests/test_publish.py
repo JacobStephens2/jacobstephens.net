@@ -829,7 +829,8 @@ class PublishCommands(DisposableSite):
 
 
 class TrackedDraftGuard(DisposableSite):
-    """A committed (pushable) tree must never carry readable draft content."""
+    """A pushable tree - committed or only staged - must never carry
+    readable draft content or local credential files."""
 
     def setUp(self):
         git = shutil.which("git")
@@ -947,7 +948,46 @@ class TrackedDraftGuard(DisposableSite):
                 self.assertNotEqual(result.returncode, 0,
                                     result.stdout + result.stderr)
                 self.assertIn(".drafts/first/index.html", result.stderr)
+                self.assertIn("staged draft file", result.stderr)
+                self.assertIn("unstage this path", result.stderr)
         self.assertEqual(self.snapshot(), before)
+
+    def test_committed_credentials_fail_check(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write(".htpasswd-drafts", "preview:$apr1$dummyhash\n")
+        self.write(".env", "DRAFT_PREVIEW_PASSWORD=dummy\n")
+        self.git_run("add", "-f", ".htpasswd-drafts", ".env")
+        for stage in ("staged", "committed"):
+            with self.subTest(stage=stage):
+                result = self.run_cli("check")
+                self.assertNotEqual(result.returncode, 0,
+                                    result.stdout + result.stderr)
+                self.assertIn(".htpasswd-drafts", result.stderr)
+            if stage == "staged":
+                self.git_run("commit", "-qm", "credentials")
+
+    def test_staged_posts_draft_content_fails_check_after_disk_delete(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/first/index.html", POST)
+        self.git_run("add", "posts/first/index.html")
+        (self.root / "posts/first/index.html").unlink()
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/first/index.html", result.stderr)
+        self.assertIn("staged draft file", result.stderr)
+
+    def test_staged_publish_passes_check(self):
+        # The staged scan judges draft status by the index manifest, so
+        # staging a publish (flipped manifest plus moved content) is
+        # legitimate and must not trip the draft-gate rule.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.assert_success("publish", "first")
+        self.git_run("add", "-A")
+        self.assert_success("check")
 
 
 class PreviewCommands(DisposableSite):
@@ -1214,7 +1254,8 @@ class DraftStoreIgnore(unittest.TestCase):
         # like draft sources: the repository is public, so committing one
         # would hand the draft gate's credential to every reader.
         self.assert_ignored(
-            [".env", ".htpasswd-drafts", "posts/any-draft/.htpasswd"])
+            [".env", ".env.local", ".htpasswd-drafts",
+             "posts/any-draft/.htpasswd"])
 
 
 if __name__ == "__main__":

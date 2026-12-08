@@ -16,6 +16,7 @@ Personal website of Jacob Stephens (https://jacobstephens.net). A lightweight, s
 │   ├── finding-greener-alternatives-to-ap-chromatography-lab/
 │   └── the-heart-fragile-as-glass/
 ├── .drafts/                # Draft sources: local only, git-ignored, never pushed
+├── .githooks/pre-push      # Local draft guard (enable: git config core.hooksPath .githooks)
 ├── tools/publish.py        # Post publisher: build, check, preview, draft gates
 ├── tests/                  # Python and Node test suites (standard libraries only)
 ├── about/                  # About page
@@ -157,10 +158,12 @@ force-add a draft source with `git add -f .drafts/...`. Before pushing, run
 nothing, and read the staged diff (`git diff --cached`): a draft commit may
 carry only the `posts.json` entry, generated listing changes and the
 generated `posts/<slug>/.htaccess` gate. `check` enforces it against staged
-`.drafts/` paths and tracked draft content in the tree at `HEAD`. Local
-credential files stay out of the tree the same way: `.env`, `.env.*` and
-`.htpasswd*` are git-ignored, and the live draft password file stays at
-`/var/www/.htpasswd-drafts` on the server.
+and tracked `.drafts/` paths, content beside a draft's gate, and local
+credential files: `.env`, `.env.*` and `.htpasswd*` are git-ignored and
+rejected by the same guard, and the live draft password file stays at
+`/var/www/.htpasswd-drafts` on the server. The tracked pre-push hook in
+`.githooks/` runs that check for you once enabled with
+`git config core.hooksPath .githooks`.
 
 Do not manually edit generated listing contents, robots directives or post gates.
 Category headings and navigation remain authored. When adding a category, add its
@@ -206,7 +209,7 @@ Tests use only standard libraries and disposable sites:
 ```sh
 python3 -m unittest discover -s tests -v
 python3 -m unittest discover -s tests -p test_publish.py -k transitions -v
-python3 -m py_compile tools/publish.py tests/test_publish.py tests/test_post_assets.py
+python3 -m py_compile tools/publish.py tests/test_publish.py tests/test_post_assets.py tests/test_git_hooks.py tests/test_check_workflow.py
 node --test tests/test_theme.cjs tests/test_archive.cjs tests/test_chart_lightbox.cjs tests/test_trainer_progression.cjs
 python3 tools/publish.py build
 python3 tools/publish.py check
@@ -236,19 +239,26 @@ Actions tab; the deployer prints the failed safety check or command there.
 The deploy guard protects production, not confidentiality: rejecting a
 draft-state push to `master` stops it deploying, but the pushed commits have
 still been readable on GitHub since the moment they were pushed. Keeping
-drafts private is the pre-push discipline above, backed by three automated
-guards running the same `check`: locally before a commit (staged `.drafts/`
-paths fail), in `check.yml` on every push and pull request (tracked draft
-content at `HEAD` fails before a branch can merge), and in `deploy.yml` on
-`master` before any deploy credential is touched. A direct push to `master`
-skips pull-request review; route site changes through a pull request so the
-CI guard runs before the merge.
+drafts private is the pre-push discipline above, backed by the same `check`
+at three points: locally by the tracked pre-push hook (`.githooks/pre-push`,
+active after `git config core.hooksPath .githooks`; staged and tracked
+draft and credential paths fail), in `check.yml` on every push and pull
+request (tracked draft content at `HEAD` fails before a branch can merge),
+and in `deploy.yml` on `master` before any deploy credential is touched.
+A direct push to `master` skips pull-request review; route site changes
+through a pull request so the CI guard runs before the merge.
 
 ## Draft operator checklist
 
 Code cannot finish the move to local-only drafts: branch deletion, history
 and access decisions belong to the repository and server operator. Work this
 list once, then re-check the access items whenever access changes.
+
+Local guard setup (each clone):
+
+- [ ] Enable the tracked pre-push hook: `git config core.hooksPath .githooks`,
+  then confirm `git config --get core.hooksPath` prints `.githooks`. Hooks
+  are per-clone config, so a fresh clone has no local guard until this runs.
 
 Existing draft branches:
 
@@ -273,8 +283,12 @@ Prior pushes and history:
 - [ ] Audit what history carries: `git log --all --oneline -- .drafts` must
   print nothing (the local store has never been tracked), and
   `git log --all --oneline -G '"draft"' -- posts.json` lists every commit
-  that touched a draft status. Inspect any whose post is still unpublished
-  with `git show <commit>`.
+  that touched a draft status. That finds the status changes only: for each
+  slug that was ever a draft, also run
+  `git log --all --oneline -- posts/<slug>/` and inspect every commit before
+  its publish commit with `git show <commit>` - content-only commits (the
+  normal shape of old `draft-*` branch work after the first commit) carry
+  draft revisions without touching `posts.json`.
 - [ ] Treat every pushed draft revision as read by the public: removing a
   file or deleting a branch does not unpublish commits, and GitHub can keep
   objects reachable through pull-request refs, forks and caches. If a still-
