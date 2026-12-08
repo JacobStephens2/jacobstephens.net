@@ -28,11 +28,16 @@ readable draft content where git would pick it up. A draft with no local
 .drafts/<slug>/ source (for example on a fresh clone or the server) still gets
 its gate and stays out of the listings; only publishing requires the source.
 
-Every reconciliation command also inspects the tracked tree at HEAD when run
-inside a git worktree: a tracked .drafts/ path, or tracked content beside a
-draft's gate in posts/<slug>/, fails before writes, because pushing that tree
-would hand the readable draft to every repository reader. Deployment runs
-check on the pushed master tree, so a draft-state push cannot deploy.
+Every reconciliation command also inspects the tracked tree at HEAD and the
+staged index when run inside a git worktree: a tracked or staged .drafts/
+path, readable content beside a draft's gate in posts/<slug>/, or a local
+credential file (.env, .env.* or .htpasswd*) fails before writes, because
+pushing that tree would hand the draft or the credential to every
+repository reader. Staged paths fail while they can still be unstaged.
+Deployment runs check on the pushed master tree, so a draft-state push
+cannot deploy; the CI check workflow runs it on every push and pull
+request, so a draft-state branch fails before it can merge; and the tracked
+pre-push hook (.githooks/pre-push) runs it locally once enabled.
 
 Preview never writes the site tree and never needs a push. It assembles a
 disposable copy of the built site outside the repository with each selected
@@ -276,14 +281,23 @@ def _in_git_worktree():
     return any((parent / ".git").exists() for parent in (ROOT, *ROOT.parents))
 
 
-def require_no_tracked_draft_files():
-    """Fail when HEAD tracks readable draft content a push would distribute.
+def require_no_tracked_private_files():
+    """Fail when HEAD or the index carries content a push would distribute.
 
-    The filesystem rules cannot see this: a force-added .drafts/ file looks
-    like an ordinary local source, and draft HTML deleted from disk still
-    sits in the pushed tree. Outside a git worktree (or before the first
-    commit) there is no tracked tree to guard. Inside a worktree, a missing
-    git or an uninspectable tracked tree fails closed.
+    Guarded content is readable draft material (the .drafts/ store and
+    non-gate files under a draft's posts/<slug>/) and local credential
+    files (.env, .env.* and .htpasswd* at any depth, mirroring
+    .gitignore). The filesystem rules cannot see this: a force-added
+    .drafts/ file looks like an ordinary local source, and a staged file
+    deleted from disk still sits in the next commit. Staged violations
+    fail while the operator can still unstage them, judged against the
+    index manifest so a staged publish stays legitimate; tracked
+    violations fail because pushing HEAD hands them to every repository
+    reader. Outside a git worktree there is no tracked tree to guard,
+    and before the first commit only the index can carry guarded content
+    into a push. Inside a worktree, a missing git or an uninspectable
+    tracked tree or index fails closed. Each scan reports every
+    violation it finds, so one run names all the paths to fix.
     """
     if not _in_git_worktree():
         return
@@ -292,17 +306,102 @@ def require_no_tracked_draft_files():
             "git is required to inspect the tracked tree in this worktree; "
             "refusing to validate"
         )
+    prefix_bytes = _git_bytes("rev-parse", "--show-prefix")
+    if prefix_bytes is None:
+        raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
+    prefix = os.fsdecode(prefix_bytes).strip()
+
+    def site_path(raw_path):
+        path = os.fsdecode(raw_path)
+        if prefix:
+            if not path.startswith(prefix):
+                return None
+            return path[len(prefix):]
+        return path
+
+    def is_drafts_path(path):
+        return path == ".drafts" or path.startswith(".drafts/")
+
+    def is_credential_path(path):
+        name = path.rsplit("/", 1)[-1]
+        return (name == ".env" or name.startswith(".env.")
+                or name.startswith(".htpasswd"))
+
+    def draft_gate_violation(path, draft_slugs):
+        # The draft slug whose posts/<slug>/ gate this path sits beside.
+        parts = path.split("/")
+        if (len(parts) >= 3 and parts[0] == "posts"
+                and parts[1] in draft_slugs
+                and path != f"posts/{parts[1]}/.htaccess"):
+            return parts[1]
+        return None
+
+    def slugs_from(manifest):
+        data = load_manifest(FileSnapshot(MANIFEST, manifest, None))
+        return {post["slug"] for post in data["posts"]
+                if post["status"] == "draft"}
+
+    def require_no_staged_private_files():
+        # Catches what only the index carries. Where a HEAD scan ran
+        # first, a committed path keeps its tracked-file message, so
+        # this runs after it; before the first commit it is the only
+        # scan. Draft status comes from the index manifest (which
+        # equals HEAD's until a status change is staged).
+        staged_bytes = _git_bytes("ls-files", "--cached", "--full-name", "-z")
+        if staged_bytes is None:
+            raise InvalidSite("cannot inspect the staged tree; refusing to validate")
+        staged_manifest = _git_bytes("show", f":{prefix}posts.json")
+        if staged_manifest is None:
+            staged_manifest = _git_bytes("show", f"HEAD:{prefix}posts.json")
+        staged_slugs = (None if staged_manifest is None
+                        else slugs_from(staged_manifest))
+        violations = []
+        for raw_path in sorted(staged_bytes.split(b"\0")):
+            if not raw_path:
+                continue
+            path = site_path(raw_path)
+            if path is None:
+                continue
+            if is_drafts_path(path):
+                violations.append(
+                    f"{path}: staged draft file would be committed to the "
+                    "pushed tree; keep draft sources in the local, ignored "
+                    ".drafts/ store and unstage this path")
+            elif is_credential_path(path):
+                violations.append(
+                    f"{path}: staged credential file would be committed "
+                    "to the pushed tree; credentials stay local (see "
+                    ".gitignore) and the draft password file stays on "
+                    "the server; unstage this path")
+            elif staged_slugs is None:
+                parts = path.split("/")
+                if (len(parts) >= 3 and parts[0] == "posts"
+                        and path != f"posts/{parts[1]}/.htaccess"):
+                    violations.append(
+                        f"{path}: staged file has no manifest in the "
+                        "index or HEAD to name its draft status; "
+                        "refusing to validate")
+            else:
+                slug = draft_gate_violation(path, staged_slugs)
+                if slug is not None:
+                    violations.append(
+                        f"{path}: staged draft file would be committed to "
+                        f"the pushed tree; in the pushed tree a draft's "
+                        f"posts/{slug}/ may track only its .htaccess "
+                        "gate; unstage this path")
+        if violations:
+            raise InvalidSite("; ".join(violations))
+
     if _git_bytes("rev-parse", "--verify", "HEAD") is None:
         if _git_bytes("rev-parse", "--git-dir") is None:
             raise InvalidSite(
                 "cannot inspect the tracked tree at HEAD; refusing to validate"
             )
+        require_no_staged_private_files()
         return  # No commits yet: there is no tracked tree to push.
-    prefix_bytes = _git_bytes("rev-parse", "--show-prefix")
     tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", "HEAD")
-    if prefix_bytes is None or tracked_bytes is None:
+    if tracked_bytes is None:
         raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
-    prefix = os.fsdecode(prefix_bytes).strip()
     manifest_bytes = _git_bytes("show", f"HEAD:{prefix}posts.json")
     if manifest_bytes is None:
         tracked_text = os.fsdecode(tracked_bytes)
@@ -312,32 +411,37 @@ def require_no_tracked_draft_files():
                 f"HEAD:{prefix}posts.json: tracked site files have no manifest "
                 "at HEAD to name their draft status; refusing to validate"
             )
+        require_no_staged_private_files()
         return
-    head_data = load_manifest(FileSnapshot(MANIFEST, manifest_bytes, None))
-    draft_slugs = {post["slug"] for post in head_data["posts"]
-                   if post["status"] == "draft"}
+    draft_slugs = slugs_from(manifest_bytes)
+    violations = []
     for raw_path in sorted(tracked_bytes.split(b"\0")):
         if not raw_path:
             continue
-        path = os.fsdecode(raw_path)
-        if prefix:
-            if not path.startswith(prefix):
-                continue
-            path = path[len(prefix):]
-        if path == ".drafts" or path.startswith(".drafts/"):
-            raise InvalidSite(
+        path = site_path(raw_path)
+        if path is None:
+            continue
+        if is_drafts_path(path):
+            violations.append(
                 f"{path}: tracked draft file in HEAD would be pushed to "
                 "repository readers; keep draft sources in the local, ignored "
-                ".drafts/ store and remove this path from the pushed tree"
-            )
-        parts = path.split("/")
-        if (len(parts) >= 3 and parts[0] == "posts" and parts[1] in draft_slugs
-                and path != f"posts/{parts[1]}/.htaccess"):
-            raise InvalidSite(
-                f"{path}: tracked draft file in HEAD would be pushed to "
-                f"repository readers; in the pushed tree a draft's "
-                f"posts/{parts[1]}/ may track only its .htaccess gate"
-            )
+                ".drafts/ store and remove this path from the pushed tree")
+        elif is_credential_path(path):
+            violations.append(
+                f"{path}: tracked credential file in HEAD would be "
+                "pushed to repository readers; credentials stay local "
+                "(see .gitignore) and the draft password file stays on "
+                "the server; remove this path from the pushed tree")
+        else:
+            slug = draft_gate_violation(path, draft_slugs)
+            if slug is not None:
+                violations.append(
+                    f"{path}: tracked draft file in HEAD would be pushed to "
+                    f"repository readers; in the pushed tree a draft's "
+                    f"posts/{slug}/ may track only its .htaccess gate")
+    if violations:
+        raise InvalidSite("; ".join(violations))
+    require_no_staged_private_files()
 
 
 def unique_json_object(pairs):
@@ -1288,7 +1392,7 @@ class PostBoundaryValidator:
 
 def desired_plan(data, manifest, status_changed, relocate_slug=None):
     # All reads, validation and rendering finish before a caller can apply changes.
-    require_no_tracked_draft_files()
+    require_no_tracked_private_files()
     archive = FileSnapshot.read(ARCHIVE)
     pages = [(archive, archive_html(archive, data))]
     registered_slugs = {post["slug"] for post in data["posts"]}

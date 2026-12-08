@@ -45,6 +45,15 @@ Require valid-user
 """
 
 
+def git_env():
+    """Environment for test git calls: no inherited GIT_* or user config."""
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith("GIT_")}
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    return env
+
+
 class DisposableSite(unittest.TestCase):
     """Shared helpers for command-level tests on a disposable site tree."""
 
@@ -57,6 +66,7 @@ class DisposableSite(unittest.TestCase):
         self.write("posts.json", json.dumps(self.data, ensure_ascii=False) + "\n")
 
     def run_cli(self, *args, **options):
+        options.setdefault("env", git_env())
         return subprocess.run(
             [sys.executable, str(self.root / "tools" / "publish.py"), *args],
             cwd="/", capture_output=True, text=True, **options,
@@ -829,7 +839,8 @@ class PublishCommands(DisposableSite):
 
 
 class TrackedDraftGuard(DisposableSite):
-    """A committed (pushable) tree must never carry readable draft content."""
+    """A pushable tree - committed or only staged - must never carry
+    readable draft content or local credential files."""
 
     def setUp(self):
         git = shutil.which("git")
@@ -864,7 +875,7 @@ class TrackedDraftGuard(DisposableSite):
     def git_run(self, *args):
         result = subprocess.run(
             [self.git, "-C", str(self.root), *args],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=git_env(),
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
@@ -933,6 +944,60 @@ class TrackedDraftGuard(DisposableSite):
                 self.assertIn("posts/first/index.html", result.stderr)
                 self.assertIn("tracked draft file", result.stderr)
         self.assertEqual(self.snapshot(), before)
+
+    def test_staged_drafts_store_fails_check_before_commit(self):
+        # A force-added draft source must fail while it only sits in the
+        # index: that is exactly when the operator can still unstage it.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.git_run("add", "-f", ".drafts/first/index.html")
+        before = self.snapshot()
+        for args in [("check",), ("build",)]:
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                self.assertNotEqual(result.returncode, 0,
+                                    result.stdout + result.stderr)
+                self.assertIn(".drafts/first/index.html", result.stderr)
+                self.assertIn("staged draft file", result.stderr)
+                self.assertIn("unstage this path", result.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_committed_credentials_fail_check(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write(".htpasswd-drafts", "preview:$apr1$dummyhash\n")
+        self.write(".env", "DRAFT_PREVIEW_PASSWORD=dummy\n")
+        self.git_run("add", "-f", ".htpasswd-drafts", ".env")
+        for stage in ("staged", "committed"):
+            with self.subTest(stage=stage):
+                result = self.run_cli("check")
+                self.assertNotEqual(result.returncode, 0,
+                                    result.stdout + result.stderr)
+                self.assertIn(".htpasswd-drafts", result.stderr)
+            if stage == "staged":
+                self.git_run("commit", "-qm", "credentials")
+
+    def test_staged_posts_draft_content_fails_check_after_disk_delete(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/first/index.html", POST)
+        self.git_run("add", "posts/first/index.html")
+        (self.root / "posts/first/index.html").unlink()
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/first/index.html", result.stderr)
+        self.assertIn("staged draft file", result.stderr)
+
+    def test_staged_publish_passes_check(self):
+        # The staged scan judges draft status by the index manifest, so
+        # staging a publish (flipped manifest plus moved content) is
+        # legitimate and must not trip the draft-gate rule.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.assert_success("publish", "first")
+        self.git_run("add", "-A")
+        self.assert_success("check")
 
 
 class PreviewCommands(DisposableSite):
@@ -1176,18 +1241,31 @@ class PreviewCommands(DisposableSite):
 
 
 class DraftStoreIgnore(unittest.TestCase):
-    def test_drafts_directory_is_git_ignored_in_this_repository(self):
+    def assert_ignored(self, paths):
         git = shutil.which("git")
         if git is None or not (ROOT / ".git").exists():
             self.skipTest("requires a git checkout of this repository")
-        for path in [".drafts/any-draft/index.html", ".drafts/any-draft/hero.jpg"]:
+        for path in paths:
             with self.subTest(path=path):
                 result = subprocess.run(
                     [git, "-C", str(ROOT), "check-ignore", "-q", path],
-                    capture_output=True, text=True,
+                    capture_output=True, text=True, env=git_env(),
                 )
                 self.assertEqual(result.returncode, 0,
                                  f"{path} must stay out of git: " + result.stderr)
+
+    def test_drafts_directory_is_git_ignored_in_this_repository(self):
+        self.assert_ignored(
+            [".drafts/any-draft/index.html", ".drafts/any-draft/hero.jpg"])
+
+    def test_local_credentials_are_git_ignored_in_this_repository(self):
+        # Preview credentials (DRAFT_PREVIEW_PASSWORD in a dotenv file, a
+        # local copy of the server's draft password file) are local-only
+        # like draft sources: the repository is public, so committing one
+        # would hand the draft gate's credential to every reader.
+        self.assert_ignored(
+            [".env", ".env.local", ".htpasswd-drafts",
+             "posts/any-draft/.htpasswd"])
 
 
 if __name__ == "__main__":
