@@ -1,0 +1,25 @@
+#!/bin/sh
+# Refuse to push a tree the publisher rejects: readable draft content or
+# local credentials staged, tracked or in commits no remote has seen. The
+# publisher check validates the checked-out HEAD tree and the index, so
+# this hook only blesses pushes
+# whose pushed commits are all HEAD; any other ref is refused until it is
+# checked out (branch deletions, which push no tree, pass). Enable once
+# per clone with: git config core.hooksPath .githooks
+top=$(git rev-parse --show-toplevel) || exit 1
+head=$(git rev-parse --verify --quiet HEAD) || exit 1
+zero=0000000000000000000000000000000000000000
+status=0
+pushed_tree=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+    pushed_tree=1
+    commit=$(git rev-parse --verify --quiet "$local_sha^{commit}") || commit=""
+    if [ "$commit" != "$head" ]; then
+        echo "pre-push: refusing $local_ref: the draft guard validates only the checked-out HEAD tree; check out that branch and push again." >&2
+        status=1
+    fi
+done
+[ "$status" -eq 0 ] || exit 1
+[ "$pushed_tree" -eq 1 ] || exit 0
+exec python3 "$top/tools/publish.py" check

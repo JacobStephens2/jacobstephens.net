@@ -1,0 +1,35 @@
+name: Check jacobstephens.net
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: jacobstephens-net-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate site and refuse draft content
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tree
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # check validates the tree and refuses tracked draft content at
+      # HEAD, so a branch carrying readable drafts fails here, before it
+      # can merge to master. The deploy workflow keeps its own guard.
+      - name: Refuse draft-state trees
+        run: python3 tools/publish.py check
+
+      - name: Run the Python tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run the Node tests
+        run: node --test tests/test_theme.cjs tests/test_archive.cjs tests/test_chart_lightbox.cjs tests/test_trainer_progression.cjs

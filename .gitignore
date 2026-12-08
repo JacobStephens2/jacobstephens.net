@@ -52,6 +52,7 @@ typings/
 *.tgz
 
 # dotenv environment variable files
+.env
 .env.*
 
 # gatsby files
@@ -74,6 +75,13 @@ yarn-error.log
 
 # Working notes: kept locally, never served, not worth git weight
 .notes/
+
+# Draft post sources: readable drafts live only here, never in the pushed tree
+.drafts/
+
+# Draft gate credentials: the live file stays on the server at
+# /var/www/.htpasswd-drafts; a local copy must never enter the pushed tree
+.htpasswd*
 
 # Python bytecode
 __pycache__/

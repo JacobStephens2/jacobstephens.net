@@ -8,13 +8,34 @@ mod_alias applies them to the URL path; live-Apache behaviour is checked
 separately when the rules change.
 """
 
+import importlib.util
 from pathlib import Path
 import re
+import sys
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 HTACCESS = ROOT / ".htaccess"
+
+
+def _load_publisher():
+    spec = importlib.util.spec_from_file_location(
+        "publisher_for_preview_parity", ROOT / "tools" / "publish.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+PUBLISHER = _load_publisher()
+
+
+def preview_denied(url_path):
+    """Classify a URL the way _PreviewHandler does, from served segments."""
+    segments = [segment for segment in url_path.split("/") if segment]
+    normalized = "/" + "/".join(segments)
+    return PUBLISHER._PreviewHandler._preview_denied(normalized, segments)
 
 
 def denial_patterns():
@@ -50,6 +71,7 @@ class DotPathDenials(unittest.TestCase):
         "/.env",
         "/.notes",
         "/.notes/draft.md",
+        "/.drafts/some-draft/index.html",
         "/.htpasswd-drafts",
         "/posts/some-post/.htaccess",
         "/.well-known-evil/secret",
@@ -140,6 +162,39 @@ class PublishedPathsStillServe(unittest.TestCase):
         for url in self.SERVED:
             with self.subTest(url=url):
                 self.assertFalse(is_denied(url), url)
+
+
+class PreviewDenialParity(unittest.TestCase):
+    """The loopback preview handler mirrors the .htaccess denials above:
+    every URL Apache refuses here must also be refused by preview, and
+    every published path Apache serves must stay servable in preview."""
+
+    def test_preview_denies_every_apache_denied_url(self):
+        denied = (
+            *DotPathDenials.DENIED,
+            *TrackedNonPageDenials.DENIED,
+            "/posts/tigris-and-euphrates-scoring-rule/build_chart_data.py",
+            "/posts/some-post/.well-known/secret.txt",
+            "/.well-known/.git/config",
+        )
+        for url in denied:
+            with self.subTest(url=url):
+                self.assertTrue(preview_denied(url), url)
+        for path in sorted((ROOT / "tests").iterdir()):
+            if path.is_file():
+                url = "/tests/" + path.name
+                with self.subTest(url=url):
+                    self.assertTrue(preview_denied(url), url)
+        for path in sorted((ROOT / ".github").rglob("*")):
+            if path.is_file():
+                url = "/" + path.relative_to(ROOT).as_posix()
+                with self.subTest(url=url):
+                    self.assertTrue(preview_denied(url), url)
+
+    def test_preview_serves_every_published_url(self):
+        for url in PublishedPathsStillServe.SERVED:
+            with self.subTest(url=url):
+                self.assertFalse(preview_denied(url), url)
 
 
 if __name__ == "__main__":
