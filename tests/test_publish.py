@@ -45,6 +45,15 @@ Require valid-user
 """
 
 
+def git_env():
+    """Environment for test git calls: no inherited GIT_* or user config."""
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith("GIT_")}
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    return env
+
+
 class DisposableSite(unittest.TestCase):
     """Shared helpers for command-level tests on a disposable site tree."""
 
@@ -57,6 +66,7 @@ class DisposableSite(unittest.TestCase):
         self.write("posts.json", json.dumps(self.data, ensure_ascii=False) + "\n")
 
     def run_cli(self, *args, **options):
+        options.setdefault("env", git_env())
         return subprocess.run(
             [sys.executable, str(self.root / "tools" / "publish.py"), *args],
             cwd="/", capture_output=True, text=True, **options,
@@ -865,7 +875,7 @@ class TrackedDraftGuard(DisposableSite):
     def git_run(self, *args):
         result = subprocess.run(
             [self.git, "-C", str(self.root), *args],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=git_env(),
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
@@ -1239,7 +1249,7 @@ class DraftStoreIgnore(unittest.TestCase):
             with self.subTest(path=path):
                 result = subprocess.run(
                     [git, "-C", str(ROOT), "check-ignore", "-q", path],
-                    capture_output=True, text=True,
+                    capture_output=True, text=True, env=git_env(),
                 )
                 self.assertEqual(result.returncode, 0,
                                  f"{path} must stay out of git: " + result.stderr)

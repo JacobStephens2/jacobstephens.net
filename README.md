@@ -241,9 +241,11 @@ draft-state push to `master` stops it deploying, but the pushed commits have
 still been readable on GitHub since the moment they were pushed. Keeping
 drafts private is the pre-push discipline above, backed by the same `check`
 at three points: locally by the tracked pre-push hook (`.githooks/pre-push`,
-active after `git config core.hooksPath .githooks`; staged and tracked
-draft and credential paths fail), in `check.yml` on every push and pull
-request (tracked draft content at `HEAD` fails before a branch can merge),
+active after `git config core.hooksPath .githooks`; it validates pushes of
+the checked-out branch - staged and tracked draft and credential paths
+fail - and refuses other refs until they are checked out), in `check.yml`
+on every push and pull request (tracked draft content at `HEAD` fails
+before a branch can merge),
 and in `deploy.yml` on `master` before any deploy credential is touched.
 A direct push to `master` skips pull-request review; route site changes
 through a pull request so the CI guard runs before the merge.
@@ -259,6 +261,8 @@ Local guard setup (each clone):
 - [ ] Enable the tracked pre-push hook: `git config core.hooksPath .githooks`,
   then confirm `git config --get core.hooksPath` prints `.githooks`. Hooks
   are per-clone config, so a fresh clone has no local guard until this runs.
+  The hook validates the checked-out branch and refuses pushes of other
+  refs, so check a branch out before pushing it; branch deletions pass.
 
 Existing draft branches:
 
