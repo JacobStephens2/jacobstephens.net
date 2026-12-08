@@ -137,7 +137,7 @@ the slug to preview every draft with a local source; add `--port N` to pin
 the loopback port instead of an ephemeral one). Preview requires a built
 site, never writes the site tree and never needs a commit or push: it
 assembles a disposable copy of the site outside the repository - skipping
-files `.gitignore` marks local-only - with the draft
+files git's ignore rules mark local-only - with the draft
 materialized beside its generated `.htaccess` gate, serves it on loopback
 with equivalent Basic Auth (same realm and `X-Robots-Tag`), and deletes the
 copy when stopped. It prints a generated password unless

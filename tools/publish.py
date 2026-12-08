@@ -1710,6 +1710,38 @@ def _load_ignore_patterns(path, base):
     return patterns
 
 
+def _preview_shared_ignore_patterns():
+    """Ignore rules git applies repo-wide beyond .gitignore files.
+
+    $GIT_DIR/info/exclude and the excludes file (core.excludesFile,
+    default $XDG_CONFIG_HOME/git/ignore) mark files local-only exactly
+    like a .gitignore does, so a preview tree must skip those files
+    too. Git gives both sources lower precedence than any .gitignore
+    file, with info/exclude above the excludes file; loading them
+    first keeps that order in the last-match-wins scan. Outside a git
+    worktree neither source applies.
+    """
+    if not _in_git_worktree() or shutil.which("git") is None:
+        return []
+    configured = _git_bytes("config", "--path", "--get", "core.excludesFile")
+    configured_text = os.fsdecode(configured).strip() if configured else ""
+    if configured_text:
+        excludes = Path(configured_text).expanduser()
+    else:
+        xdg = os.environ.get("XDG_CONFIG_HOME")
+        config_home = Path(xdg).expanduser() if xdg else Path.home() / ".config"
+        excludes = config_home / "git" / "ignore"
+    patterns = _load_ignore_patterns(excludes, "")
+    info = _git_bytes("rev-parse", "--git-path", "info/exclude")
+    info_text = os.fsdecode(info).strip() if info else ""
+    if info_text:
+        info_path = Path(info_text)
+        if not info_path.is_absolute():
+            info_path = ROOT / info_path
+        patterns.extend(_load_ignore_patterns(info_path, ""))
+    return patterns
+
+
 def _preview_patterns_for(source, relative_dir, cache):
     """.gitignore rules for a preview-copy directory, so local-only files
     never enter a preview tree. Matching follows git's wildmatch rules
@@ -1727,7 +1759,9 @@ def _preview_patterns_for(source, relative_dir, cache):
         ancestors = [Path(".")] + [
             Path(*parts[: index + 1]) for index in range(len(parts))
         ]
-    patterns = []
+    if "\0shared" not in cache:
+        cache["\0shared"] = _preview_shared_ignore_patterns()
+    patterns = list(cache["\0shared"])
     for ancestor in ancestors:
         base = "" if ancestor == Path(".") else ancestor.as_posix()
         patterns.extend(

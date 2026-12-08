@@ -1182,6 +1182,36 @@ class PreviewCommands(DisposableSite):
         self.assertFalse((output / "nested/private.txt").exists())
         self.assertTrue((output / "nested/kept.txt").is_file())
 
+    def test_preview_output_excludes_git_shared_ignored_local_files(self):
+        # $GIT_DIR/info/exclude and the per-user excludes file mark
+        # files local-only exactly like a .gitignore; git would never
+        # stage them, so they must not enter a preview tree either.
+        git = shutil.which("git")
+        if git is None:
+            self.skipTest("requires git")
+        init = subprocess.run(
+            [git, "-C", str(self.root), "init", "-q"],
+            capture_output=True, text=True, env=git_env(),
+        )
+        self.assertEqual(init.returncode, 0, init.stdout + init.stderr)
+        (self.root / ".git" / "info" / "exclude").write_text(
+            "info-secret.pem\n", encoding="utf-8")
+        self.write("info-secret.pem", "SECRETKEY")
+        home = self.base / "preview-home"
+        excludes = home / ".config" / "git" / "ignore"
+        excludes.parent.mkdir(parents=True)
+        excludes.write_text("global-secret.pem\n", encoding="utf-8")
+        self.write("global-secret.pem", "SECRETKEY")
+        env = git_env()
+        env["HOME"] = str(home)
+        env["XDG_CONFIG_HOME"] = str(home / ".config")
+        output = self.base / "preview-out"
+        result = self.run_cli(
+            "preview", "first", "--output", str(output), env=env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse((output / "info-secret.pem").exists())
+        self.assertFalse((output / "global-secret.pem").exists())
+
     def test_preview_without_slug_materializes_local_drafts(self):
         output = self.base / "preview-all"
         self.assert_success("preview", "--output", str(output))
