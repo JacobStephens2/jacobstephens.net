@@ -101,6 +101,7 @@ class TrackedNonPageDenials(unittest.TestCase):
         "/posts/tigris-and-euphrates-scoring-rule/CONTEXT.md",
         "/README.md",
         "/CHANGELOG.md",
+        "/THREAT_MODEL.md",
         "/LICENSE",
         "/style",
         "/style/DESIGN.md",
