@@ -366,6 +366,17 @@ class PublishCommands(DisposableSite):
             drafts.chmod(0o755)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("is now", result.stdout)
+        self.assertTrue((self.root / "posts/first/.htaccess").is_file())
+        self.assertTrue((self.root / ".drafts/first").is_dir())
+
+        retry = self.assert_success("publish", "first")
+        self.assertEqual(retry.stdout.splitlines(), [
+            "  updated posts/first/.htaccess",
+            "  moved .drafts/first -> posts/first",
+            "first is now published",
+        ])
+        self.assertFalse((self.root / ".drafts/first").exists())
+        self.assert_success("check")
 
     def test_empty_draft_source_directory_is_treated_as_no_source(self):
         self.data["posts"][0]["status"] = "draft"
@@ -410,7 +421,18 @@ class PublishCommands(DisposableSite):
         self.assert_success("draft", "first")
         (self.root / ".drafts/first/hero.jpg").rename(
             self.root / "posts/first/hero.jpg")
-        self.assert_success("draft", "first")
+        manifest = self.root / "posts.json"
+        contents = manifest.read_bytes()
+        metadata = manifest.stat()
+        retry = self.assert_success("draft", "first")
+        self.assertEqual(retry.stdout.splitlines(), [
+            "  moved posts/first -> .drafts/first",
+            "first is now draft",
+        ])
+        self.assertEqual(manifest.read_bytes(), contents)
+        after = manifest.stat()
+        self.assertEqual((after.st_ino, after.st_mtime_ns, after.st_mode),
+                         (metadata.st_ino, metadata.st_mtime_ns, metadata.st_mode))
         self.assertTrue((self.root / ".drafts/first/hero.jpg").exists())
         self.assertEqual(
             [p.name for p in (self.root / "posts/first").iterdir()],
@@ -1218,12 +1240,36 @@ class PreviewCommands(DisposableSite):
         self.assertTrue((output / "posts/first/index.html").is_file())
 
     def test_preview_requires_a_built_site(self):
-        self.write(".drafts/first/index.html", POST)  # drops the managed robots tag
-        output = self.base / "preview-stale"
-        result = self.run_cli("preview", "first", "--output", str(output))
-        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("build", result.stderr)
-        self.assertFalse((output / "posts/first/index.html").exists())
+        for stale_path, contents in [
+            (".drafts/first/index.html", POST),  # Drops the managed robots tag.
+            ("posts/second/.htaccess", GATE),  # An obsolete gate on a published post.
+        ]:
+            with self.subTest(stale_path=stale_path):
+                self.write(stale_path, contents)
+                before = self.snapshot()
+                check = self.run_cli("check")
+                self.assertNotEqual(check.returncode, 0, check.stdout + check.stderr)
+                self.assertEqual(check.stderr.splitlines(), [
+                    "ERROR: STALE: the site does not match posts.json:",
+                    f"  {stale_path}",
+                    "Run: python3 tools/publish.py build",
+                ])
+                self.assertEqual(self.snapshot(), before)
+
+                output = self.base / "preview-stale"
+                preview = self.run_cli("preview", "first", "--output", str(output))
+                self.assertNotEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+                self.assertIn("run python3 tools/publish.py build first", preview.stderr)
+                self.assertFalse(output.exists())
+                self.assertEqual(self.snapshot(), before)
+
+                build = self.assert_success("build")
+                self.assertIn(f"  updated {stale_path}", build.stdout)
+                self.assertFalse((self.root / "posts/second/.htaccess").exists())
+                self.assert_success("check")
+                self.assert_success("preview", "first", "--output", str(output))
+                self.assertTrue((output / "posts/first/index.html").is_file())
+                shutil.rmtree(output)
 
     def test_preview_rejects_published_unknown_and_sourceless_drafts(self):
         output = self.base / "preview-nope"

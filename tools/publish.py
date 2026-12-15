@@ -211,15 +211,49 @@ class Move:
             self.source.rmdir()
 
 
-@dataclass
-class Plan:
-    directories: list
-    changes: list
-    moves: list
-    removals: list
+@dataclass(frozen=True)
+class _StatusRequest:
+    slug: str
+    status: str
 
-    def stale(self):
-        return self.changes + self.removals
+
+@dataclass
+class _ReconciliationResult:
+    updated_paths: list[Path]
+    moved_paths: list[tuple[Path, Path]]
+
+
+@dataclass
+class _ReconciliationPlan:
+    """Validated operations shared by readiness checks and publishing commands."""
+
+    _directories: list[Path]
+    _writes: list[Change]
+    _moves: list[Move]
+    _removals: list[Change]
+
+    def _updated_paths(self):
+        return [change.original.path.relative_to(ROOT)
+                for change in self._writes + self._removals]
+
+    def _moved_paths(self):
+        return [(move.source.relative_to(ROOT), move.destination.relative_to(ROOT))
+                for move in self._moves]
+
+    def pending_paths(self) -> list[Path]:
+        # A directory creation always has a corresponding gate write.
+        return self._updated_paths() + [path for pair in self._moved_paths() for path in pair]
+
+    def apply(self) -> _ReconciliationResult:
+        for directory in self._directories:
+            directory.mkdir(parents=True, exist_ok=True)
+        for change in self._writes:
+            change.apply()
+        for move in self._moves:
+            move.apply()
+        for change in self._removals:
+            change.apply()
+        return _ReconciliationResult(self._updated_paths(), self._moved_paths())
 
 
 def directory_state(directory):
@@ -1507,9 +1541,20 @@ class PostBoundaryValidator:
             self._validate_document_relative(html_path, parsed.path, ref)
 
 
-def desired_plan(data, manifest, status_changed, relocate_slug=None):
+def _prepare_reconciliation(
+    loaded, manifest: FileSnapshot, request: _StatusRequest | None = None,
+) -> _ReconciliationPlan:
     # All reads, validation and rendering finish before a caller can apply changes.
     require_no_tracked_private_files()
+    data = loaded
+    if request is not None:
+        desired_posts = [
+            {**post, "status": request.status} if post["slug"] == request.slug else post
+            for post in loaded["posts"]
+        ]
+        if desired_posts != loaded["posts"]:
+            data = {**loaded, "posts": desired_posts}
+
     archive = FileSnapshot.read(ARCHIVE)
     pages = [(archive, archive_html(archive, data))]
     registered_slugs = {post["slug"] for post in data["posts"]}
@@ -1527,7 +1572,7 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
         draft_entries = draft_source_entries(slug)
         has_posts_page = post_entries is not None and "index.html" in post_entries
         has_draft_page = draft_entries is not None and "index.html" in draft_entries
-        relocating = relocate_slug == slug
+        relocating = request is not None and request.slug == slug
         move = None
         if relocating and draft and (has_posts_page or has_draft_page):
             # Finish a fresh move or one interrupted entry-by-entry: the
@@ -1553,7 +1598,11 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
                 move = Move(directory, draft_dir, remaining,
                             remove_source_dir=False)
             source_dir = directory if has_posts_page else draft_dir
-        elif relocating and not draft and (has_draft_page or not has_posts_page):
+        elif relocating and not draft and (
+            has_draft_page or not has_posts_page
+            # A failed draft-directory removal leaves the gate in place.
+            or (gate.contents is not None and draft_entries == [])
+        ):
             # Entries already beside the gate are the moved half of an
             # interrupted publish; merge the rest unless a name survived
             # on both sides.
@@ -1567,7 +1616,7 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
                     f"{collisions[0]!r} in both .drafts/{slug}/ and "
                     f"posts/{slug}/; refusing to overwrite either copy"
                 )
-            source_dir = draft_dir
+            source_dir = draft_dir if has_draft_page or not has_posts_page else directory
             move = Move(draft_dir, directory, remaining, remove_source_dir=True)
         elif draft:
             require_gate_only(directory, slug, post_entries)
@@ -1616,15 +1665,15 @@ def desired_plan(data, manifest, status_changed, relocate_slug=None):
                 ".htaccess and registered post files - register the post "
                 "in posts.json or keep its source in .drafts/"
             )
-    manifest_changes = []
-    if status_changed:
+    manifest_writes = []
+    if data is not loaded:
         serialized = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-        manifest_changes.append((manifest, serialized.encode("utf-8")))
-    return Plan(
-        directories=directories,
-        changes=changed_files(gates + pages + manifest_changes),
-        moves=moves,
-        removals=changed_files(removals),
+        manifest_writes.append((manifest, serialized.encode("utf-8")))
+    return _ReconciliationPlan(
+        _directories=directories,
+        _writes=changed_files(gates + pages + manifest_writes),
+        _moves=moves,
+        _removals=changed_files(removals),
     )
 
 
@@ -2000,8 +2049,7 @@ def serve_preview(destination, preview_slugs, port):
 
 
 def run_preview(data, manifest, index, slug, output, port):
-    plan = desired_plan(data, manifest, False)
-    if plan.stale() or plan.moves or plan.directories:
+    if _prepare_reconciliation(data, manifest).pending_paths():
         raise InvalidSite(
             "preview needs a built site; run python3 tools/publish.py build first"
         )
@@ -2092,11 +2140,14 @@ def main():
             print(f"        /posts/{post['slug']}/")
         return
 
-    if cmd in ("status", "draft", "publish") and slug not in index:
-        raise InvalidSite(f"unknown slug: {slug}")
-    if cmd == "status":
-        print(json.dumps(index[slug], indent=2))
-        return
+    request = None
+    if cmd in ("status", "draft", "publish"):
+        if slug is None or slug not in index:
+            raise InvalidSite(f"unknown slug: {slug}")
+        if cmd == "status":
+            print(json.dumps(index[slug], indent=2))
+            return
+        request = _StatusRequest(slug, "draft" if cmd == "draft" else "published")
     if cmd == "preview":
         preview_slug = None
         output = None
@@ -2137,42 +2188,25 @@ def main():
     if cmd not in ("build", "check", "draft", "publish"):
         sys.exit(__doc__)
 
-    status_changed = False
-    relocate_slug = None
-    if cmd in ("draft", "publish"):
-        status = "draft" if cmd == "draft" else "published"
-        status_changed = index[slug]["status"] != status
-        # The status commands also relocate a post whose manifest status and
-        # file location disagree (hand-edited manifest, interrupted move).
-        relocate_slug = slug
-        index[slug]["status"] = status
-    plan = desired_plan(data, manifest, status_changed, relocate_slug)
+    plan = _prepare_reconciliation(data, manifest, request)
     if cmd == "check":
-        stale = plan.stale()
+        stale = plan.pending_paths()
         if stale:
             raise InvalidSite(
                 "STALE: the site does not match posts.json:\n"
-                + "\n".join(f"  {change.original.path.relative_to(ROOT)}" for change in stale)
+                + "\n".join(f"  {path}" for path in stale)
                 + "\nRun: python3 tools/publish.py build"
             )
         print("site matches posts.json")
         return
 
-    for directory in plan.directories:
-        directory.mkdir(parents=True, exist_ok=True)
-    for change in plan.changes:
-        change.apply()
-    for move in plan.moves:
-        move.apply()
-    for change in plan.removals:
-        change.apply()
-    applied = plan.changes + plan.removals
-    lines = [f"  updated {change.original.path.relative_to(ROOT)}" for change in applied]
-    lines += [f"  moved {move.source.relative_to(ROOT)} -> {move.destination.relative_to(ROOT)}"
-              for move in plan.moves]
+    result = plan.apply()
+    lines = [f"  updated {path}" for path in result.updated_paths]
+    lines.extend(f"  moved {source} -> {destination}"
+                 for source, destination in result.moved_paths)
     print("\n".join(lines) or "  already up to date")
-    if cmd in ("draft", "publish"):
-        print(f"{slug} is now {index[slug]['status']}")
+    if request is not None:
+        print(f"{request.slug} is now {request.status}")
 
 
 if __name__ == "__main__":
