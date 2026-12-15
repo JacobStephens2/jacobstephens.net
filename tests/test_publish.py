@@ -366,6 +366,17 @@ class PublishCommands(DisposableSite):
             drafts.chmod(0o755)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("is now", result.stdout)
+        self.assertTrue((self.root / "posts/first/.htaccess").is_file())
+        self.assertTrue((self.root / ".drafts/first").is_dir())
+
+        retry = self.assert_success("publish", "first")
+        self.assertEqual(retry.stdout.splitlines(), [
+            "  updated posts/first/.htaccess",
+            "  moved .drafts/first -> posts/first",
+            "first is now published",
+        ])
+        self.assertFalse((self.root / ".drafts/first").exists())
+        self.assert_success("check")
 
     def test_empty_draft_source_directory_is_treated_as_no_source(self):
         self.data["posts"][0]["status"] = "draft"
@@ -406,28 +417,78 @@ class PublishCommands(DisposableSite):
     def test_draft_command_finishes_interrupted_move(self):
         # Simulate a move stopped entry-by-entry: index.html reached
         # .drafts/ but hero.jpg is still beside the gate in posts/.
+        self.write("posts/first/index.html", POST.replace("<p>", "<img src='hero.jpg'><p>"))
         self.write("posts/first/hero.jpg", "dummy asset")
         self.assert_success("draft", "first")
         (self.root / ".drafts/first/hero.jpg").rename(
             self.root / "posts/first/hero.jpg")
-        self.assert_success("draft", "first")
+        manifest = self.root / "posts.json"
+        contents = manifest.read_bytes()
+        metadata = manifest.stat()
+        retry = self.assert_success("draft", "first")
+        self.assertEqual(retry.stdout.splitlines(), [
+            "  moved posts/first -> .drafts/first",
+            "first is now draft",
+        ])
+        self.assertEqual(manifest.read_bytes(), contents)
+        after = manifest.stat()
+        self.assertEqual((after.st_ino, after.st_mtime_ns, after.st_mode),
+                         (metadata.st_ino, metadata.st_mtime_ns, metadata.st_mode))
         self.assertTrue((self.root / ".drafts/first/hero.jpg").exists())
         self.assertEqual(
             [p.name for p in (self.root / "posts/first").iterdir()],
             [".htaccess"])
         self.assert_success("check")
 
+    def test_draft_command_resumes_before_index_has_moved(self):
+        self.write("posts/first/index.html", POST.replace("<p>", "<img src='hero.jpg'><p>"))
+        self.write("posts/first/hero.jpg", "dummy asset")
+        self.assert_success("draft", "first")
+        (self.root / ".drafts/first/index.html").rename(
+            self.root / "posts/first/index.html")
+
+        retry = self.assert_success("draft", "first")
+        self.assertIn("  moved posts/first -> .drafts/first", retry.stdout)
+        self.assertTrue((self.root / ".drafts/first/index.html").is_file())
+        self.assert_success("check")
+
     def test_publish_command_finishes_interrupted_move(self):
         # hero.jpg reached posts/ but index.html is still in .drafts/.
+        self.write("posts/first/index.html", POST.replace("<p>", "<img src='hero.jpg'><p>"))
+        self.write("posts/first/hero.jpg", "dummy asset")
         self.assert_success("draft", "first")
-        self.write(".drafts/first/hero.jpg", "dummy asset")
         self.assert_success("publish", "first")
+        self.write("posts/first/.htaccess", GATE)
         (self.root / ".drafts/first").mkdir(parents=True)
         (self.root / "posts/first/index.html").rename(
             self.root / ".drafts/first/index.html")
+
+        self.write("posts/first/broken.html", POST.replace("<p>", "<img src='missing.jpg'><p>"))
+        self.assert_rejected_without_writes("publish", "first", message="broken.html")
+        (self.root / "posts/first/broken.html").unlink()
+
         self.assert_success("publish", "first")
         self.assertTrue((self.root / "posts/first/index.html").exists())
         self.assertTrue((self.root / "posts/first/hero.jpg").exists())
+        self.assert_success("check")
+
+    def test_publish_command_resumes_after_index_has_moved(self):
+        self.write("posts/first/z.txt", "last authored entry")
+        self.assert_success("draft", "first")
+        self.assert_success("publish", "first")
+        self.write("posts/first/.htaccess", GATE)
+        (self.root / ".drafts/first").mkdir(parents=True)
+        destination = self.root / "posts/first/z.txt"
+        destination.rename(self.root / ".drafts/first/z.txt")
+
+        self.write("posts/first/z.txt", "conflicting entry")
+        self.assert_rejected_without_writes("publish", "first", message="z.txt")
+        destination.unlink()
+
+        retry = self.assert_success("publish", "first")
+        self.assertIn("  moved .drafts/first -> posts/first", retry.stdout)
+        self.assertEqual(destination.read_text(), "last authored entry")
+        self.assertFalse((self.root / ".drafts/first").exists())
         self.assert_success("check")
 
     def test_split_move_with_name_collision_fails_without_writes(self):
@@ -443,6 +504,8 @@ class PublishCommands(DisposableSite):
         self.assert_success("build")
         self.write(".drafts/first/notes.txt", "dummy local notes")
         self.assert_success("check")
+        self.assert_success("publish", "first")
+        self.assertTrue((self.root / ".drafts/first/notes.txt").is_file())
 
     def test_empty_directory_under_draft_gate_passes_check(self):
         self.assert_success("draft", "first")
@@ -1218,12 +1281,36 @@ class PreviewCommands(DisposableSite):
         self.assertTrue((output / "posts/first/index.html").is_file())
 
     def test_preview_requires_a_built_site(self):
-        self.write(".drafts/first/index.html", POST)  # drops the managed robots tag
-        output = self.base / "preview-stale"
-        result = self.run_cli("preview", "first", "--output", str(output))
-        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("build", result.stderr)
-        self.assertFalse((output / "posts/first/index.html").exists())
+        for stale_path, contents in [
+            (".drafts/first/index.html", POST),  # Drops the managed robots tag.
+            ("posts/second/.htaccess", GATE),  # An obsolete gate on a published post.
+        ]:
+            with self.subTest(stale_path=stale_path):
+                self.write(stale_path, contents)
+                before = self.snapshot()
+                check = self.run_cli("check")
+                self.assertNotEqual(check.returncode, 0, check.stdout + check.stderr)
+                self.assertEqual(check.stderr.splitlines(), [
+                    "ERROR: STALE: the site does not match posts.json:",
+                    f"  {stale_path}",
+                    "Run: python3 tools/publish.py build",
+                ])
+                self.assertEqual(self.snapshot(), before)
+
+                output = self.base / "preview-stale"
+                preview = self.run_cli("preview", "first", "--output", str(output))
+                self.assertNotEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+                self.assertIn("run python3 tools/publish.py build first", preview.stderr)
+                self.assertFalse(output.exists())
+                self.assertEqual(self.snapshot(), before)
+
+                build = self.assert_success("build")
+                self.assertIn(f"  updated {stale_path}", build.stdout)
+                self.assertFalse((self.root / "posts/second/.htaccess").exists())
+                self.assert_success("check")
+                self.assert_success("preview", "first", "--output", str(output))
+                self.assertTrue((output / "posts/first/index.html").is_file())
+                shutil.rmtree(output)
 
     def test_preview_rejects_published_unknown_and_sourceless_drafts(self):
         output = self.base / "preview-nope"
