@@ -417,6 +417,7 @@ class PublishCommands(DisposableSite):
     def test_draft_command_finishes_interrupted_move(self):
         # Simulate a move stopped entry-by-entry: index.html reached
         # .drafts/ but hero.jpg is still beside the gate in posts/.
+        self.write("posts/first/index.html", POST.replace("<p>", "<img src='hero.jpg'><p>"))
         self.write("posts/first/hero.jpg", "dummy asset")
         self.assert_success("draft", "first")
         (self.root / ".drafts/first/hero.jpg").rename(
@@ -439,17 +440,55 @@ class PublishCommands(DisposableSite):
             [".htaccess"])
         self.assert_success("check")
 
+    def test_draft_command_resumes_before_index_has_moved(self):
+        self.write("posts/first/index.html", POST.replace("<p>", "<img src='hero.jpg'><p>"))
+        self.write("posts/first/hero.jpg", "dummy asset")
+        self.assert_success("draft", "first")
+        (self.root / ".drafts/first/index.html").rename(
+            self.root / "posts/first/index.html")
+
+        retry = self.assert_success("draft", "first")
+        self.assertIn("  moved posts/first -> .drafts/first", retry.stdout)
+        self.assertTrue((self.root / ".drafts/first/index.html").is_file())
+        self.assert_success("check")
+
     def test_publish_command_finishes_interrupted_move(self):
         # hero.jpg reached posts/ but index.html is still in .drafts/.
+        self.write("posts/first/index.html", POST.replace("<p>", "<img src='hero.jpg'><p>"))
+        self.write("posts/first/hero.jpg", "dummy asset")
         self.assert_success("draft", "first")
-        self.write(".drafts/first/hero.jpg", "dummy asset")
         self.assert_success("publish", "first")
+        self.write("posts/first/.htaccess", GATE)
         (self.root / ".drafts/first").mkdir(parents=True)
         (self.root / "posts/first/index.html").rename(
             self.root / ".drafts/first/index.html")
+
+        self.write("posts/first/broken.html", POST.replace("<p>", "<img src='missing.jpg'><p>"))
+        self.assert_rejected_without_writes("publish", "first", message="broken.html")
+        (self.root / "posts/first/broken.html").unlink()
+
         self.assert_success("publish", "first")
         self.assertTrue((self.root / "posts/first/index.html").exists())
         self.assertTrue((self.root / "posts/first/hero.jpg").exists())
+        self.assert_success("check")
+
+    def test_publish_command_resumes_after_index_has_moved(self):
+        self.write("posts/first/z.txt", "last authored entry")
+        self.assert_success("draft", "first")
+        self.assert_success("publish", "first")
+        self.write("posts/first/.htaccess", GATE)
+        (self.root / ".drafts/first").mkdir(parents=True)
+        destination = self.root / "posts/first/z.txt"
+        destination.rename(self.root / ".drafts/first/z.txt")
+
+        self.write("posts/first/z.txt", "conflicting entry")
+        self.assert_rejected_without_writes("publish", "first", message="z.txt")
+        destination.unlink()
+
+        retry = self.assert_success("publish", "first")
+        self.assertIn("  moved .drafts/first -> posts/first", retry.stdout)
+        self.assertEqual(destination.read_text(), "last authored entry")
+        self.assertFalse((self.root / ".drafts/first").exists())
         self.assert_success("check")
 
     def test_split_move_with_name_collision_fails_without_writes(self):
@@ -465,6 +504,8 @@ class PublishCommands(DisposableSite):
         self.assert_success("build")
         self.write(".drafts/first/notes.txt", "dummy local notes")
         self.assert_success("check")
+        self.assert_success("publish", "first")
+        self.assertTrue((self.root / ".drafts/first/notes.txt").is_file())
 
     def test_empty_directory_under_draft_gate_passes_check(self):
         self.assert_success("draft", "first")

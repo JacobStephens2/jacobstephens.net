@@ -1399,20 +1399,23 @@ def post_html_files(post_dir):
 
 
 class PostBoundaryValidator:
-    """Validate all HTML asset and link references inside one registered post directory."""
+    """Validate all HTML asset and link references in a registered post's tree."""
 
-    def __init__(self, post_dir, registered_slugs):
+    def __init__(self, post_dir, registered_slugs, split_dir=None):
         self.post_dir = post_dir
-        self.resolved_post_dir = post_dir.resolve()
+        self.split_dir = split_dir
+        self.resolved_dirs = {post_dir: post_dir.resolve()}
+        if split_dir is not None:
+            self.resolved_dirs[split_dir] = split_dir.resolve()
         self.slug = post_dir.name
         self.registered_slugs = registered_slugs
 
     def validate(self, root_page):
-        root_path = self.post_dir / "index.html"
-        for html_path in post_html_files(self.post_dir):
-            snapshot = root_page if html_path == root_path else FileSnapshot.read(html_path)
-            for ref in ReferenceParser(snapshot.text(), html_path).references:
-                self.validate_reference(html_path, ref)
+        for document_dir in self.resolved_dirs:
+            for html_path in post_html_files(document_dir):
+                snapshot = root_page if html_path == root_page.path else FileSnapshot.read(html_path)
+                for ref in ReferenceParser(snapshot.text(), html_path).references:
+                    self.validate_reference(html_path, document_dir, ref)
 
     def _resolve_segments(self, html_path, raw_url, raw_path, initial_parts=(), allow_escape=False):
         decoded = unquote(raw_path)
@@ -1432,7 +1435,16 @@ class PostBoundaryValidator:
         return parts, is_dir
 
     def _verify_post_target(self, html_path, parts, is_dir, allow_local_dir, raw_url):
-        candidate = self.post_dir
+        post_dir = self.post_dir
+        if self.split_dir is not None and parts and parts[0] != ".htaccess":
+            # Split moves merge whole top-level entries after checking collisions.
+            try:
+                (self.split_dir / parts[0]).lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                post_dir = self.split_dir
+        candidate = post_dir
         for part in parts:
             candidate = candidate / part
             if candidate.is_symlink():
@@ -1441,7 +1453,7 @@ class PostBoundaryValidator:
             resolved_candidate = candidate.resolve()
         except OSError as error:
             raise InvalidSite(f"{html_path}: invalid local target {raw_url!r}: {error}") from error
-        if not resolved_candidate.is_relative_to(self.resolved_post_dir):
+        if not resolved_candidate.is_relative_to(self.resolved_dirs[post_dir]):
             raise InvalidSite(f"{html_path}: target {raw_url!r} escapes /posts/{self.slug}/")
 
         try:
@@ -1497,14 +1509,14 @@ class PostBoundaryValidator:
                 return
         raise InvalidSite(f"{html_path}: reference {ref.url!r} escapes /posts/{self.slug}/")
 
-    def _validate_document_relative(self, html_path, raw_path, ref):
-        initial_parts = html_path.parent.relative_to(self.post_dir).parts
+    def _validate_document_relative(self, html_path, document_dir, raw_path, ref):
+        initial_parts = html_path.parent.relative_to(document_dir).parts
         parts, is_dir = self._resolve_segments(
             html_path, ref.url, raw_path, initial_parts=initial_parts, allow_escape=True,
         )
         self._verify_post_target(html_path, parts, is_dir, ref.allow_local_dir, ref.url)
 
-    def validate_reference(self, html_path, ref):
+    def validate_reference(self, html_path, document_dir, ref):
         url = preprocess_url(html_path, ref.url)
         if not url:
             if not ref.is_page_link:
@@ -1538,31 +1550,32 @@ class PostBoundaryValidator:
         if parsed.path.startswith("/"):
             self._validate_root_relative(html_path, parsed.path, ref)
         else:
-            self._validate_document_relative(html_path, parsed.path, ref)
+            self._validate_document_relative(html_path, document_dir, parsed.path, ref)
 
 
 def _prepare_reconciliation(
-    loaded, manifest: FileSnapshot, request: _StatusRequest | None = None,
+    original_manifest, manifest_snapshot: FileSnapshot, request: _StatusRequest | None = None,
 ) -> _ReconciliationPlan:
     # All reads, validation and rendering finish before a caller can apply changes.
     require_no_tracked_private_files()
-    data = loaded
+    desired_manifest = original_manifest
     if request is not None:
         desired_posts = [
             {**post, "status": request.status} if post["slug"] == request.slug else post
-            for post in loaded["posts"]
+            for post in original_manifest["posts"]
         ]
-        if desired_posts != loaded["posts"]:
-            data = {**loaded, "posts": desired_posts}
+        if desired_posts != original_manifest["posts"]:
+            desired_manifest = {**original_manifest, "posts": desired_posts}
+    status_changed = desired_manifest is not original_manifest
 
     archive = FileSnapshot.read(ARCHIVE)
-    pages = [(archive, archive_html(archive, data))]
-    registered_slugs = {post["slug"] for post in data["posts"]}
+    pages = [(archive, archive_html(archive, desired_manifest))]
+    registered_slugs = {post["slug"] for post in desired_manifest["posts"]}
     directories = []
     gates = []
     moves = []
     removals = []
-    for post in data["posts"]:
+    for post in desired_manifest["posts"]:
         slug = post["slug"]
         directory = POSTS / slug
         draft_dir = DRAFTS / slug
@@ -1573,17 +1586,20 @@ def _prepare_reconciliation(
         has_posts_page = post_entries is not None and "index.html" in post_entries
         has_draft_page = draft_entries is not None and "index.html" in draft_entries
         relocating = request is not None and request.slug == slug
+        # The gate survives until relocation finishes. With the requested
+        # status already saved, either half may hold the root page.
+        retrying_move = relocating and not status_changed and gate.contents is not None
         move = None
         if relocating and draft and (has_posts_page or has_draft_page):
             # Finish a fresh move or one interrupted entry-by-entry: the
             # entries still beside the gate merge into .drafts/ unless a
-            # name survived on both sides. A .drafts/ directory holding
-            # files but no post page is not a split move - it is an
-            # existing draft source the move must not absorb.
+            # name survived on both sides. With a fresh status change,
+            # existing files in a draft directory without a page are
+            # unrelated local files the move must not absorb.
             remaining = [name for name in (post_entries or [])
                          if name != ".htaccess"]
             if remaining:
-                if draft_entries and not has_draft_page:
+                if draft_entries and not has_draft_page and not retrying_move:
                     raise InvalidSite(
                         f"{draft_dir}: .drafts/{slug}/ already contains files; "
                         "refusing to overwrite an existing draft source"
@@ -1600,8 +1616,7 @@ def _prepare_reconciliation(
             source_dir = directory if has_posts_page else draft_dir
         elif relocating and not draft and (
             has_draft_page or not has_posts_page
-            # A failed draft-directory removal leaves the gate in place.
-            or (gate.contents is not None and draft_entries == [])
+            or (retrying_move and draft_entries is not None)
         ):
             # Entries already beside the gate are the moved half of an
             # interrupted publish; merge the rest unless a name survived
@@ -1631,13 +1646,16 @@ def _prepare_reconciliation(
                 )
             source_dir = directory
         if source_dir is not None:
-            if source_dir == draft_dir and ".htaccess" in (draft_entries or []):
+            split_dir = None
+            if move is not None and post_entries is not None and draft_entries is not None:
+                split_dir = draft_dir if source_dir == directory else directory
+            if draft_dir in (source_dir, split_dir) and ".htaccess" in (draft_entries or []):
                 raise InvalidSite(
                     f"{draft_dir}: draft gates are generated in posts/{slug}/; "
                     f"remove .drafts/{slug}/.htaccess"
                 )
             page = FileSnapshot.read(source_dir / "index.html")
-            PostBoundaryValidator(source_dir, registered_slugs).validate(page)
+            PostBoundaryValidator(source_dir, registered_slugs, split_dir).validate(page)
             pages.append((page, post_html(page, draft)))
         if move is not None:
             moves.append(move)
@@ -1666,9 +1684,9 @@ def _prepare_reconciliation(
                 "in posts.json or keep its source in .drafts/"
             )
     manifest_writes = []
-    if data is not loaded:
-        serialized = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-        manifest_writes.append((manifest, serialized.encode("utf-8")))
+    if status_changed:
+        serialized = json.dumps(desired_manifest, indent=2, ensure_ascii=False) + "\n"
+        manifest_writes.append((manifest_snapshot, serialized.encode("utf-8")))
     return _ReconciliationPlan(
         _directories=directories,
         _writes=changed_files(gates + pages + manifest_writes),
