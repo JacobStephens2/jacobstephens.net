@@ -318,6 +318,192 @@ def _in_git_worktree():
     return any((parent / ".git").exists() for parent in (ROOT, *ROOT.parents))
 
 
+@dataclass(frozen=True)
+class _TrackedViolation:
+    path: str
+    kind: str
+    slug: str | None
+
+
+def _guarded_path_kind(
+    path: str, status_by_slug: dict[str, str] | None,
+) -> tuple[str, str | None] | None:
+    """Return the guarded class and slug, if any, for a site-relative path.
+
+    With no manifest, fail closed on post files beyond the allowed loose
+    files and gate-shaped paths.
+    """
+    if path == ".drafts" or path.startswith(".drafts/"):
+        return ("drafts-store", None)
+    name = path.rsplit("/", 1)[-1]
+    if name == ".env" or name.startswith((".env.", ".htpasswd")):
+        return ("credential", None)
+    parts = path.split("/")
+    if parts[0] != "posts" or len(parts) < 2:
+        return None
+    if len(parts) == 2:
+        if parts[1] in POSTS_LOOSE_FILES:
+            return None
+        return ("posts-loose", None)
+    slug = parts[1]
+    if path == f"posts/{slug}/.htaccess":
+        # With a manifest, only registered posts may track a gate.
+        if status_by_slug is None or slug in status_by_slug:
+            return None
+        return ("posts-unregistered", slug)
+    if status_by_slug is None:
+        return ("posts-unknown", slug)
+    status = status_by_slug.get(slug)
+    if status == "published":
+        return None
+    if status == "draft":
+        return ("draft-post-content", slug)
+    return ("posts-unregistered", slug)
+
+
+_TRACKED_VIOLATION_MESSAGES = {
+    "drafts-store": {
+        "HEAD": (
+            "{path}: tracked draft file in HEAD would be pushed to "
+            "repository readers; keep draft sources in the local, ignored "
+            ".drafts/ store and remove this path from the pushed tree"
+        ),
+        "index": (
+            "{path}: staged draft file would be committed to the "
+            "pushed tree; keep draft sources in the local, ignored "
+            ".drafts/ store and unstage this path"
+        ),
+    },
+    "credential": {
+        "HEAD": (
+            "{path}: tracked credential file in HEAD would be "
+            "pushed to repository readers; credentials stay local "
+            "(see .gitignore) and the draft password file stays on "
+            "the server; remove this path from the pushed tree"
+        ),
+        "index": (
+            "{path}: staged credential file would be committed "
+            "to the pushed tree; credentials stay local (see "
+            ".gitignore) and the draft password file stays on "
+            "the server; unstage this path"
+        ),
+        "history": (
+            "{path}: credential file in unpushed commit {commit} would be pushed to repository "
+            "readers; remove it from that history before pushing"
+        ),
+    },
+    "draft-post-content": {
+        "HEAD": (
+            "{path}: tracked draft file in HEAD would be pushed to "
+            "repository readers; in the pushed tree a draft's "
+            "posts/{slug}/ may track only its .htaccess gate"
+        ),
+        "index": (
+            "{path}: staged draft file would be committed to "
+            "the pushed tree; in the pushed tree a draft's "
+            "posts/{slug}/ may track only its .htaccess "
+            "gate; unstage this path"
+        ),
+    },
+    "posts-unregistered": {
+        "HEAD": (
+            "{path}: tracked file in HEAD under posts/{slug}/ would "
+            "be pushed to repository readers, but no registered post "
+            "has that slug at HEAD; register the post or keep its "
+            "source in .drafts/{slug}/ and remove this path from "
+            "the pushed tree"
+        ),
+        "index": (
+            "{path}: staged file under posts/{slug}/ would be "
+            "committed to the pushed tree, but no registered post "
+            "has that slug in the index manifest; register the "
+            "post or keep its source in .drafts/{slug}/ and "
+            "unstage this path"
+        ),
+    },
+    "posts-loose": {
+        "HEAD": (
+            "{path}: tracked file in HEAD directly under posts/ "
+            "would be pushed to repository readers; posts/ may carry "
+            "only index.html, .htaccess and registered post files; "
+            "remove this path from the pushed tree"
+        ),
+        "index": (
+            "{path}: staged file directly under posts/ would be "
+            "committed to the pushed tree; posts/ may carry only "
+            "index.html, .htaccess and registered post files; "
+            "unstage this path"
+        ),
+    },
+    "posts-unknown": {
+        "index": (
+            "{path}: staged file has no manifest in the index or HEAD to name its draft status; "
+            "refusing to validate"
+        ),
+        "history": (
+            "{path}: file in unpushed commit {commit} has "
+            "no manifest in that commit to name its draft "
+            "status; refusing to validate"
+        ),
+    },
+    "head-manifest-missing": {
+        "HEAD": (
+            "HEAD:{path}: tracked site files have no manifest "
+            "at HEAD to name their draft status; refusing to validate"
+        ),
+    },
+}
+_UNPUSHED_DRAFT_MESSAGE = (
+    "{path}: draft file in unpushed commit {commit} would be pushed to repository "
+    "readers, even though the tip tree is clean; "
+    "remove it from that history before pushing"
+)
+
+
+def _format_tracked_violation(source: str, violation: _TrackedViolation) -> str:
+    messages = _TRACKED_VIOLATION_MESSAGES[violation.kind]
+    if source in ("HEAD", "index"):
+        message = messages[source]
+    else:
+        message = messages.get("history", _UNPUSHED_DRAFT_MESSAGE)
+    return message.format(path=violation.path, slug=violation.slug, commit=source[:12])
+
+
+def _inspect_tracked_snapshot(
+    source: str, prefix: str, path_bytes: bytes, manifest_bytes: bytes | None,
+) -> None:
+    """Validate the paths and effective manifest for HEAD, index, or a commit SHA."""
+    statuses = None
+    if manifest_bytes is not None:
+        manifest = load_manifest(FileSnapshot(MANIFEST, manifest_bytes, None))
+        statuses = {post["slug"]: post["status"] for post in manifest["posts"]}
+
+    missing_head_manifest = source == "HEAD" and manifest_bytes is None
+    violations = []
+    for raw_path in sorted(path_bytes.split(b"\0")):
+        if not raw_path:
+            continue
+        path = os.fsdecode(raw_path)
+        if not path.startswith(prefix):
+            continue
+        path = path[len(prefix):]
+        if missing_head_manifest:
+            if path.startswith(("posts/", ".drafts/")):
+                violation = _TrackedViolation(
+                    f"{prefix}posts.json", "head-manifest-missing", None,
+                )
+                raise InvalidSite(_format_tracked_violation(source, violation))
+            continue
+        found = _guarded_path_kind(path, statuses)
+        if found is not None:
+            kind, slug = found
+            violations.append(_TrackedViolation(path, kind, slug))
+    if violations:
+        raise InvalidSite("; ".join(
+            _format_tracked_violation(source, violation) for violation in violations
+        ))
+
+
 def require_no_tracked_private_files():
     """Fail when HEAD, the index or unpushed history would distribute drafts.
 
@@ -354,245 +540,44 @@ def require_no_tracked_private_files():
         raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
     prefix = os.fsdecode(prefix_bytes).strip()
 
-    def site_path(raw_path):
-        path = os.fsdecode(raw_path)
-        if prefix:
-            if not path.startswith(prefix):
-                return None
-            return path[len(prefix):]
-        return path
-
-    def is_drafts_path(path):
-        return path == ".drafts" or path.startswith(".drafts/")
-
-    def is_credential_path(path):
-        name = path.rsplit("/", 1)[-1]
-        return (name == ".env" or name.startswith(".env.")
-                or name.startswith(".htpasswd"))
-
-    def statuses_from(manifest):
-        data = load_manifest(FileSnapshot(MANIFEST, manifest, None))
-        return {post["slug"]: post["status"] for post in data["posts"]}
-
-    def guarded_kind(path, status_by_slug):
-        """The guarded class of a site path, or None when a push may carry it.
-
-        status_by_slug maps slug to manifest status, or is None when no
-        manifest is available to judge posts/ files by (fail closed on
-        anything under posts/ but a gate-shaped path).
-        Returns (kind, slug-or-None).
-        """
-        if is_drafts_path(path):
-            return ("drafts-store", None)
-        if is_credential_path(path):
-            return ("credential", None)
-        parts = path.split("/")
-        if parts[0] != "posts" or len(parts) < 2:
-            return None
-        if len(parts) == 2:
-            if parts[1] in POSTS_LOOSE_FILES:
-                return None
-            return ("posts-loose", None)
-        slug = parts[1]
-        if path == f"posts/{slug}/.htaccess":
-            # A registered post's gate, or a gate-shaped path no manifest
-            # is available to judge. An unregistered slug's gate is not.
-            if status_by_slug is None or slug in status_by_slug:
-                return None
-            return ("posts-unregistered", slug)
-        if status_by_slug is None:
-            return ("posts-unknown", slug)
-        status = status_by_slug.get(slug)
-        if status == "published":
-            return None
-        if status == "draft":
-            return ("draft-gate", slug)
-        return ("posts-unregistered", slug)
-
-    def require_no_staged_private_files():
-        # Catches what only the index carries. Where a HEAD scan ran
-        # first, a committed path keeps its tracked-file message, so
-        # this runs after it; before the first commit it is the only
-        # scan. Draft status comes from the index manifest (which
-        # equals HEAD's until a status change is staged).
-        staged_bytes = _git_bytes("ls-files", "--cached", "--full-name", "-z")
-        if staged_bytes is None:
-            raise InvalidSite("cannot inspect the staged tree; refusing to validate")
-        staged_manifest = _git_bytes("show", f":{prefix}posts.json")
-        if staged_manifest is None:
-            staged_manifest = _git_bytes("show", f"HEAD:{prefix}posts.json")
-        staged_statuses = (None if staged_manifest is None
-                           else statuses_from(staged_manifest))
-        violations = []
-        for raw_path in sorted(staged_bytes.split(b"\0")):
-            if not raw_path:
-                continue
-            path = site_path(raw_path)
-            if path is None:
-                continue
-            found = guarded_kind(path, staged_statuses)
-            if found is None:
-                continue
-            kind, slug = found
-            if kind == "drafts-store":
-                violations.append(
-                    f"{path}: staged draft file would be committed to the "
-                    "pushed tree; keep draft sources in the local, ignored "
-                    ".drafts/ store and unstage this path")
-            elif kind == "credential":
-                violations.append(
-                    f"{path}: staged credential file would be committed "
-                    "to the pushed tree; credentials stay local (see "
-                    ".gitignore) and the draft password file stays on "
-                    "the server; unstage this path")
-            elif kind == "posts-unknown":
-                violations.append(
-                    f"{path}: staged file has no manifest in the "
-                    "index or HEAD to name its draft status; "
-                    "refusing to validate")
-            elif kind == "draft-gate":
-                violations.append(
-                    f"{path}: staged draft file would be committed to "
-                    f"the pushed tree; in the pushed tree a draft's "
-                    f"posts/{slug}/ may track only its .htaccess "
-                    "gate; unstage this path")
-            elif kind == "posts-unregistered":
-                violations.append(
-                    f"{path}: staged file under posts/{slug}/ would be "
-                    "committed to the pushed tree, but no registered post "
-                    f"has that slug in the index manifest; register the "
-                    f"post or keep its source in .drafts/{slug}/ and "
-                    "unstage this path")
-            else:  # posts-loose
-                violations.append(
-                    f"{path}: staged file directly under posts/ would be "
-                    "committed to the pushed tree; posts/ may carry only "
-                    "index.html, .htaccess and registered post files; "
-                    "unstage this path")
-        if violations:
-            raise InvalidSite("; ".join(violations))
-
-    def require_no_unpushed_private_commits(head_sha):
-        # A push distributes every commit it carries, so a draft blob in
-        # an intermediate commit leaks even with a clean tip. Only
-        # commits no remote-tracking ref has seen can still be kept off
-        # the remote; already-pushed history is not rescanned.
-        commits_bytes = _git_bytes("rev-list", "HEAD", "--not", "--remotes")
-        if commits_bytes is None:
-            raise InvalidSite(
-                "cannot inspect unpushed history; refusing to validate")
-        for raw_sha in commits_bytes.splitlines():
-            sha = os.fsdecode(raw_sha).strip()
-            if not sha or sha == head_sha:
-                continue
-            tree_bytes = _git_bytes(
-                "ls-tree", "-r", "-z", "--name-only", sha)
-            if tree_bytes is None:
-                raise InvalidSite(
-                    "cannot inspect unpushed history; refusing to validate")
-            manifest = _git_bytes("show", f"{sha}:{prefix}posts.json")
-            statuses = (None if manifest is None
-                        else statuses_from(manifest))
-            violations = []
-            for raw_path in sorted(tree_bytes.split(b"\0")):
-                if not raw_path:
-                    continue
-                path = site_path(raw_path)
-                if path is None:
-                    continue
-                found = guarded_kind(path, statuses)
-                if found is None:
-                    continue
-                kind, slug = found
-                if kind == "credential":
-                    violations.append(
-                        f"{path}: credential file in unpushed commit "
-                        f"{sha[:12]} would be pushed to repository "
-                        "readers; remove it from that history before "
-                        "pushing")
-                elif kind == "posts-unknown":
-                    violations.append(
-                        f"{path}: file in unpushed commit {sha[:12]} has "
-                        "no manifest in that commit to name its draft "
-                        "status; refusing to validate")
-                else:
-                    violations.append(
-                        f"{path}: draft file in unpushed commit "
-                        f"{sha[:12]} would be pushed to repository "
-                        "readers, even though the tip tree is clean; "
-                        "remove it from that history before pushing")
-            if violations:
-                raise InvalidSite("; ".join(violations))
-
     head_bytes = _git_bytes("rev-parse", "--verify", "HEAD")
     if head_bytes is None:
         if _git_bytes("rev-parse", "--git-dir") is None:
             raise InvalidSite(
                 "cannot inspect the tracked tree at HEAD; refusing to validate"
             )
-        require_no_staged_private_files()
-        return  # No commits yet: there is no tracked tree to push.
-    tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", "HEAD")
-    if tracked_bytes is None:
-        raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
-    manifest_bytes = _git_bytes("show", f"HEAD:{prefix}posts.json")
-    if manifest_bytes is None:
-        tracked_text = os.fsdecode(tracked_bytes)
-        if any(path.startswith((f"{prefix}posts/", f"{prefix}.drafts/"))
-               for path in tracked_text.split("\0") if path):
-            raise InvalidSite(
-                f"HEAD:{prefix}posts.json: tracked site files have no manifest "
-                "at HEAD to name their draft status; refusing to validate"
-            )
-        require_no_staged_private_files()
-        require_no_unpushed_private_commits(
-            os.fsdecode(head_bytes).strip())
-        return
-    statuses = statuses_from(manifest_bytes)
-    violations = []
-    for raw_path in sorted(tracked_bytes.split(b"\0")):
-        if not raw_path:
+    else:
+        tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", "HEAD")
+        if tracked_bytes is None:
+            raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
+        head_manifest = _git_bytes("show", f"HEAD:{prefix}posts.json")
+        _inspect_tracked_snapshot("HEAD", prefix, tracked_bytes, head_manifest)
+
+    # Judge staged paths against staged statuses, including a staged publish.
+    staged_bytes = _git_bytes("ls-files", "--cached", "--full-name", "-z")
+    if staged_bytes is None:
+        raise InvalidSite("cannot inspect the staged tree; refusing to validate")
+    staged_manifest = _git_bytes("show", f":{prefix}posts.json")
+    if staged_manifest is None:
+        staged_manifest = _git_bytes("show", f"HEAD:{prefix}posts.json")
+    _inspect_tracked_snapshot("index", prefix, staged_bytes, staged_manifest)
+
+    if head_bytes is None:
+        return  # No commits yet: only the index can carry guarded paths.
+    head_sha = os.fsdecode(head_bytes).strip()
+    # Scan only history that no remote-tracking ref already carries.
+    commits_bytes = _git_bytes("rev-list", "HEAD", "--not", "--remotes")
+    if commits_bytes is None:
+        raise InvalidSite("cannot inspect unpushed history; refusing to validate")
+    for raw_sha in commits_bytes.splitlines():
+        sha = os.fsdecode(raw_sha).strip()
+        if not sha or sha == head_sha:
             continue
-        path = site_path(raw_path)
-        if path is None:
-            continue
-        found = guarded_kind(path, statuses)
-        if found is None:
-            continue
-        kind, slug = found
-        if kind == "drafts-store":
-            violations.append(
-                f"{path}: tracked draft file in HEAD would be pushed to "
-                "repository readers; keep draft sources in the local, ignored "
-                ".drafts/ store and remove this path from the pushed tree")
-        elif kind == "credential":
-            violations.append(
-                f"{path}: tracked credential file in HEAD would be "
-                "pushed to repository readers; credentials stay local "
-                "(see .gitignore) and the draft password file stays on "
-                "the server; remove this path from the pushed tree")
-        elif kind == "draft-gate":
-            violations.append(
-                f"{path}: tracked draft file in HEAD would be pushed to "
-                f"repository readers; in the pushed tree a draft's "
-                f"posts/{slug}/ may track only its .htaccess gate")
-        elif kind == "posts-unregistered":
-            violations.append(
-                f"{path}: tracked file in HEAD under posts/{slug}/ would "
-                "be pushed to repository readers, but no registered post "
-                f"has that slug at HEAD; register the post or keep its "
-                f"source in .drafts/{slug}/ and remove this path from "
-                "the pushed tree")
-        else:  # posts-loose (posts-unknown cannot occur: manifest known)
-            violations.append(
-                f"{path}: tracked file in HEAD directly under posts/ "
-                "would be pushed to repository readers; posts/ may carry "
-                "only index.html, .htaccess and registered post files; "
-                "remove this path from the pushed tree")
-    if violations:
-        raise InvalidSite("; ".join(violations))
-    require_no_staged_private_files()
-    require_no_unpushed_private_commits(os.fsdecode(head_bytes).strip())
+        tree_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", sha)
+        if tree_bytes is None:
+            raise InvalidSite("cannot inspect unpushed history; refusing to validate")
+        commit_manifest = _git_bytes("show", f"{sha}:{prefix}posts.json")
+        _inspect_tracked_snapshot(sha, prefix, tree_bytes, commit_manifest)
 
 
 def unique_json_object(pairs):
