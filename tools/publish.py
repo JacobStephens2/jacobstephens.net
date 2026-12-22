@@ -31,8 +31,8 @@ its gate and stays out of the listings; only publishing requires the source.
 Every reconciliation command also inspects the tracked tree at HEAD, the
 staged index and commits no remote-tracking ref has seen when run inside
 a git worktree: a .drafts/ path at any of those points, anything under
-posts/ beyond index.html, .htaccess, a published post's tree and a draft's
-lone gate, or a local credential file (.env, .env.* or .htpasswd*) fails
+posts/ beyond the regular files index.html and .htaccess, a published
+post's tree and a draft's lone gate, or a local credential file (.env, .env.* or .htpasswd*) fails
 before writes, because pushing would hand the draft or the credential to
 every repository reader - history included, not just the tip tree. Staged
 paths fail while they can still be unstaged.
@@ -77,6 +77,8 @@ POSTS = ROOT / "posts"
 DRAFTS = ROOT / ".drafts"
 # The only files allowed directly under posts/ beside registered posts.
 POSTS_LOOSE_FILES = frozenset({"index.html", ".htaccess"})
+# Git tree and index modes for regular files, not links or gitlinks.
+REGULAR_GIT_MODES = frozenset({"100644", "100755"})
 ROBOTS = '<meta name="robots" content="noindex, nofollow">'
 IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SAME_SITE_HOSTS = frozenset({"jacobstephens.net", "www.jacobstephens.net", "blog.stephens.page"})
@@ -327,11 +329,14 @@ class _TrackedViolation:
 
 def _guarded_path_kind(
     path: str, status_by_slug: dict[str, str] | None,
+    mode: str | None = None,
 ) -> tuple[str, str | None] | None:
     """Return the guarded class and slug, if any, for a site-relative path.
 
     With no manifest, fail closed on post files beyond the allowed loose
-    files and gate-shaped paths.
+    files and gate-shaped paths. When the git mode is known, an allowed
+    loose name carried as a link or gitlink is not the regular file it
+    names and fails too.
     """
     if path == ".drafts" or path.startswith(".drafts/"):
         return ("drafts-store", None)
@@ -343,6 +348,8 @@ def _guarded_path_kind(
         return None
     if len(parts) == 2:
         if parts[1] in POSTS_LOOSE_FILES:
+            if mode is not None and mode not in REGULAR_GIT_MODES:
+                return ("posts-loose-type", None)
             return None
         return ("posts-loose", None)
     slug = parts[1]
@@ -434,6 +441,30 @@ _TRACKED_VIOLATION_MESSAGES = {
             "index.html, .htaccess and registered post files; "
             "unstage this path"
         ),
+        "history": (
+            "{path}: loose file directly under posts/ in unpushed commit {commit} would be pushed to repository "
+            "readers; posts/ may carry only index.html, .htaccess and registered post files; "
+            "remove it from that history before pushing"
+        ),
+    },
+    "posts-loose-type": {
+        "HEAD": (
+            "{path}: tracked entry in HEAD directly under posts/ "
+            "is not a regular file; posts/ may carry only the regular "
+            "files index.html and .htaccess beside registered post "
+            "files; replace it with a regular file in the pushed tree"
+        ),
+        "index": (
+            "{path}: staged entry directly under posts/ is not a "
+            "regular file; posts/ may carry only the regular files "
+            "index.html and .htaccess beside registered post files; "
+            "unstage this path"
+        ),
+        "history": (
+            "{path}: entry directly under posts/ in unpushed commit {commit} is not a regular file; "
+            "posts/ may carry only the regular files index.html and .htaccess beside registered post files; "
+            "remove it from that history before pushing"
+        ),
     },
     "posts-unknown": {
         "index": (
@@ -479,10 +510,19 @@ def _inspect_tracked_snapshot(
         statuses = {post["slug"]: post["status"] for post in manifest["posts"]}
 
     missing_head_manifest = source == "HEAD" and manifest_bytes is None
-    violations = []
-    for raw_path in sorted(path_bytes.split(b"\0")):
-        if not raw_path:
+    # Records are git's "<mode> ...\t<path>" (ls-tree, ls-files -s); a
+    # path-only record carries no mode to judge an entry's type by.
+    entries = []
+    for record in path_bytes.split(b"\0"):
+        if not record:
             continue
+        metadata, separator, raw_path = record.partition(b"\t")
+        if separator:
+            entries.append((raw_path, os.fsdecode(metadata.split(b" ", 1)[0])))
+        else:
+            entries.append((record, None))
+    violations = []
+    for raw_path, mode in sorted(entries, key=lambda entry: entry[0]):
         path = os.fsdecode(raw_path)
         if not path.startswith(prefix):
             continue
@@ -494,7 +534,7 @@ def _inspect_tracked_snapshot(
                 )
                 raise InvalidSite(_format_tracked_violation(source, violation))
             continue
-        found = _guarded_path_kind(path, statuses)
+        found = _guarded_path_kind(path, statuses, mode)
         if found is not None:
             kind, slug = found
             violations.append(_TrackedViolation(path, kind, slug))
@@ -509,8 +549,8 @@ def require_no_tracked_private_files():
 
     Guarded content is readable draft material (the .drafts/ store and,
     judged as an allowlist, anything under posts/ that is not
-    posts/index.html, posts/.htaccess, a published post's tree or a
-    draft's lone .htaccess gate) and local credential files (.env,
+    posts/index.html or posts/.htaccess as a regular file, a published
+    post's tree or a draft's lone .htaccess gate) and local credential files (.env,
     .env.* and .htpasswd* at any depth, mirroring .gitignore). The
     filesystem rules cannot see this: a force-added .drafts/ file looks
     like an ordinary local source, and a staged file deleted from disk
@@ -547,14 +587,14 @@ def require_no_tracked_private_files():
                 "cannot inspect the tracked tree at HEAD; refusing to validate"
             )
     else:
-        tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", "HEAD")
+        tracked_bytes = _git_bytes("ls-tree", "-r", "-z", "HEAD")
         if tracked_bytes is None:
             raise InvalidSite("cannot inspect the tracked tree at HEAD; refusing to validate")
         head_manifest = _git_bytes("show", f"HEAD:{prefix}posts.json")
         _inspect_tracked_snapshot("HEAD", prefix, tracked_bytes, head_manifest)
 
     # Judge staged paths against staged statuses, including a staged publish.
-    staged_bytes = _git_bytes("ls-files", "--cached", "--full-name", "-z")
+    staged_bytes = _git_bytes("ls-files", "--cached", "--full-name", "-s", "-z")
     if staged_bytes is None:
         raise InvalidSite("cannot inspect the staged tree; refusing to validate")
     staged_manifest = _git_bytes("show", f":{prefix}posts.json")
@@ -573,7 +613,7 @@ def require_no_tracked_private_files():
         sha = os.fsdecode(raw_sha).strip()
         if not sha or sha == head_sha:
             continue
-        tree_bytes = _git_bytes("ls-tree", "-r", "-z", "--name-only", sha)
+        tree_bytes = _git_bytes("ls-tree", "-r", "-z", sha)
         if tree_bytes is None:
             raise InvalidSite("cannot inspect unpushed history; refusing to validate")
         commit_manifest = _git_bytes("show", f"{sha}:{prefix}posts.json")
@@ -1654,6 +1694,16 @@ def _prepare_reconciliation(
         candidate = POSTS / name
         if name in registered_slugs:
             continue
+        if name in POSTS_LOOSE_FILES:
+            if not stat.S_ISREG(candidate.lstat().st_mode):
+                raise InvalidSite(
+                    f"{candidate}: entry directly under posts/ is not a "
+                    "regular file; posts/ may carry only the regular "
+                    "files index.html and .htaccess beside registered "
+                    "post files - replace links and special files with "
+                    "the real file"
+                )
+            continue
         if (stat.S_ISDIR(candidate.lstat().st_mode)
                 or (candidate.is_symlink() and candidate.is_dir())):
             raise InvalidSite(
@@ -1661,13 +1711,12 @@ def _prepare_reconciliation(
                 f"site tree; register it in posts.json or keep its source "
                 f"in .drafts/{name}/"
             )
-        if name not in POSTS_LOOSE_FILES:
-            raise InvalidSite(
-                f"{candidate}: loose file directly under posts/ in the "
-                "committable site tree; posts/ may carry only index.html, "
-                ".htaccess and registered post files - register the post "
-                "in posts.json or keep its source in .drafts/"
-            )
+        raise InvalidSite(
+            f"{candidate}: loose file directly under posts/ in the "
+            "committable site tree; posts/ may carry only index.html, "
+            ".htaccess and registered post files - register the post "
+            "in posts.json or keep its source in .drafts/"
+        )
     manifest_writes = []
     if status_changed:
         serialized = json.dumps(desired_manifest, indent=2, ensure_ascii=False) + "\n"

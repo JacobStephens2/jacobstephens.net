@@ -159,7 +159,7 @@ nothing, and read the staged diff (`git diff --cached`): a draft commit may
 carry only the `posts.json` entry, generated listing changes and the
 generated `posts/<slug>/.htaccess` gate. `check` enforces it against staged,
 tracked and not-yet-pushed-history `.drafts/` paths, anything under `posts/`
-beyond `index.html`, `.htaccess`, a published post's tree and a draft's gate,
+beyond the regular files `index.html` and `.htaccess`, a published post's tree and a draft's gate,
 and local credential files: `.env`, `.env.*` and `.htpasswd*` are git-ignored and
 rejected by the same guard, and the live draft password file stays at
 `/var/www/.htpasswd-drafts` on the server. The tracked pre-push hook in
@@ -185,9 +185,10 @@ its following list as direct children. Keep exactly one
 one direct `<ul class="archive-list">`. Attribute order, quoting and whitespace
 may vary. The publisher replaces only list interiors and managed robots tags;
 headings, navigation, prose and styling stay authored. Unregistered directories
-and loose files under `posts/` fail every reconciliation command: readable post
-content belongs either to a registered post or in `.drafts/`, never loose in
-the committable tree.
+and loose files under `posts/` fail every reconciliation command, and the two
+loose files allowed there (`index.html` and `.htaccess`) must be regular files,
+not links or special files: readable post content belongs either to a
+registered post or in `.drafts/`, never loose in the committable tree.
 
 All reconciliation commands validate every registered post—including all HTML
 files and post-local asset and link boundaries under each registered post
@@ -227,7 +228,7 @@ touches any deploy credential, the workflow checks out the pushed tree and
 runs `python3 tools/publish.py check`. Inside a git worktree, `check` also
 inspects the tracked tree at `HEAD` (plus the staged index and commits no
 remote has seen) and fails when it carries readable draft content - a
-`.drafts/` path or anything under `posts/` beyond `index.html`, `.htaccess`,
+`.drafts/` path or anything under `posts/` beyond the regular files `index.html` and `.htaccess`,
 a published post's tree and a draft's lone gate - so a draft-state push to
 `master` fails in Actions instead of deploying. The workflow then connects to the production server with a
 deploy-only SSH key whose server-side entry is restricted to one forced
