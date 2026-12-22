@@ -1081,6 +1081,29 @@ class TrackedDraftGuard(DisposableSite):
             if stage == "staged":
                 self.git_run("commit", "-qm", "credentials")
 
+    def test_head_reports_all_findings_in_path_order_before_index(self):
+        self.write("posts/first/index.html", POST)
+        self.write(".env.head", "DRAFT_PREVIEW_PASSWORD=dummy\n")
+        self.git_run("add", "-A")
+        self.git_run("add", "-f", ".env.head")
+        self.git_run("commit", "-qm", "two guarded paths at HEAD")
+        self.git_run("rm", "-q", "--cached", ".env.head", "posts/first/index.html")
+        (self.root / "posts/first/index.html").unlink()
+        self.git_run("add", "-f", ".drafts/first/index.html")
+
+        before = self.snapshot()
+        result = self.run_cli("build")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr,
+                         "ERROR: .env.head: tracked credential file in HEAD would be "
+                         "pushed to repository readers; credentials stay local "
+                         "(see .gitignore) and the draft password file stays on "
+                         "the server; remove this path from the pushed tree; "
+                         "posts/first/index.html: tracked draft file in HEAD would be pushed to "
+                         "repository readers; in the pushed tree a draft's "
+                         "posts/first/ may track only its .htaccess gate\n")
+        self.assertEqual(self.snapshot(), before)
+
     def test_staged_posts_draft_content_fails_check_after_disk_delete(self):
         self.git_run("add", "-A")
         self.git_run("commit", "-qm", "gate only")
@@ -1142,6 +1165,41 @@ class TrackedDraftGuard(DisposableSite):
                             result.stdout + result.stderr)
         self.assertIn(".drafts/first/index.html", result.stderr)
         self.assertIn("unpushed commit", result.stderr)
+
+    def test_index_takes_precedence_over_ordered_unpushed_findings(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write(".env.history", "DRAFT_PREVIEW_PASSWORD=dummy\n")
+        self.git_run("add", "-f", ".env.history", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "two guarded paths in history")
+        commit = self.git_run("rev-parse", "HEAD").stdout.strip()[:12]
+        self.git_run("rm", "-q", "--cached", ".env.history", ".drafts/first/index.html")
+        self.git_run("commit", "-qm", "remove guarded paths at tip")
+        self.write(".env.index", "DRAFT_PREVIEW_PASSWORD=dummy\n")
+        self.git_run("add", "-f", ".env.index")
+
+        before = self.snapshot()
+        result = self.run_cli("build")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr,
+                         "ERROR: .env.index: staged credential file would be committed "
+                         "to the pushed tree; credentials stay local (see "
+                         ".gitignore) and the draft password file stays on "
+                         "the server; unstage this path\n")
+        self.assertEqual(self.snapshot(), before)
+
+        self.git_run("rm", "-q", "--cached", ".env.index")
+        result = self.run_cli("build")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr,
+                         f"ERROR: .drafts/first/index.html: draft file in unpushed commit "
+                         f"{commit} would be pushed to repository "
+                         "readers, even though the tip tree is clean; "
+                         "remove it from that history before pushing; "
+                         f".env.history: credential file in unpushed commit "
+                         f"{commit} would be pushed to repository "
+                         "readers; remove it from that history before pushing\n")
+        self.assertEqual(self.snapshot(), before)
 
     def test_history_already_on_a_remote_is_not_rescanned(self):
         # origin/master legitimately carries pre-.drafts history; only
