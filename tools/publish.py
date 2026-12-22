@@ -328,15 +328,14 @@ class _TrackedViolation:
 
 
 def _guarded_path_kind(
-    path: str, status_by_slug: dict[str, str] | None,
-    mode: str | None = None,
+    path: str, status_by_slug: dict[str, str] | None, mode: str,
 ) -> tuple[str, str | None] | None:
     """Return the guarded class and slug, if any, for a site-relative path.
 
     With no manifest, fail closed on post files beyond the allowed loose
-    files and gate-shaped paths. When the git mode is known, an allowed
-    loose name carried as a link or gitlink is not the regular file it
-    names and fails too.
+    files and gate-shaped paths. The git mode judges the entry type: an
+    allowed loose name carried as a link or gitlink is not the regular
+    file it names and fails too.
     """
     if path == ".drafts" or path.startswith(".drafts/"):
         return ("drafts-store", None)
@@ -348,7 +347,7 @@ def _guarded_path_kind(
         return None
     if len(parts) == 2:
         if parts[1] in POSTS_LOOSE_FILES:
-            if mode is not None and mode not in REGULAR_GIT_MODES:
+            if mode not in REGULAR_GIT_MODES:
                 return ("posts-loose-type", None)
             return None
         return ("posts-loose", None)
@@ -511,16 +510,18 @@ def _inspect_tracked_snapshot(
 
     missing_head_manifest = source == "HEAD" and manifest_bytes is None
     # Records are git's "<mode> ...\t<path>" (ls-tree, ls-files -s); a
-    # path-only record carries no mode to judge an entry's type by.
+    # record without the mode cannot vouch for an entry's type, so it
+    # fails closed like any other uninspectable tracked tree.
     entries = []
     for record in path_bytes.split(b"\0"):
         if not record:
             continue
         metadata, separator, raw_path = record.partition(b"\t")
-        if separator:
-            entries.append((raw_path, os.fsdecode(metadata.split(b" ", 1)[0])))
-        else:
-            entries.append((record, None))
+        if not separator:
+            raise InvalidSite(
+                "cannot inspect the tracked tree; refusing to validate"
+            )
+        entries.append((raw_path, os.fsdecode(metadata.split(b" ", 1)[0])))
     violations = []
     for raw_path, mode in sorted(entries, key=lambda entry: entry[0]):
         path = os.fsdecode(raw_path)
