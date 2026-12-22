@@ -357,107 +357,116 @@ def _guarded_path_kind(
     if status == "published":
         return None
     if status == "draft":
-        return ("draft-gate", slug)
+        return ("draft-post-content", slug)
     return ("posts-unregistered", slug)
 
 
-def _format_tracked_violation(source: str, violation: _TrackedViolation) -> str:
-    path, kind, slug = violation.path, violation.kind, violation.slug
-    if source == "HEAD":
-        if kind == "drafts-store":
-            return (
-                f"{path}: tracked draft file in HEAD would be pushed to "
-                "repository readers; keep draft sources in the local, ignored "
-                ".drafts/ store and remove this path from the pushed tree"
-            )
-        if kind == "credential":
-            return (
-                f"{path}: tracked credential file in HEAD would be "
-                "pushed to repository readers; credentials stay local "
-                "(see .gitignore) and the draft password file stays on "
-                "the server; remove this path from the pushed tree"
-            )
-        if kind == "draft-gate":
-            return (
-                f"{path}: tracked draft file in HEAD would be pushed to "
-                f"repository readers; in the pushed tree a draft's "
-                f"posts/{slug}/ may track only its .htaccess gate"
-            )
-        if kind == "posts-unregistered":
-            return (
-                f"{path}: tracked file in HEAD under posts/{slug}/ would "
-                "be pushed to repository readers, but no registered post "
-                f"has that slug at HEAD; register the post or keep its "
-                f"source in .drafts/{slug}/ and remove this path from "
-                "the pushed tree"
-            )
-        return (  # posts-loose
-            f"{path}: tracked file in HEAD directly under posts/ "
+_TRACKED_VIOLATION_MESSAGES = {
+    "drafts-store": {
+        "HEAD": (
+            "{path}: tracked draft file in HEAD would be pushed to "
+            "repository readers; keep draft sources in the local, ignored "
+            ".drafts/ store and remove this path from the pushed tree"
+        ),
+        "index": (
+            "{path}: staged draft file would be committed to the "
+            "pushed tree; keep draft sources in the local, ignored "
+            ".drafts/ store and unstage this path"
+        ),
+    },
+    "credential": {
+        "HEAD": (
+            "{path}: tracked credential file in HEAD would be "
+            "pushed to repository readers; credentials stay local "
+            "(see .gitignore) and the draft password file stays on "
+            "the server; remove this path from the pushed tree"
+        ),
+        "index": (
+            "{path}: staged credential file would be committed "
+            "to the pushed tree; credentials stay local (see "
+            ".gitignore) and the draft password file stays on "
+            "the server; unstage this path"
+        ),
+        "history": (
+            "{path}: credential file in unpushed commit {commit} would be pushed to repository "
+            "readers; remove it from that history before pushing"
+        ),
+    },
+    "draft-post-content": {
+        "HEAD": (
+            "{path}: tracked draft file in HEAD would be pushed to "
+            "repository readers; in the pushed tree a draft's "
+            "posts/{slug}/ may track only its .htaccess gate"
+        ),
+        "index": (
+            "{path}: staged draft file would be committed to "
+            "the pushed tree; in the pushed tree a draft's "
+            "posts/{slug}/ may track only its .htaccess "
+            "gate; unstage this path"
+        ),
+    },
+    "posts-unregistered": {
+        "HEAD": (
+            "{path}: tracked file in HEAD under posts/{slug}/ would "
+            "be pushed to repository readers, but no registered post "
+            "has that slug at HEAD; register the post or keep its "
+            "source in .drafts/{slug}/ and remove this path from "
+            "the pushed tree"
+        ),
+        "index": (
+            "{path}: staged file under posts/{slug}/ would be "
+            "committed to the pushed tree, but no registered post "
+            "has that slug in the index manifest; register the "
+            "post or keep its source in .drafts/{slug}/ and "
+            "unstage this path"
+        ),
+    },
+    "posts-loose": {
+        "HEAD": (
+            "{path}: tracked file in HEAD directly under posts/ "
             "would be pushed to repository readers; posts/ may carry "
             "only index.html, .htaccess and registered post files; "
             "remove this path from the pushed tree"
-        )
-    if source == "index":
-        if kind == "drafts-store":
-            return (
-                f"{path}: staged draft file would be committed to the "
-                "pushed tree; keep draft sources in the local, ignored "
-                ".drafts/ store and unstage this path"
-            )
-        if kind == "credential":
-            return (
-                f"{path}: staged credential file would be committed "
-                "to the pushed tree; credentials stay local (see "
-                ".gitignore) and the draft password file stays on "
-                "the server; unstage this path"
-            )
-        if kind == "posts-unknown":
-            return (
-                f"{path}: staged file has no manifest in the "
-                "index or HEAD to name its draft status; "
-                "refusing to validate"
-            )
-        if kind == "draft-gate":
-            return (
-                f"{path}: staged draft file would be committed to "
-                f"the pushed tree; in the pushed tree a draft's "
-                f"posts/{slug}/ may track only its .htaccess "
-                "gate; unstage this path"
-            )
-        if kind == "posts-unregistered":
-            return (
-                f"{path}: staged file under posts/{slug}/ would be "
-                "committed to the pushed tree, but no registered post "
-                f"has that slug in the index manifest; register the "
-                f"post or keep its source in .drafts/{slug}/ and "
-                "unstage this path"
-            )
-        return (  # posts-loose
-            f"{path}: staged file directly under posts/ would be "
+        ),
+        "index": (
+            "{path}: staged file directly under posts/ would be "
             "committed to the pushed tree; posts/ may carry only "
             "index.html, .htaccess and registered post files; "
             "unstage this path"
-        )
-    commit = source[:12]
-    if kind == "credential":
-        return (
-            f"{path}: credential file in unpushed commit "
-            f"{commit} would be pushed to repository "
-            "readers; remove it from that history before "
-            "pushing"
-        )
-    if kind == "posts-unknown":
-        return (
-            f"{path}: file in unpushed commit {commit} has "
+        ),
+    },
+    "posts-unknown": {
+        "index": (
+            "{path}: staged file has no manifest in the index or HEAD to name its draft status; "
+            "refusing to validate"
+        ),
+        "history": (
+            "{path}: file in unpushed commit {commit} has "
             "no manifest in that commit to name its draft "
             "status; refusing to validate"
-        )
-    return (
-        f"{path}: draft file in unpushed commit "
-        f"{commit} would be pushed to repository "
-        "readers, even though the tip tree is clean; "
-        "remove it from that history before pushing"
-    )
+        ),
+    },
+    "head-manifest-missing": {
+        "HEAD": (
+            "HEAD:{path}: tracked site files have no manifest "
+            "at HEAD to name their draft status; refusing to validate"
+        ),
+    },
+}
+_UNPUSHED_DRAFT_MESSAGE = (
+    "{path}: draft file in unpushed commit {commit} would be pushed to repository "
+    "readers, even though the tip tree is clean; "
+    "remove it from that history before pushing"
+)
+
+
+def _format_tracked_violation(source: str, violation: _TrackedViolation) -> str:
+    messages = _TRACKED_VIOLATION_MESSAGES[violation.kind]
+    if source in ("HEAD", "index"):
+        message = messages[source]
+    else:
+        message = messages.get("history", _UNPUSHED_DRAFT_MESSAGE)
+    return message.format(path=violation.path, slug=violation.slug, commit=source[:12])
 
 
 def _inspect_tracked_snapshot(
@@ -480,10 +489,10 @@ def _inspect_tracked_snapshot(
         path = path[len(prefix):]
         if missing_head_manifest:
             if path.startswith(("posts/", ".drafts/")):
-                raise InvalidSite(
-                    f"HEAD:{prefix}posts.json: tracked site files have no manifest "
-                    "at HEAD to name their draft status; refusing to validate"
+                violation = _TrackedViolation(
+                    f"{prefix}posts.json", "head-manifest-missing", None,
                 )
+                raise InvalidSite(_format_tracked_violation(source, violation))
             continue
         found = _guarded_path_kind(path, statuses)
         if found is not None:

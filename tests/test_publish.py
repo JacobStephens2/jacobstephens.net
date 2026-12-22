@@ -1015,8 +1015,10 @@ class TrackedDraftGuard(DisposableSite):
         self.git_run("commit", "-qm", "draft html, no manifest at HEAD")
         (self.root / "posts/first/index.html").unlink()
         result = self.run_cli("check")
-        self.assertNotEqual(result.returncode, 0,
-                            result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr,
+                         "ERROR: HEAD:posts.json: tracked site files have no manifest "
+                         "at HEAD to name their draft status; refusing to validate\n")
 
     def test_missing_git_fails_closed_inside_a_worktree(self):
         self.git_run("add", "-A")
