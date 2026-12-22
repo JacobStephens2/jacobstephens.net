@@ -2,6 +2,7 @@
 
 import base64
 import http.client
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -397,6 +398,64 @@ class PublishCommands(DisposableSite):
         self.assert_success("build")
         self.write("posts/secret.html", POST)
         self.assert_rejected_without_writes("check", message="secret.html")
+
+    def test_loose_symlink_under_posts_fails_check(self):
+        self.assert_success("build")
+        (self.root / "posts/leak.html").symlink_to("first/index.html")
+        self.assert_rejected_without_writes("check", message="leak.html")
+
+    def test_loose_dotfile_under_posts_fails_check(self):
+        self.assert_success("build")
+        self.write("posts/.secret.html", POST)
+        self.assert_rejected_without_writes("check", message=".secret.html")
+
+    def test_loose_special_file_under_posts_fails_check(self):
+        if not hasattr(os, "mkfifo"):
+            self.skipTest("requires os.mkfifo")
+        self.assert_success("build")
+        os.mkfifo(self.root / "posts/pipe")
+        self.assert_rejected_without_writes("check", message="pipe")
+
+    def test_posts_root_htaccess_symlink_fails_without_writes(self):
+        # The allowlisted name must not launder a link: posts/.htaccess
+        # beside the archive has to be the real regular file itself.
+        self.assert_success("build")
+        (self.root / "posts/.htaccess").symlink_to("first/index.html")
+        for args in [("check",), ("build",)]:
+            with self.subTest(args=args):
+                self.assert_rejected_without_writes(
+                    *args, message="not a regular file")
+
+    def test_posts_root_htaccess_special_file_fails_check(self):
+        if not hasattr(os, "mkfifo"):
+            self.skipTest("requires os.mkfifo")
+        self.assert_success("build")
+        os.mkfifo(self.root / "posts/.htaccess")
+        self.assert_rejected_without_writes(
+            "check", message="not a regular file")
+
+    def test_posts_root_index_symlink_fails_without_writes(self):
+        # The archive is the other allowlisted name: a link at
+        # posts/index.html is not the regular file it names either.
+        self.assert_success("build")
+        (self.root / "posts/index.html").unlink()
+        (self.root / "posts/index.html").symlink_to("first/index.html")
+        self.assert_rejected_without_writes(
+            "check", message="regular file")
+
+    def test_loose_file_under_posts_fails_every_reconciliation_command(self):
+        self.assert_success("build")
+        self.write("posts/secret.html", POST)
+        for args in [("draft", "first"), ("publish", "first")]:
+            with self.subTest(args=args):
+                self.assert_rejected_without_writes(
+                    *args, message="secret.html")
+        with tempfile.TemporaryDirectory() as output:
+            result = self.run_cli(
+                "preview", "--output", str(Path(output) / "tree"))
+            self.assertNotEqual(result.returncode, 0,
+                                result.stdout + result.stderr)
+            self.assertIn("secret.html", result.stderr)
 
     def test_draft_command_relocates_after_hand_flipped_manifest(self):
         self.assert_success("build")
@@ -1153,6 +1212,103 @@ class TrackedDraftGuard(DisposableSite):
                             result.stdout + result.stderr)
         self.assertIn("posts/secret.html", result.stderr)
 
+    def test_staged_loose_file_under_posts_fails_check_after_disk_delete(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/secret.html", POST)
+        self.git_run("add", "posts/secret.html")
+        (self.root / "posts/secret.html").unlink()
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/secret.html", result.stderr)
+        self.assertIn("staged file directly under posts/", result.stderr)
+
+    def test_loose_file_in_unpushed_history_fails_even_with_clean_tip(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        self.write("posts/secret.html", POST)
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "loose draft page")
+        self.git_run("rm", "-q", "posts/secret.html")
+        self.git_run("commit", "-qm", "remove at tip")
+        tracked = self.git_run("ls-tree", "-r", "--name-only", "HEAD").stdout
+        self.assertNotIn("posts/secret.html", tracked)
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/secret.html", result.stderr)
+        self.assertIn("loose file directly under posts/ in unpushed commit",
+                      result.stderr)
+
+    def test_head_posts_root_htaccess_symlink_fails_even_when_replaced_on_disk(self):
+        # A pushed tree may carry posts/.htaccess only as a regular
+        # file: a tracked link there points Apache outside the tree
+        # even when this working copy holds the real file again.
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        (self.root / "posts/.htaccess").symlink_to("second/index.html")
+        self.git_run("add", "posts/.htaccess")
+        self.git_run("commit", "-qm", "posts root htaccess link")
+        (self.root / "posts/.htaccess").unlink()
+        self.write("posts/.htaccess", "# Deny from all")
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/.htaccess", result.stderr)
+        self.assertIn("not a regular file", result.stderr)
+
+    def test_staged_posts_root_htaccess_symlink_fails_check_after_disk_replace(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        (self.root / "posts/.htaccess").symlink_to("second/index.html")
+        self.git_run("add", "posts/.htaccess")
+        (self.root / "posts/.htaccess").unlink()
+        self.write("posts/.htaccess", "# Deny from all")
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/.htaccess", result.stderr)
+        self.assertIn("staged entry directly under posts/", result.stderr)
+        self.assertIn("not a regular file", result.stderr)
+
+    def test_posts_root_htaccess_symlink_in_unpushed_history_fails_with_clean_tip(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        (self.root / "posts/.htaccess").symlink_to("second/index.html")
+        self.git_run("add", "posts/.htaccess")
+        self.git_run("commit", "-qm", "posts root htaccess link")
+        (self.root / "posts/.htaccess").unlink()
+        self.write("posts/.htaccess", "# Deny from all")
+        self.git_run("add", "posts/.htaccess")
+        self.git_run("commit", "-qm", "restore the regular file")
+        tip = self.git_run(
+            "ls-tree", "HEAD", "--", "posts/.htaccess").stdout
+        self.assertTrue(tip.startswith("100644 blob"), tip)
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/.htaccess", result.stderr)
+        self.assertIn("entry directly under posts/ in unpushed commit",
+                      result.stderr)
+        self.assertIn("not a regular file", result.stderr)
+
+    def test_head_posts_root_index_symlink_fails_even_when_replaced_on_disk(self):
+        self.git_run("add", "-A")
+        self.git_run("commit", "-qm", "gate only")
+        built_archive = (self.root / "posts/index.html").read_bytes()
+        (self.root / "posts/index.html").unlink()
+        (self.root / "posts/index.html").symlink_to("second/index.html")
+        self.git_run("add", "posts/index.html")
+        self.git_run("commit", "-qm", "archive link")
+        (self.root / "posts/index.html").unlink()
+        (self.root / "posts/index.html").write_bytes(built_archive)
+        result = self.run_cli("check")
+        self.assertNotEqual(result.returncode, 0,
+                            result.stdout + result.stderr)
+        self.assertIn("posts/index.html", result.stderr)
+        self.assertIn("not a regular file", result.stderr)
+
     def test_draft_content_in_unpushed_history_fails_even_with_clean_tip(self):
         self.git_run("add", "-A")
         self.git_run("commit", "-qm", "gate only")
@@ -1527,6 +1683,22 @@ class PreviewCommands(DisposableSite):
             process.stderr.close()
         self.assertEqual(process.returncode, 0)
         self.assertFalse(tree.exists(), "ephemeral preview tree must be removed")
+
+
+class TrackedSnapshotRecords(unittest.TestCase):
+    """A tracked record without git's mode cannot vouch for an
+    allowlisted posts-root file's type, so it refuses to validate."""
+
+    def test_path_only_tracked_record_fails_closed(self):
+        spec = importlib.util.spec_from_file_location(
+            "publisher_for_snapshot_records", SCRIPT)
+        publisher = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = publisher
+        spec.loader.exec_module(publisher)
+        manifest = json.dumps({"categories": {}, "posts": []}).encode()
+        with self.assertRaises(publisher.InvalidSite):
+            publisher._inspect_tracked_snapshot(
+                "index", "", b"posts/.htaccess\0", manifest)
 
 
 class DraftStoreIgnore(unittest.TestCase):
