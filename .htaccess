@@ -55,8 +55,6 @@ RewriteRule ^posts/custom-wordpress-theme-live-on-demo-website/?$ /posts/ [R=301
 # Redirect posts moved to stephens.page/blog, with their images and downloads
 RewriteRule ^posts/becoming-a-devops-engineer/?$ https://stephens.page/blog/becoming-a-devops-engineer/ [R=301,L]
 RewriteRule ^posts/becoming-a-devops-engineer/(.+)$ https://stephens.page/blog/becoming-a-devops-engineer/$1 [R=301,L]
-RewriteRule ^posts/on-my-skills-web-development-and-leisure/?$ https://stephens.page/blog/on-my-skills-web-development-and-leisure/ [R=301,L]
-RewriteRule ^posts/on-my-skills-web-development-and-leisure/(.+)$ https://stephens.page/blog/on-my-skills-web-development-and-leisure/$1 [R=301,L]
 RewriteRule ^posts/two-person-agile-product-development-flowchart/?$ https://stephens.page/blog/two-person-agile-product-development-flowchart/ [R=301,L]
 RewriteRule ^posts/two-person-agile-product-development-flowchart/(.+)$ https://stephens.page/blog/two-person-agile-product-development-flowchart/$1 [R=301,L]
 RewriteRule ^posts/mailer-for-agnes-irwin-future-owl-fly-by/?$ https://stephens.page/blog/mailer-for-agnes-irwin-future-owl-fly-by/ [R=301,L]

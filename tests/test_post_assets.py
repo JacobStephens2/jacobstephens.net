@@ -37,7 +37,6 @@ MIGRATED_POSTS = (
 # Posts that now live at stephens.page/blog under the same slug.
 MOVED_POSTS = (
     "becoming-a-devops-engineer",
-    "on-my-skills-web-development-and-leisure",
     "two-person-agile-product-development-flowchart",
     "mailer-for-agnes-irwin-future-owl-fly-by",
     "updating-biomass-controls-website",
