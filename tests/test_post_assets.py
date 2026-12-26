@@ -27,11 +27,7 @@ MIGRATED_POSTS = (
     "best-2-player-android-games",
     "pixel-10-pro-xl-case-choices",
     "mentor-collage",
-    "let-it-grow-banner",
     "custom-content-management-system",
-    "converting-my-book-of-the-churchs-year-into-a-coloring-book",
-    "montgomery-school-map",
-    "corsage-removal-with-photoshop",
 )
 
 # Posts that now live at stephens.page/blog under the same slug.
@@ -44,6 +40,10 @@ MOVED_POSTS = (
     "brandywine-oak-private-wealths-dynamic-content",
     "website-for-rose-river-way-studio",
     "comptia-a-it-technician-certification",
+    "let-it-grow-banner",
+    "converting-my-book-of-the-churchs-year-into-a-coloring-book",
+    "montgomery-school-map",
+    "corsage-removal-with-photoshop",
 )
 
 SOCIAL_META_POSTS = (
