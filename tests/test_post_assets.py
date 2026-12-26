@@ -27,17 +27,23 @@ MIGRATED_POSTS = (
     "best-2-player-android-games",
     "pixel-10-pro-xl-case-choices",
     "mentor-collage",
-    "two-person-agile-product-development-flowchart",
-    "mailer-for-agnes-irwin-future-owl-fly-by",
     "let-it-grow-banner",
     "custom-content-management-system",
     "converting-my-book-of-the-churchs-year-into-a-coloring-book",
+    "montgomery-school-map",
+    "corsage-removal-with-photoshop",
+)
+
+# Posts that now live at stephens.page/blog under the same slug.
+MOVED_POSTS = (
+    "becoming-a-devops-engineer",
+    "on-my-skills-web-development-and-leisure",
+    "two-person-agile-product-development-flowchart",
+    "mailer-for-agnes-irwin-future-owl-fly-by",
     "updating-biomass-controls-website",
     "e-commerce-site-for-kims-creations",
     "brandywine-oak-private-wealths-dynamic-content",
     "website-for-rose-river-way-studio",
-    "montgomery-school-map",
-    "corsage-removal-with-photoshop",
     "comptia-a-it-technician-certification",
 )
 
@@ -211,7 +217,8 @@ STEWARDGOODS_MIGRATED_ASSETS = {
 }
 for _slug, _assets in STEWARDGOODS_MIGRATED_ASSETS.items():
     for _rel in _assets:
-        EXPECTED_REDIRECTS[f"/static/stewardgoods/{_rel}"] = f"/posts/{_slug}/{Path(_rel).name}"
+        _home = "https://stephens.page/blog" if _slug in MOVED_POSTS else "/posts"
+        EXPECTED_REDIRECTS[f"/static/stewardgoods/{_rel}"] = f"{_home}/{_slug}/{Path(_rel).name}"
 
 REMOVED_UNREFERENCED_STEWARDGOODS = (
     "/static/stewardgoods/CertificateOfCompletion_Become-a-DevOps-Engineer.pdf",
@@ -382,12 +389,25 @@ class PostAssetColocationTests(unittest.TestCase):
                 actual_target = resolve_redirect(rules, old_path)
                 self.assertEqual(actual_target, expected_target)
                 # A draft keeps its redirect, but its assets are not in the tree.
-                if expected_target.split("/")[2] in published:
+                # A moved post's assets are on stephens.page.
+                if expected_target.startswith("/posts/") and expected_target.split("/")[2] in published:
                     self.assertTrue((ROOT / expected_target.lstrip("/")).is_file())
 
         for old_path in REMOVED_UNREFERENCED_STEWARDGOODS:
             with self.subTest(unreferenced_path=old_path):
                 self.assertIsNone(resolve_redirect(rules, old_path))
+
+    def test_moved_posts_redirect_to_stephens_page_and_leave_no_copy(self):
+        rules = parse_301_rewrite_rules(HTACCESS.read_text(encoding="utf-8"))
+        registered = {post["slug"] for post in json.loads(MANIFEST.read_text(encoding="utf-8"))["posts"]}
+        for slug in MOVED_POSTS:
+            with self.subTest(slug=slug):
+                target = f"https://stephens.page/blog/{slug}/"
+                self.assertEqual(resolve_redirect(rules, f"/posts/{slug}/"), target)
+                self.assertEqual(resolve_redirect(rules, f"/posts/{slug}"), target)
+                self.assertEqual(resolve_redirect(rules, f"/posts/{slug}/image.png"), target + "image.png")
+                self.assertNotIn(slug, registered)
+                self.assertFalse((ROOT / "posts" / slug).exists())
 
 
 if __name__ == "__main__":

@@ -2,9 +2,7 @@
   "categories": {
     "short-story": "Short Story",
     "web-development": "Web Development",
-    "workflows": "Workflows",
     "graphic-design": "Graphic Design",
-    "e-commerce": "E-commerce",
     "general": "General",
     "essay": "Essay",
     "research-paper": "Research Paper",
@@ -115,49 +113,9 @@
       "status": "published"
     },
     {
-      "slug": "becoming-a-devops-engineer",
-      "title": "Learning DevOps",
-      "date": "October 24, 2021",
-      "categories": [
-        "web-development",
-        "handwritten"
-      ],
-      "status": "draft"
-    },
-    {
-      "slug": "on-my-skills-web-development-and-leisure",
-      "title": "On My Web Development Skills, History with WordPress, and Leisure",
-      "date": "October 23, 2021",
-      "categories": [
-        "web-development",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
       "slug": "mentor-collage",
       "title": "Mentor Collage",
       "date": "September 27, 2021",
-      "categories": [
-        "graphic-design",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
-      "slug": "two-person-agile-product-development-flowchart",
-      "title": "Two Person Agile Product Development Flowchart",
-      "date": "July 3, 2021",
-      "categories": [
-        "workflows",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
-      "slug": "mailer-for-agnes-irwin-future-owl-fly-by",
-      "title": "Mailer for Agnes Irwin: Future Owl Fly By",
-      "date": "January 14, 2021",
       "categories": [
         "graphic-design",
         "handwritten"
@@ -195,46 +153,6 @@
       "status": "published"
     },
     {
-      "slug": "updating-biomass-controls-website",
-      "title": "Updating Biomass Controls' Website",
-      "date": "July 10, 2020",
-      "categories": [
-        "web-development",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
-      "slug": "e-commerce-site-for-kims-creations",
-      "title": "E-commerce Site for Kim's Creations",
-      "date": "May 25, 2020",
-      "categories": [
-        "e-commerce",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
-      "slug": "brandywine-oak-private-wealths-dynamic-content",
-      "title": "Dynamic Content Added to Brandywine Oak Private Wealth's Home Page",
-      "date": "May 13, 2020",
-      "categories": [
-        "web-development",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
-      "slug": "website-for-rose-river-way-studio",
-      "title": "Website for Rose River Way Studio",
-      "date": "April 13, 2020",
-      "categories": [
-        "web-development",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
       "slug": "montgomery-school-map",
       "title": "Map for Montgomery School",
       "date": "January 30, 2020",
@@ -250,16 +168,6 @@
       "date": "January 29, 2020",
       "categories": [
         "graphic-design",
-        "handwritten"
-      ],
-      "status": "published"
-    },
-    {
-      "slug": "comptia-a-it-technician-certification",
-      "title": "CompTIA A+ IT Technician Certification",
-      "date": "November 29, 2017",
-      "categories": [
-        "general",
         "handwritten"
       ],
       "status": "published"
