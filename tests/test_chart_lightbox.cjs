@@ -1,10 +1,14 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
-const test = require('node:test');
+const nodeTest = require('node:test');
 const vm = require('node:vm');
 
-const post = path.join(__dirname, '../posts/us-divorce-and-marriage-rates-since-1980');
+// A draft's source sits in the git-ignored .drafts/, so a fresh clone has nothing to test.
+const post = ['../posts', '../.drafts']
+  .map(directory => path.join(__dirname, directory, 'us-divorce-and-marriage-rates-since-1980'))
+  .find(directory => existsSync(path.join(directory, 'index.html')));
+const test = (name, run) => nodeTest(name, { skip: !post && 'the post is a draft with no local source' }, run);
 const read = file => readFileSync(path.join(post, file), 'utf8');
 
 function attribute(markup, name) {
