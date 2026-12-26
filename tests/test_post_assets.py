@@ -282,6 +282,12 @@ def resolve_redirect(rules, url_path):
     return None
 
 
+def published_slugs():
+    """Slugs whose post tree is committed; a draft keeps only its gate in posts/."""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return {post["slug"] for post in manifest["posts"] if post["status"] == "published"}
+
+
 class PostAssetColocationTests(unittest.TestCase):
     def test_build_chart_data_check_and_rewrite_from_colocated_dir(self):
         self.assertTrue(CHART_SCRIPT.is_file(), f"missing {CHART_SCRIPT}")
@@ -332,14 +338,15 @@ class PostAssetColocationTests(unittest.TestCase):
             self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
 
     def test_migrated_posts_use_colocated_assets_and_remove_old_static_dirs(self):
-        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        for post in manifest["posts"]:
-            slug = post["slug"]
+        published = published_slugs()
+        for slug in sorted(published):
             with self.subTest(registered_slug=slug):
                 html_path = ROOT / "posts" / slug / "index.html"
                 self.assertNotIn("/static/", html_path.read_text(encoding="utf-8"))
 
         for slug in MIGRATED_POSTS:
+            if slug not in published:
+                continue
             with self.subTest(slug=slug):
                 html_path = ROOT / "posts" / slug / "index.html"
                 text = html_path.read_text(encoding="utf-8")
@@ -369,11 +376,14 @@ class PostAssetColocationTests(unittest.TestCase):
 
     def test_htaccess_301_redirects_cover_migrated_static_paths(self):
         rules = parse_301_rewrite_rules(HTACCESS.read_text(encoding="utf-8"))
+        published = published_slugs()
         for old_path, expected_target in EXPECTED_REDIRECTS.items():
             with self.subTest(old_path=old_path):
                 actual_target = resolve_redirect(rules, old_path)
                 self.assertEqual(actual_target, expected_target)
-                self.assertTrue((ROOT / expected_target.lstrip("/")).is_file())
+                # A draft keeps its redirect, but its assets are not in the tree.
+                if expected_target.split("/")[2] in published:
+                    self.assertTrue((ROOT / expected_target.lstrip("/")).is_file())
 
         for old_path in REMOVED_UNREFERENCED_STEWARDGOODS:
             with self.subTest(unreferenced_path=old_path):
