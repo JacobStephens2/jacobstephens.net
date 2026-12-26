@@ -113,6 +113,16 @@
       "status": "published"
     },
     {
+      "slug": "on-my-skills-web-development-and-leisure",
+      "title": "On My Web Development Skills, History with WordPress, and Leisure",
+      "date": "October 23, 2021",
+      "categories": [
+        "web-development",
+        "handwritten"
+      ],
+      "status": "draft"
+    },
+    {
       "slug": "mentor-collage",
       "title": "Mentor Collage",
       "date": "September 27, 2021",
