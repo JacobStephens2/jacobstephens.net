@@ -153,9 +153,39 @@
       "status": "published"
     },
     {
+      "slug": "on-adaptive-preference",
+      "title": "On Adaptive Preference",
+      "date": "March 18, 2016",
+      "categories": [
+        "essay",
+        "handwritten"
+      ],
+      "status": "published"
+    },
+    {
       "slug": "why-anti-cyrillic-croats-attack-serbian-language",
       "title": "Why Anti-Cyrillic Croats Attack Serbian Language",
       "date": "December 18, 2015",
+      "categories": [
+        "essay",
+        "handwritten"
+      ],
+      "status": "published"
+    },
+    {
+      "slug": "discerning-the-good-without-absolute-certainty",
+      "title": "Discerning the Good without Absolute Certainty: A Croat’s Journey to Needing a Serb",
+      "date": "November 29, 2015",
+      "categories": [
+        "essay",
+        "handwritten"
+      ],
+      "status": "published"
+    },
+    {
+      "slug": "the-first-weeks-of-the-balkans-semester-for-the-study-of-war-and-peace",
+      "title": "The First Weeks of the Balkans Semester for the Study of War and Peace",
+      "date": "November 6, 2015",
       "categories": [
         "essay",
         "handwritten"
@@ -178,6 +208,16 @@
       "date": "May 11, 2014",
       "categories": [
         "chemistry",
+        "handwritten"
+      ],
+      "status": "published"
+    },
+    {
+      "slug": "the-maple-tree-stood-at-the-gate",
+      "title": "The Maple Tree Stood at the Gate",
+      "date": "May 5, 2012",
+      "categories": [
+        "poetry",
         "handwritten"
       ],
       "status": "published"

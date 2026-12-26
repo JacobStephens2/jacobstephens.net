@@ -22,6 +22,9 @@ MIGRATED_POSTS = (
     "tigris-and-euphrates-scoring-rule",
     "on-sexuality-and-criminality",
     "why-anti-cyrillic-croats-attack-serbian-language",
+    "discerning-the-good-without-absolute-certainty",
+    "on-adaptive-preference",
+    "the-first-weeks-of-the-balkans-semester-for-the-study-of-war-and-peace",
     "finding-greener-alternatives-to-ap-chromatography-lab",
     "a-field-guide-to-interior-design-styles",
     "best-2-player-android-games",
@@ -65,7 +68,10 @@ REMOVED_STATIC_DIRS = (
     "4087dff12f43c8c90e67cfd39c185cdd",
     "48026830135942437af9f60db938d38c",
     "5b646d42c2bbc185b455bc4de1193c0a",
+    "23393ed4a065dc34281000d87d7717ca",
     "6344e9f96395a791b635f70f6077d13e",
+    "7f3bd742e30a83be7f1a4be53de4bab4",
+    "81f51fdad898e6fa38f296ad52500f1f",
     "71931b27e48aa0c824e29d669bcec443",
     "97ec2f2154fcdd3cacfbc20b04fbe0b8",
     "d25607e7a9ba260e44096fa7fea46552",
@@ -87,6 +93,12 @@ EXPECTED_REDIRECTS = {
         "/posts/on-sexuality-and-criminality/SOC411-Syllabus.pdf",
     "/static/0c7c64a5f5f92661d8d92a6d0700ad3d/Syllabus-SOC371.pdf":
         "/posts/why-anti-cyrillic-croats-attack-serbian-language/Syllabus-SOC371.pdf",
+    "/static/81f51fdad898e6fa38f296ad52500f1f/Syllabus-BAL338-War-and-Peace-2015-fall.pdf":
+        "/posts/discerning-the-good-without-absolute-certainty/Syllabus-BAL338-War-and-Peace-2015-fall.pdf",
+    "/static/23393ed4a065dc34281000d87d7717ca/SOC340-Syllabus-Spring-15.pdf":
+        "/posts/on-adaptive-preference/SOC340-Syllabus-Spring-15.pdf",
+    "/static/7f3bd742e30a83be7f1a4be53de4bab4/COR211-Syllabus-Spring-2016-Assignments.pdf":
+        "/posts/the-first-weeks-of-the-balkans-semester-for-the-study-of-war-and-peace/COR211-Syllabus-Spring-2016-Assignments.pdf",
 }
 
 CHROMATOGRAPHY_MIGRATED_ASSETS = [
