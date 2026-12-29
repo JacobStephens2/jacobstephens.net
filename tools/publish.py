@@ -1424,24 +1424,63 @@ def post_html_files(post_dir):
     return files
 
 
+@dataclass
+class _PostTree:
+    """One post's authored entries, possibly split across two directories."""
+
+    root_page: FileSnapshot
+    directories: tuple[Path, ...]
+    _owners: dict[str, Path]
+
+    @classmethod
+    def read(cls, root_dir, entries, move):
+        directories = (root_dir,)
+        if move is not None and move.source in entries and move.destination in entries:
+            collisions = sorted(set(move.names).intersection(entries[move.destination]))
+            if collisions:
+                raise InvalidSite(
+                    f"{move.destination}: interrupted move left {collisions[0]!r} in both "
+                    f"{move.source.relative_to(ROOT)}/ and {move.destination.relative_to(ROOT)}/; "
+                    "refusing to overwrite either copy"
+                )
+            other = move.destination if root_dir == move.source else move.source
+            directories += (other,)
+
+        slug = root_dir.name
+        draft_dir = DRAFTS / slug
+        if draft_dir in directories and ".htaccess" in entries.get(draft_dir, []):
+            raise InvalidSite(
+                f"{draft_dir}: draft gates are generated in posts/{slug}/; "
+                f"remove .drafts/{slug}/.htaccess"
+            )
+        owners = {name: owner for owner in directories for name in entries.get(owner, [])}
+        return cls(FileSnapshot.read(root_dir / "index.html"), directories, owners)
+
+    def target_directory(self, parts):
+        # Empty paths, the generated gate and unknown names follow the root page.
+        root = self.root_page.path.parent
+        return self._owners.get(parts[0], root) if parts else root
+
+    def documents(self):
+        for directory in self.directories:
+            for path in post_html_files(directory):
+                page = self.root_page if path == self.root_page.path else FileSnapshot.read(path)
+                yield page, path.relative_to(directory)
+
+
 class PostBoundaryValidator:
     """Validate all HTML asset and link references in a registered post's tree."""
 
-    def __init__(self, post_dir, registered_slugs, split_dir=None):
-        self.post_dir = post_dir
-        self.split_dir = split_dir
-        self.resolved_dirs = {post_dir: post_dir.resolve()}
-        if split_dir is not None:
-            self.resolved_dirs[split_dir] = split_dir.resolve()
-        self.slug = post_dir.name
+    def __init__(self, tree, registered_slugs):
+        self.tree = tree
+        self.resolved_dirs = {directory: directory.resolve() for directory in tree.directories}
+        self.slug = tree.root_page.path.parent.name
         self.registered_slugs = registered_slugs
 
-    def validate(self, root_page):
-        for document_dir in self.resolved_dirs:
-            for html_path in post_html_files(document_dir):
-                snapshot = root_page if html_path == root_page.path else FileSnapshot.read(html_path)
-                for ref in ReferenceParser(snapshot.text(), html_path).references:
-                    self.validate_reference(html_path, document_dir, ref)
+    def validate(self):
+        for page, relative_path in self.tree.documents():
+            for ref in ReferenceParser(page.text(), page.path).references:
+                self.validate_reference(page.path, relative_path, ref)
 
     def _resolve_segments(self, html_path, raw_url, raw_path, initial_parts=(), allow_escape=False):
         decoded = unquote(raw_path)
@@ -1461,15 +1500,7 @@ class PostBoundaryValidator:
         return parts, is_dir
 
     def _verify_post_target(self, html_path, parts, is_dir, allow_local_dir, raw_url):
-        post_dir = self.post_dir
-        if self.split_dir is not None and parts and parts[0] != ".htaccess":
-            # Split moves merge whole top-level entries after checking collisions.
-            try:
-                (self.split_dir / parts[0]).lstat()
-            except FileNotFoundError:
-                pass
-            else:
-                post_dir = self.split_dir
+        post_dir = self.tree.target_directory(parts)
         candidate = post_dir
         for part in parts:
             candidate = candidate / part
@@ -1535,14 +1566,13 @@ class PostBoundaryValidator:
                 return
         raise InvalidSite(f"{html_path}: reference {ref.url!r} escapes /posts/{self.slug}/")
 
-    def _validate_document_relative(self, html_path, document_dir, raw_path, ref):
-        initial_parts = html_path.parent.relative_to(document_dir).parts
+    def _validate_document_relative(self, html_path, relative_path, raw_path, ref):
         parts, is_dir = self._resolve_segments(
-            html_path, ref.url, raw_path, initial_parts=initial_parts, allow_escape=True,
+            html_path, ref.url, raw_path, initial_parts=relative_path.parent.parts, allow_escape=True,
         )
         self._verify_post_target(html_path, parts, is_dir, ref.allow_local_dir, ref.url)
 
-    def validate_reference(self, html_path, document_dir, ref):
+    def validate_reference(self, html_path, relative_path, ref):
         url = preprocess_url(html_path, ref.url)
         if not url:
             if not ref.is_page_link:
@@ -1576,7 +1606,74 @@ class PostBoundaryValidator:
         if parsed.path.startswith("/"):
             self._validate_root_relative(html_path, parsed.path, ref)
         else:
-            self._validate_document_relative(html_path, document_dir, parsed.path, ref)
+            self._validate_document_relative(html_path, relative_path, parsed.path, ref)
+
+
+@dataclass
+class _PreparedPost:
+    gate: tuple[FileSnapshot, bytes | None]
+    directory: Path | None
+    page: tuple[FileSnapshot, bytes] | None
+    move: Move | None
+
+
+def _prepare_post(post, registered_slugs, previous_status=None) -> _PreparedPost:
+    """Validate one post and prepare its changes. Only the requested slug can move."""
+    slug = post["slug"]
+    directory = POSTS / slug
+    draft_dir = DRAFTS / slug
+    draft = post["status"] == "draft"
+    gate = FileSnapshot.read(directory / ".htaccess", optional=True)
+    post_entries = directory_state(directory)
+    draft_entries = draft_source_entries(slug)
+    entries = {}
+    if post_entries is not None:
+        entries[directory] = [name for name in post_entries if name != ".htaccess"]
+    if draft_entries is not None:
+        entries[draft_dir] = draft_entries
+    has_posts_page = "index.html" in entries.get(directory, [])
+    has_draft_page = "index.html" in entries.get(draft_dir, [])
+    requested = previous_status is not None
+    # A saved target status and surviving gate allow retries even after index.html moved.
+    retry = previous_status == post["status"] and gate.contents is not None
+    move = None
+    if requested and draft and (has_posts_page or has_draft_page):
+        root_dir = directory if has_posts_page else draft_dir
+        if entries.get(directory):
+            if draft_entries and not has_draft_page and not retry:
+                raise InvalidSite(
+                    f"{draft_dir}: .drafts/{slug}/ already contains files; "
+                    "refusing to overwrite an existing draft source"
+                )
+            move = Move(directory, draft_dir, entries[directory], remove_source_dir=False)
+    elif requested and not draft and (
+        has_draft_page or not has_posts_page or (retry and draft_entries is not None)
+    ):
+        root_dir = draft_dir if has_draft_page or not has_posts_page else directory
+        # A retry may only have the final rmdir left to do.
+        move = Move(draft_dir, directory, entries.get(draft_dir, []), remove_source_dir=True)
+    elif draft:
+        require_gate_only(directory, slug, post_entries)
+        root_dir = draft_dir if draft_entries else None
+    else:
+        if has_draft_page:
+            raise InvalidSite(
+                f"{draft_dir}: published post keeps a draft source in "
+                f".drafts/{slug}/; publish from it or remove it"
+            )
+        root_dir = directory
+
+    page = None
+    if root_dir is not None:
+        tree = _PostTree.read(root_dir, entries, move)
+        PostBoundaryValidator(tree, registered_slugs).validate()
+        page = (tree.root_page, post_html(tree.root_page, draft))
+    return _PreparedPost(
+        gate=(gate, DRAFT_HTACCESS.encode("utf-8") if draft else None),
+        directory=directory if draft and post_entries is None else None,
+        page=page,
+        move=move,
+    )
 
 
 def _prepare_reconciliation(
@@ -1601,96 +1698,19 @@ def _prepare_reconciliation(
     gates = []
     moves = []
     removals = []
-    for post in desired_manifest["posts"]:
-        slug = post["slug"]
-        directory = POSTS / slug
-        draft_dir = DRAFTS / slug
-        draft = post["status"] == "draft"
-        gate = FileSnapshot.read(directory / ".htaccess", optional=True)
-        post_entries = directory_state(directory)
-        draft_entries = draft_source_entries(slug)
-        has_posts_page = post_entries is not None and "index.html" in post_entries
-        has_draft_page = draft_entries is not None and "index.html" in draft_entries
-        relocating = request is not None and request.slug == slug
-        # The gate survives until relocation finishes. With the requested
-        # status already saved, either half may hold the root page.
-        retrying_move = relocating and not status_changed and gate.contents is not None
-        move = None
-        if relocating and draft and (has_posts_page or has_draft_page):
-            # Finish a fresh move or one interrupted entry-by-entry: the
-            # entries still beside the gate merge into .drafts/ unless a
-            # name survived on both sides. With a fresh status change,
-            # existing files in a draft directory without a page are
-            # unrelated local files the move must not absorb.
-            remaining = [name for name in (post_entries or [])
-                         if name != ".htaccess"]
-            if remaining:
-                if draft_entries and not has_draft_page and not retrying_move:
-                    raise InvalidSite(
-                        f"{draft_dir}: .drafts/{slug}/ already contains files; "
-                        "refusing to overwrite an existing draft source"
-                    )
-                collisions = sorted(set(remaining) & set(draft_entries or []))
-                if collisions:
-                    raise InvalidSite(
-                        f"{draft_dir}: interrupted move left "
-                        f"{collisions[0]!r} in both posts/{slug}/ and "
-                        f".drafts/{slug}/; refusing to overwrite either copy"
-                    )
-                move = Move(directory, draft_dir, remaining,
-                            remove_source_dir=False)
-            source_dir = directory if has_posts_page else draft_dir
-        elif relocating and not draft and (
-            has_draft_page or not has_posts_page
-            or (retrying_move and draft_entries is not None)
-        ):
-            # Entries already beside the gate are the moved half of an
-            # interrupted publish; merge the rest unless a name survived
-            # on both sides.
-            remaining = list(draft_entries or [])
-            existing = [name for name in (post_entries or [])
-                        if name != ".htaccess"]
-            collisions = sorted(set(remaining) & set(existing))
-            if collisions:
-                raise InvalidSite(
-                    f"{directory}: interrupted move left "
-                    f"{collisions[0]!r} in both .drafts/{slug}/ and "
-                    f"posts/{slug}/; refusing to overwrite either copy"
-                )
-            source_dir = draft_dir if has_draft_page or not has_posts_page else directory
-            move = Move(draft_dir, directory, remaining, remove_source_dir=True)
-        elif draft:
-            require_gate_only(directory, slug, post_entries)
-            # An empty .drafts/<slug>/ holds no source; a nonempty one must
-            # carry a readable index.html or the read below fails.
-            source_dir = draft_dir if draft_entries else None
+    for original, post in zip(original_manifest["posts"], desired_manifest["posts"]):
+        requested = request is not None and request.slug == post["slug"]
+        prepared = _prepare_post(post, registered_slugs, original["status"] if requested else None)
+        if prepared.directory is not None:
+            directories.append(prepared.directory)
+        if prepared.page is not None:
+            pages.append(prepared.page)
+        if prepared.move is not None:
+            moves.append(prepared.move)
+        if prepared.gate[1] is None:
+            removals.append(prepared.gate)
         else:
-            if has_draft_page:
-                raise InvalidSite(
-                    f"{draft_dir}: published post keeps a draft source in "
-                    f".drafts/{slug}/; publish from it or remove it"
-                )
-            source_dir = directory
-        if source_dir is not None:
-            split_dir = None
-            if move is not None and post_entries is not None and draft_entries is not None:
-                split_dir = draft_dir if source_dir == directory else directory
-            if draft_dir in (source_dir, split_dir) and ".htaccess" in (draft_entries or []):
-                raise InvalidSite(
-                    f"{draft_dir}: draft gates are generated in posts/{slug}/; "
-                    f"remove .drafts/{slug}/.htaccess"
-                )
-            page = FileSnapshot.read(source_dir / "index.html")
-            PostBoundaryValidator(source_dir, registered_slugs, split_dir).validate(page)
-            pages.append((page, post_html(page, draft)))
-        if move is not None:
-            moves.append(move)
-        if draft:
-            gates.append((gate, DRAFT_HTACCESS.encode("utf-8")))
-            if post_entries is None:
-                directories.append(directory)
-        else:
-            removals.append((gate, None))
+            gates.append(prepared.gate)
     for name in directory_state(POSTS) or []:
         candidate = POSTS / name
         if name in registered_slugs:
