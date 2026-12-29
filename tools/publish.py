@@ -466,6 +466,10 @@ _TRACKED_VIOLATION_MESSAGES = {
         ),
     },
     "posts-unknown": {
+        "HEAD": (
+            "{path}: tracked file in HEAD has no manifest "
+            "at HEAD to name its draft status; refusing to validate"
+        ),
         "index": (
             "{path}: staged file has no manifest in the index or HEAD to name its draft status; "
             "refusing to validate"
@@ -474,12 +478,6 @@ _TRACKED_VIOLATION_MESSAGES = {
             "{path}: file in unpushed commit {commit} has "
             "no manifest in that commit to name its draft "
             "status; refusing to validate"
-        ),
-    },
-    "head-manifest-missing": {
-        "HEAD": (
-            "HEAD:{path}: tracked site files have no manifest "
-            "at HEAD to name their draft status; refusing to validate"
         ),
     },
 }
@@ -508,7 +506,6 @@ def _inspect_tracked_snapshot(
         manifest = load_manifest(FileSnapshot(MANIFEST, manifest_bytes, None))
         statuses = {post["slug"]: post["status"] for post in manifest["posts"]}
 
-    missing_head_manifest = source == "HEAD" and manifest_bytes is None
     # Records are git's "<mode> ...\t<path>" (ls-tree, ls-files -s); a
     # record without the mode cannot vouch for an entry's type, so it
     # fails closed like any other uninspectable tracked tree.
@@ -528,13 +525,6 @@ def _inspect_tracked_snapshot(
         if not path.startswith(prefix):
             continue
         path = path[len(prefix):]
-        if missing_head_manifest:
-            if path.startswith(("posts/", ".drafts/")):
-                violation = _TrackedViolation(
-                    f"{prefix}posts.json", "head-manifest-missing", None,
-                )
-                raise InvalidSite(_format_tracked_violation(source, violation))
-            continue
         found = _guarded_path_kind(path, statuses, mode)
         if found is not None:
             kind, slug = found
