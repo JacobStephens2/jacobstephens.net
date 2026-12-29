@@ -108,11 +108,14 @@ class PublishCommands(DisposableSite):
 
     def assert_rejected_without_writes(self, *args, message):
         before = self.snapshot()
+        paths = set(self.root.rglob("*"))
         result = self.run_cli(*args)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(message, result.stderr)
         self.assertNotIn("is now", result.stdout)
         self.assertEqual(self.snapshot(), before)
+        self.assertEqual(set(self.root.rglob("*")), paths)
+        return result
 
     def test_missing_post_fails_check_without_writes(self):
         # Use the old script's exact archive spelling to isolate its missing-file bug.
@@ -548,6 +551,70 @@ class PublishCommands(DisposableSite):
         self.assertIn("  moved .drafts/first -> posts/first", retry.stdout)
         self.assertEqual(destination.read_text(), "last authored entry")
         self.assertFalse((self.root / ".drafts/first").exists())
+        self.assert_success("check")
+
+    def test_draft_retry_with_links_across_split_post_tree(self):
+        self.assert_split_retry("draft", "posts/first", ".drafts/first")
+
+    def test_publish_retry_with_links_across_split_post_tree(self):
+        self.assert_split_retry("publish", ".drafts/first", "posts/first")
+
+    def assert_split_retry(self, command, source, destination):
+        self.write("posts/first/index.html", POST.replace(
+            "<p>", "<a href='guide/'>Guide</a><a href='/posts/first/guide/'>Guide</a><p>"))
+        self.write("posts/first/hero.jpg", "authored image")
+        self.write("posts/first/guide/index.html", POST.replace(
+            "<p>", "<img src='../hero.jpg'><img src='/posts/first/hero.jpg'>"
+            "<a href='../'>Home</a><a href='/posts/first/'>Home</a><p>"))
+        self.assert_success("draft", "first")
+        if command == "publish":
+            self.assert_success("publish", "first")
+        expected = self.snapshot()
+        manifest = self.root / "posts.json"
+        metadata = manifest.stat()
+
+        if command == "publish":
+            self.write("posts/first/.htaccess", GATE)
+            (self.root / source).mkdir()
+        image = self.root / destination / "hero.jpg"
+        guide = self.root / source / "guide"
+        (self.root / destination / "guide").rename(guide)
+
+        image.unlink()
+        failure = self.assert_rejected_without_writes(
+            command, "first", message=f"{source}/guide/index.html")
+        self.assertIn("missing post-local target '../hero.jpg'", failure.stderr)
+        image.write_bytes(expected[f"{destination}/hero.jpg"])
+
+        conflict = self.root / destination / "guide" / "notes.txt"
+        self.write(conflict, "different child")
+        self.assert_rejected_without_writes(
+            command, "first", message="interrupted move left 'guide' in both")
+        conflict.unlink()
+        conflict.parent.rmdir()
+
+        retry = self.assert_success(command, "first")
+        self.assertIn(f"  moved {source} -> {destination}", retry.stdout.splitlines())
+        self.assertEqual(self.snapshot(), expected)
+        after = manifest.stat()
+        self.assertEqual((after.st_ino, after.st_mtime_ns, after.st_mode),
+                         (metadata.st_ino, metadata.st_mtime_ns, metadata.st_mode))
+        if command == "draft":
+            self.assertEqual(list((self.root / source).iterdir()),
+                             [self.root / source / ".htaccess"])
+        else:
+            self.assertFalse((self.root / source).exists())
+        self.assert_success("check")
+
+    def test_publish_retry_removes_empty_draft_source(self):
+        self.assert_success("build")
+        self.write("posts/first/.htaccess", GATE)
+        source = self.root / ".drafts/first"
+        source.mkdir(parents=True)
+        retry = self.assert_success("publish", "first")
+        self.assertIn("  moved .drafts/first -> posts/first", retry.stdout.splitlines())
+        self.assertFalse(source.exists())
+        self.assertFalse((self.root / "posts/first/.htaccess").exists())
         self.assert_success("check")
 
     def test_split_move_with_name_collision_fails_without_writes(self):

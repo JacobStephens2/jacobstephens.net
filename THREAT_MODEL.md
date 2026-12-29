@@ -6,7 +6,7 @@ This states what jacobstephens.net protects, who can reach it, and which risks a
 
 - **The live site at https://jacobstephens.net.** Static HTML, CSS, JS and media served by Apache from `/var/www/jacobstephens.net`, which is a git checkout of `master` on Jacob's host (stephens.page). Apache honors `.htaccess` there (`AllowOverride All`), so the root `.htaccess` is part of the serving config. There is no server-side application code: the one tracked PHP file sits under `archived-posts/`, which `archived-posts/.htaccess` denies.
 - **Unpublished drafts.** Draft prose and assets live in `.drafts/<slug>/`, git-ignored and local to the machine that wrote them. The committed tree holds only a generated `.htaccess` gate for each draft (`tools/publish.py`).
-- **Repository-only files** that must not be served: `posts.json`, `tools/`, `tests/`, `style/`, `README.md`, `CHANGELOG.md`, `THREAT_MODEL.md`, `LICENSE`, `CONTEXT*.md` and any dot-path such as `.git/` and `.github/`.
+- **Repository-only files** that must not be served: `posts.json`, `tools/`, `tests/`, `style/`, `README.md`, `CHANGELOG.md`, `THREAT_MODEL.md`, `GLOSSARY.md`, `LICENSE`, `CONTEXT*.md` and any dot-path such as `.git/` and `.github/`.
 - **Secrets, by name only.** `JSNET_DEPLOY_KEY` (GitHub Actions secret, an SSH key for the deploy), `/var/www/.htpasswd-drafts` (draft gate credentials, on the server only, never in the repo), and the optional `DRAFT_PREVIEW_PASSWORD` environment variable for local preview.
 - **No visitor data.** The site has no forms, accounts or database. Pages load analytics and a newsletter widget from Jacob's own hosts (`analytics.stephens.page`, `stephens.page`); whatever those collect is stored and governed by those services, not this repo.
 
