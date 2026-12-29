@@ -2012,7 +2012,7 @@ class _PreviewHandler(http.server.SimpleHTTPRequestHandler):
     @staticmethod
     def _preview_denied(normalized, segments):
         if normalized == "/posts.json" or normalized in (
-            "/README.md", "/CHANGELOG.md", "/THREAT_MODEL.md", "/LICENSE",
+            "/README.md", "/CHANGELOG.md", "/THREAT_MODEL.md", "/GLOSSARY.md", "/LICENSE",
             "/posts/tigris-and-euphrates-scoring-rule/build_chart_data.py",
         ):
             return True

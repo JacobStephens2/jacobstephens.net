@@ -102,6 +102,7 @@ class TrackedNonPageDenials(unittest.TestCase):
         "/README.md",
         "/CHANGELOG.md",
         "/THREAT_MODEL.md",
+        "/GLOSSARY.md",
         "/LICENSE",
         "/style",
         "/style/DESIGN.md",
