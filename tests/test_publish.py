@@ -1143,8 +1143,35 @@ class TrackedDraftGuard(DisposableSite):
         result = self.run_cli("check")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual(result.stderr,
-                         "ERROR: HEAD:posts.json: tracked site files have no manifest "
-                         "at HEAD to name their draft status; refusing to validate\n")
+                         "ERROR: posts/first/index.html: tracked file in HEAD "
+                         "has no manifest at HEAD to name its draft status; "
+                         "refusing to validate; "
+                         "posts/second/index.html: tracked file in HEAD "
+                         "has no manifest at HEAD to name its draft status; "
+                         "refusing to validate\n")
+
+    def test_head_credential_without_manifest_fails_check(self):
+        # A HEAD tree with no posts.json still gets the tracked-file
+        # guard: committing only a credential, with no posts/ path,
+        # must fail at HEAD once the index no longer carries it.
+        self.write(".env", "DRAFT_PREVIEW_PASSWORD=dummy\n")
+        self.git_run("add", "-f", ".env", "tools/publish.py")
+        self.git_run("commit", "-qm", "credential, no manifest at HEAD")
+        self.git_run("rm", "-q", "--cached", ".env")
+        (self.root / ".env").unlink()
+        tracked = self.git_run("ls-tree", "-r", "--name-only", "HEAD").stdout
+        self.assertIn(".env", tracked)
+        self.assertNotIn("posts.json", tracked)
+        self.assertNotIn("posts/", tracked)
+        before = self.snapshot()
+        result = self.run_cli("check")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr,
+                         "ERROR: .env: tracked credential file in HEAD would be "
+                         "pushed to repository readers; credentials stay local "
+                         "(see .gitignore) and the draft password file stays on "
+                         "the server; remove this path from the pushed tree\n")
+        self.assertEqual(self.snapshot(), before)
 
     def test_missing_git_fails_closed_inside_a_worktree(self):
         self.git_run("add", "-A")
