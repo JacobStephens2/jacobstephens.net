@@ -1428,6 +1428,7 @@ def post_html_files(post_dir):
 class _PostTree:
     """One post's authored entries, possibly split across two directories."""
 
+    slug: str
     root_page: FileSnapshot
     directories: tuple[Path, ...]
     _owners: dict[str, Path]
@@ -1454,7 +1455,7 @@ class _PostTree:
                 f"remove .drafts/{slug}/.htaccess"
             )
         owners = {name: owner for owner in directories for name in entries.get(owner, [])}
-        return cls(FileSnapshot.read(root_dir / "index.html"), directories, owners)
+        return cls(slug, FileSnapshot.read(root_dir / "index.html"), directories, owners)
 
     def target_directory(self, parts):
         # Empty paths, the generated gate and unknown names follow the root page.
@@ -1474,7 +1475,7 @@ class PostBoundaryValidator:
     def __init__(self, tree, registered_slugs):
         self.tree = tree
         self.resolved_dirs = {directory: directory.resolve() for directory in tree.directories}
-        self.slug = tree.root_page.path.parent.name
+        self.slug = tree.slug
         self.registered_slugs = registered_slugs
 
     def validate(self):
