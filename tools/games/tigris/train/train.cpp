@@ -9,7 +9,7 @@
 using namespace std;using namespace tnet;
 struct Sample{State s;u8 h[4];u8 p;float y,mg;};
 struct PSample{State s;vector<float> q;};
-struct Seq{vector<Sample> x;vector<float> v;vector<char> mx;}; // mx: the value was the best of many, so it leans high and is not taught from
+struct Seq{vector<Sample> x;vector<float> v;vector<char> mx;vector<pair<int,float>> cut;}; // cut: a random move was played here, earlier positions learn from the value before it; mx: the value was the best of many, so it leans high and is not taught from
 static double now(){return chrono::duration<double>(chrono::steady_clock::now().time_since_epoch()).count();}
 static double evalCal[2][10],evalN[10],evalLL,evalCnt;static mutex mtx;
 
@@ -17,17 +17,18 @@ static void play(const Net*n,u64 seed,double lam,double eps,int per,vector<Sampl
  State s;s.init(seed);Rng r(seed*77+5);unique_ptr<Policy> P;static thread_local unique_ptr<Policy> TP;if(!TP||TP->n!=n)TP=make_unique<Policy>(n);Policy&po=*TP;
  GreedyBot gb(seed*3+1,HAND(),.1);Seq q[2];int guard=0;State t;u8 k[4];
  while(s.ph!=OVER&&guard++<3000){int p=s.toMove();Move m;float v=0;
-  if(boot)m=gb.pick(s);else{bool fu=s.ph==ACTION&&r.u()<full;int i=po.best(s,fu);if(fu)pout.push_back({s,po.q});if(po.mv.size()>1&&r.u()<eps){float T=r.u()<.2?1.0f:.25f;float mx=po.q[i];double tot=0;for(float x:po.q)tot+=exp((x-mx)/T);double u=r.u()*tot;for(size_t j=0;j<po.q.size();j++){u-=exp((po.q[j]-mx)/T);if(u<=0){i=j;break;}}}m=po.mv[i];v=po.mv.size()>1?sigm(po.q[i]):-1;}
+  if(boot)m=gb.pick(s);else{bool fu=s.ph==ACTION&&r.u()<full;int i=po.best(s,fu);if(fu)pout.push_back({s,po.q});if(po.mv.size()>1&&r.u()<eps){float T=r.u()<.2?1.0f:.25f;float mx=po.q[i];double tot=0;for(float x:po.q)tot+=exp((x-mx)/T);double u=r.u()*tot;for(size_t j=0;j<po.q.size();j++){u-=exp((po.q[j]-mx)/T);if(u<=0){i=j;break;}}}m=po.mv[i];v=po.mv.size()>1?sigm(po.q[i]):-1;
+   if(s.ph==ACTION&&r.u()<.05){float w=v;fastMoves(s,po.mv);double u=r.u();int ty=u<.5?TILE:u<.85?LEADER:u<.9?CATA:u<.95?SWAP:WITHDRAW;static thread_local vector<Move> tm;tm.clear();for(auto&a:po.mv)if(a.t==ty)tm.push_back(a);if(!tm.empty()){m=tm[r.below(tm.size())];q[p].cut.push_back({(int)q[p].x.size()+(s.left==2),w});q[1-p].cut.push_back({(int)q[1-p].x.size(),sigm(n->logit(s,1-p,s.hand[1-p]))});v=sigm(n->logit((after(s,m,p,t,k),t),p,k));if(t.ph==OVER)v=-1;}}}
   auto add=[&](const State&a,int w,const u8*h,float val){Sample z;z.s=a;memcpy(z.h,h,4);z.p=w;q[w].x.push_back(z);q[w].v.push_back(boot?0:val>=0?val:sigm(n->logit(a,w,h)));q[w].mx.push_back(val>=0);};
   if(s.ph==ACTION&&s.left==2)add(s,p,s.hand[p],-1);
   after(s,m,p,t,k);if(t.ph!=OVER){add(t,p,k,v);add(t,1-p,t.hand[1-p],-1);}s=t;}
  if(s.ph!=OVER)return;int f[2][4];s.finalSorted(0,f[0]);s.finalSorted(1,f[1]);
- for(int w=0;w<2;w++){float z=s.result(w),mg=max(-2.f,min(2.f,(f[w][0]-f[1-w][0])/4.f));float G=z;int T=q[w].x.size();for(int i=T-1;i>=0;i--){q[w].x[i].mg=mg;q[w].x[i].y=G;if(!q[w].mx[i])G=lam*G+(1-lam)*q[w].v[i];}
+ for(int w=0;w<2;w++){float z=s.result(w),mg=max(-2.f,min(2.f,(f[w][0]-f[1-w][0])/4.f));float G=z;int T=q[w].x.size();for(int i=T-1;i>=0;i--){while(!q[w].cut.empty()&&q[w].cut.back().first>i){G=q[w].cut.back().second;q[w].cut.pop_back();}q[w].x[i].mg=mg;q[w].x[i].y=G;if(!q[w].mx[i])G=lam*G+(1-lam)*q[w].v[i];}
   if(measure){lock_guard<mutex> g(mtx);for(int i=0;i<T;i++){float v=q[w].v[i];int b=min(9,(int)(v*10));evalN[b]++;evalCal[0][b]+=v;evalCal[1][b]+=z;evalLL-=z*log(v+1e-7)+(1-z)*log(1-v+1e-7);evalCnt++;}}
   for(int i=0;i<per/2&&T;i++)out.push_back(q[w].x[r.below(T)]);}}
 // games played with search: its win chances and its ranking of moves are the teaching signal
 static void playX(const Net*n,u64 seed,int N,vector<Sample>&out,vector<PSample>&pout){
- State s;s.init(seed);Rng r(seed*91+7);static thread_local unique_ptr<Player> TP;if(!TP||TP->net!=n){TP=make_unique<Player>();TP->attach(n);TP->quickRoot=true;TP->K=8;TP->depth=1;}Player&P=*TP;Seq q[2];int guard=0;State t;u8 k[4];vector<Move> fm;
+ State s;s.init(seed);Rng r(seed*91+7);static thread_local unique_ptr<Player> TP;if(!TP||TP->net!=n){TP=make_unique<Player>();TP->attach(n);TP->quickRoot=true;TP->sized=false;TP->K=6;TP->depth=2;TP->wide=32;TP->first=2;TP->dice=6;}Player&P=*TP;Seq q[2];int guard=0;State t;u8 k[4];vector<Move> fm;
  while(s.ph!=OVER&&guard++<3000){int p=s.toMove();fastMoves(s,fm);Move m=fm[0];float v=-1;
   if(fm.size()>1){P.think(s,N,r.next());int i=0;if(r.u()<.12){double tot=0;for(auto&c:P.c)tot+=exp((c.S-P.c[0].S)/.3);double u=r.u()*tot;for(size_t j=0;j<P.c.size();j++){u-=exp((P.c[j].S-P.c[0].S)/.3);if(u<=0){i=j;break;}}}
    auto&c=P.c[i];m=c.m;auto val=[&](const Player::C&c){return (float)((c.sum+8*sigm(c.q))/(c.n+8));};v=val(c);
@@ -64,7 +65,7 @@ struct Trainer{unique_ptr<Net> n,m,v,avg;vector<unique_ptr<Net>> g;int nt;long s
  double train(const vector<Sample>&B,const vector<PSample>&PB,const vector<Sample>&BX,const vector<PSample>&PX,double fx,long steps,int bs,double lr,u64 seed){vector<double> L(nt,0),Lp(nt,0),Hp(nt,0);size_t P=Net::count();
   // threads run in lock step with a spin barrier
   atomic<int> c{0};atomic<long> ep{0};auto wait=[&]{long e=ep;if(++c==nt){c=0;ep++;}else {int z=0;while(ep==e){if(++z>4000)this_thread::yield();else __builtin_ia32_pause();}}};
-  par([&](int id){Rng r(seed*31+id);Net&G=*g[id];for(long k=0;k<steps;k++){for(int i=0;i<bs/nt;i++){bool x=BX.size()>20000&&r.u()<fx;L[id]+=work(x?BX[r.below(BX.size())]:B[r.below(B.size())],G);}if(PB.size()>1000)for(int i=0;i<bs/nt/8;i++){bool x=PX.size()>20000&&r.u()<.85;Lp[id]+=workP(x?PX[r.below(PX.size())]:PB[r.below(PB.size())],G,Hp[id]);}wait();
+  par([&](int id){Rng r(seed*31+id);Net&G=*g[id];for(long k=0;k<steps;k++){for(int i=0;i<bs/nt;i++){bool x=BX.size()>20000&&r.u()<fx;L[id]+=work(x?BX[r.below(BX.size())]:B[r.below(B.size())],G);}if(PB.size()>1000)for(int i=0;i<bs/nt/8;i++){bool x=PX.size()>8000&&r.u()<.85;Lp[id]+=workP(x?PX[r.below(PX.size())]:PB[r.below(PB.size())],G,Hp[id]);}wait();
     size_t a=P*id/nt/16*16,b=id==nt-1?P:P*(id+1)/nt/16*16;long st=step+k+1;float c1=1/(1-pow(.9,st)),c2=1/(1-pow(.999,st)),lrk=lr,inv=1.f/bs;const size_t bA=(size_t)ND*H1,bB=(size_t)NI*H1;float*W=n->raw(),*M=m->raw(),*V=v->raw(),*A=avg->raw();float*Gs[16];for(int j=0;j<nt;j++)Gs[j]=g[j]->raw();
     float ad=st<2000?.99f:.9995f;for(size_t j=a;j<b;j++){float gr=0;for(int q=0;q<nt;q++){gr+=Gs[q][j];Gs[q][j]=0;}gr*=inv;M[j]=.9f*M[j]+.1f*gr;V[j]=.999f*V[j]+.001f*gr*gr;W[j]-=lrk*(j>=bA&&j<bB?.15f:1.f)*(M[j]*c1/(sqrtf(V[j]*c2)+1e-7f)+1e-3f*W[j]);A[j]=ad*A[j]+(1-ad)*W[j];}wait();}});
   step+=steps;pl=ph=0;for(int i=0;i<nt;i++){pl+=Lp[i]/(steps*(bs/nt/8)*nt);ph+=Hp[i]/(steps*(bs/nt/8)*nt);}double s=0;for(double x:L)s+=x;return s/(steps*(bs/nt*nt));}

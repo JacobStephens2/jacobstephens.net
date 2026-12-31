@@ -14,8 +14,12 @@ static unique_ptr<Bot> mk(const string&n,u64 sd){Wt h=HAND(),l=h;loadW("weights.
  if(n=="random")return make_unique<RandomBot>(sd);if(n=="greedy")return make_unique<GreedyBot>(sd,h);if(n=="learned")return make_unique<GreedyBot>(sd,l);
  if(n.rfind("net:",0)==0)return make_unique<NetBot>(getP(n.substr(4),n),0,sd);
  if(n.rfind("ship:",0)==0)return make_unique<NetBot>(getP(n.substr(5),n),-1,sd);
+ // best:N:FILE = search as shipped; think:N:K:D:n0:n1:FILE = older search without the wide first round
+ {int N;char f[300];if(sscanf(n.c_str(),"best:%d:%299s",&N,f)==2)return make_unique<NetBot>(getP(f,n),N,sd);}
+ {int N,D;float c;char f[300];if(sscanf(n.c_str(),"tree:%d:%d:%f:%299s",&N,&D,&c,f)==4){auto p=getP(f,n);p->depth=D;p->tree=c;return make_unique<NetBot>(p,N,sd);}}
+ {int N,D;float cap;char f[300];if(sscanf(n.c_str(),"bestd:%d:%d:%f:%299s",&N,&D,&cap,f)==4){auto p=getP(f,n);p->depth=D;p->ncap=cap;return make_unique<NetBot>(p,N,sd);}}
  {int W;float a;char f[300];if(sscanf(n.c_str(),"netw:%d:%f:%299s",&W,&a,f)==3){auto p=getP(f,n);p->pol->width=W;p->pol->alpha=a;return make_unique<NetBot>(p,0,sd);}}
- {int N,K,D;float a,b;char f[300];if(sscanf(n.c_str(),"think:%d:%d:%d:%f:%f:%299s",&N,&K,&D,&a,&b,f)==6){auto p=getP(f,n);p->n0=a;p->n1=b;p->search=true;p->K=K;p->depth=D;return make_unique<NetBot>(p,N,sd);}}
+ {int N,K,D;float a,b;char f[300];if(sscanf(n.c_str(),"think:%d:%d:%d:%f:%f:%299s",&N,&K,&D,&a,&b,f)==6){auto p=getP(f,n);p->n0=a;p->n1=b;p->search=true;p->sized=false;p->wide=0;p->K=K;p->depth=D;return make_unique<NetBot>(p,N,sd);}}
  int K=10,N=80,d=2,c=20;if(sscanf(n.c_str(),"search:%d:%d:%d:%d",&K,&N,&d,&c)>=0)return make_unique<SearchBot>(sd,l,K,N,d,c);exit(1);}
 int main(int ac,char**av){string cmd=av[1];
  if(cmd=="match"){string A=av[2],B_=av[3];int pairs=atoi(av[4]);u64 s0=atoll(av[5]);double pts=0,sumT=0,lowA=0,lowB=0;int w=0,d=0,l=0,n=0;double tA=0;long nA=0;double fp=0;double pairsq=0;
