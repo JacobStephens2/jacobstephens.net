@@ -187,22 +187,21 @@ def legal(s):
     board, hand = s["board"], s["hand"][p]
     at = leader_map(s)
     _, where = kingdoms(s)
-    touched = [neighbours(cell, where) for cell in range(W * H)]
+    empty = [cell for cell in range(W * H) if board[cell] == "." and cell not in at]
+    kings = {cell: len(neighbours(cell, where)) for cell in empty}
+    by_temple = [cell for cell in empty if not RIVER[cell] and temples_next_to(s, cell) > 0]
     for color in COLORS:                                    # (13)(14)
         home = s["lead"][color][p]
         if home >= 0:
             moves.append(["withdraw", color])
         lifted = kingdoms(s, without=(color, p))[1] if home >= 0 else where
-        for cell in range(W * H):
-            if board[cell] == "." and cell not in at and not RIVER[cell] \
-                    and temples_next_to(s, cell) > 0 \
-                    and len(neighbours(cell, lifted)) <= 1:
+        for cell in by_temple:
+            if (kings[cell] if home < 0 else len(neighbours(cell, lifted))) <= 1:
                 moves.append(["leader", color, cell])
     for color in COLORS:                                    # (16)(17)
         if hand[color] > 0:
-            for cell in range(W * H):
-                if board[cell] == "." and cell not in at \
-                        and RIVER[cell] == (color == "b") and len(touched[cell]) <= 2:
+            for cell in empty:
+                if RIVER[cell] == (color == "b") and kings[cell] <= 2:
                     moves.append(["tile", color, cell])
     if s["cats"][p] > 0:                                    # (20)(D5)
         for cell in range(W * H):

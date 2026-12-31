@@ -28,9 +28,11 @@ async function drive() { // let the program move until it is the person's turn
   }
   T.busy = ''; T.look = null; T.last = from; render(); if (T.over) finish();
 }
-async function ponder(run) { // several independent searches in turn, so the page can show it is alive; results are pooled by visits
-  const m = new Map, t0 = performance.now(); for (let k = 0; k < 8 && run === T.run && (k < 2 || performance.now() - t0 < 4000); k++) for (const [mv, w, , v] of await E.call('ask', { budget: BUDGET.strongest / 8 })) { const e = m.get(mv.join()) || { mv, s: 0, v: 0 }; e.s += w * v; e.v += v; m.set(mv.join(), e); }
-  const l = [...m.values()], top = Math.max(...l.map(e => e.v)); if (!l.length) return; if (!top) return l[0].mv; return l.filter(e => e.v >= top / 3).sort((a, b) => b.s / b.v - a.s / a.v)[0].mv;
+async function ponder(run) { // a short look first; if no move is clearly ahead, one longer look sized to finish about 1.5 seconds after the start
+  const t0 = performance.now(), PROBE = NEW ? 120 : 400, a = await E.call('ask', { budget: PROBE }); if (run !== T.run) return;
+  const [x, y] = a, used = performance.now() - t0; if (!y || x[3] > 9 && y[3] > 0 && x[1] - y[1] > 4 * Math.hypot(x[2], y[2])) return x[0];
+  const budget = Math.min(BUDGET.strongest, Math.round(PROBE * (1350 - used) / Math.max(1, used))); if (budget < 2 * PROBE) return x[0];
+  const b = await E.call('ask', { budget }); return run === T.run ? b[0][0] : undefined;
 }
 async function step(i, run) { // show what move i did, then wait
   T.look = i; await viewAt(i + 1); await viewAt(i); render(); const f = T.log[i]; $('live').textContent = headline(f, T.seat) + '. ' + effects(f, T.seat).join('. ');
@@ -116,7 +118,7 @@ function trayPlay() {
     return row(headline(f, T.seat), e.join('. ') || (auto ? '' : `Move ${T.look + 1} of ${T.n}`), nav) + hand(v, false);
   }
   if (T.over) { const w = v.res[T.seat]; return row(w > .75 ? 'You won' : w < .25 ? 'Program won' : 'A draw', `Lowest colour first: you ${v.fin[T.seat].join(', ')}; Program ${v.fin[1 - T.seat].join(', ')}.`) + `<div class="acts">${b('Review the game', 'review', 'go')}${b('New game', 'new')}${b('Copy record', 'text')}</div>`; }
-  if (T.busy === 'think') return row('Program is thinking<span class="think"><i></i><i></i><i></i></span>', '') + hand(v, false);
+  if (T.busy === 'think') return `<div class="row1"><div class="msg"><span>Program’s turn<span class="think" aria-label="thinking"><i></i><i></i><i></i></span></span></div></div>` + hand(v, false);
   if (v.p !== T.seat) return row('One moment', '') + hand(v, false);
   if (v.ph === 1 || v.ph === 2) {
     const k = v.conflict, c = k.war ? k.col : 0, max = v.hand[c], n = T.sup ?? 0, mine = k.att === T.seat, kk = mine ? { ...k, ca: n } : k;
@@ -146,8 +148,10 @@ function hand(v, on) {
 function logHtml() {
   let o = '', turn = null, buf = []; const flush = () => { if (turn !== null) o = `<div class="tn">${ico(buf[0].f.act === T.seat ? 'd0' : 'd1')}Turn ${turn + 1}, ${N(buf[0].f.act)}</div>` + buf.map(({ f, i }) => `<button class="lg ${T.look === i ? 'at' : ''}" data-do="look" data-v="${i}" id="lg${i}">${headline(f, T.seat)}${(e => e.length ? `<span>${e.join('. ')}</span>` : '')(effects(f, T.seat))}</button>`).join('') + o; };
   T.log.forEach((f, i) => { if (f.turn !== turn) { flush(); turn = f.turn; buf = []; } buf.push({ f, i }); }); flush();
-  return (T.view ? `<div class="tn end">${pl(T.view.bag, 'tile')} in the bag, ${pl(T.view.tr.length, 'treasure')} on the board</div>` : '') + o;
+  return (T.view ? `<div class="tn end">${pl(T.view.bag, 'tile')} in the bag, ${pl(T.view.tr.length, 'treasure')} on the board</div>` : '') + (T.view && T.n < 2 ? HINT : '') + o;
 }
+const HINT = `<div class="hint"><p>${ico('t0')}${ico('l00')}<span>Same sign, same colour: a leader scores for tiles of its own sign laid in its kingdom.</span></p><p>${ico('d0')}${ico('d1')}<span>Horned leaders are yours, maned ones are Program’s.</span></p></div>`;
+if (!store.get('tigris-seen')) $('dn').insertAdjacentHTML('afterend', HINT);
 let logKey = '', fightSeen = '';
 function keepInView(cells) { // on a phone, scroll so a conflict is not hidden behind the tray
   const r = $('board').getBoundingClientRect(), k = r.height / (board.rot ? 1690 : 1190), ys = cells.map(c => r.top + (board.xy(c)[1] + 60) * k), lo = Math.min(...ys) - 12, hi = Math.max(...ys) + 100 * k + 12, lim = $('tray').getBoundingClientRect().top;
@@ -174,7 +178,7 @@ function stopReview() { for (const w of pool) w.close(); pool = []; }
 const hash = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 async function openReview() {
   if (!T.log.length) return; stopReview(); T.look = null; clear(); const key = hash(saved), R = T.review = { at: 0, n: T.n, r: [], key, done: 0, tab: null };
-  try { const o = JSON.parse(store.get(RKEY) || 'null'); if (o && o.key === key + PLAYER && o.v === 2) { R.r = o.r; R.done = o.r.filter(Boolean).length; } } catch { }
+  try { const o = JSON.parse(store.get(RKEY) || 'null'); if (o && o.key === key + PLAYER && o.v === 3) { R.r = o.r; R.done = o.r.filter(Boolean).length; } } catch { }
   for (let i = 0; i <= T.n; i++) await viewAt(i); T.log = await E.call('log', 0);
   R.at = Math.max(0, T.log.findIndex(f => f.p === T.seat)); render(); scrollTo(0, 0);
   const todo = []; for (let i = 0; i <= T.n; i++) if (!R.r[i]) todo.push(i); if (!todo.length) { pickWorst(R); return; }
@@ -184,7 +188,7 @@ async function openReview() {
     (async () => {
       if (e !== E) await e.call('restore', saved);
       while (todo.length && T.review === R) { const i = todo.shift(); try { R.r[i] = await e.call('look', { i, ...LOOK }); } catch (x) { R.r[i] = { i, chance: null }; if (x) R.fail = x.message; } if (T.review !== R) return; R.done++; if (performance.now() - paint > 350 || R.done > R.n) { paint = performance.now(); render(); } }
-      if (T.review === R && R.done > R.n && !R.stored) { R.stored = 1; store.set(RKEY, JSON.stringify({ v: 2, key: key + PLAYER, r: R.r })); stopReview(); if (!R.touched) pickWorst(R); render(); }
+      if (T.review === R && R.done > R.n && !R.stored) { R.stored = 1; store.set(RKEY, JSON.stringify({ v: 3, key: key + PLAYER, r: R.r })); stopReview(); if (!R.touched) pickWorst(R); render(); }
     })();
   }
 }
@@ -194,7 +198,7 @@ function go(i, user = true) { const R = T.review; if (!R) return; R.at = Math.ma
 function drawReviewBoard() {
   const R = T.review, i = R.at, v = views.get(i), f = T.log[i], r = R.r[i], o = { seat: T.seat }; if (!v) return;
   if (v.conflict) o.sides = { a: v.conflict.cellsA, d: v.conflict.cellsD };
-  if (f && f.p === T.seat) { o.marks = []; const m = f.m, b = r && r.cmp && !r.same ? r.moves[1] : null, cellOf = m => m[0] === 2 ? v.lead[T.seat][m[1]] : at(m), one = b && cellOf(b) === cellOf(m) && b[0] < 4 && m[0] < 4 && b[0] !== 2 && m[0] !== 2; const near = b && b[0] !== 4 && m[0] !== 4 && b[0] !== 5 && b[0] !== 6 && b[0] !== 8 && m[0] !== 8 && Math.abs(board.xy(cellOf(b))[1] - board.xy(cellOf(m))[1]) < 50 && Math.abs(board.xy(cellOf(b))[0] - board.xy(cellOf(m))[0]) < 250; if (b && !one) o.marks.push({ move: b, kind: 'alt', label: 'Program', below: near, cell: b[0] === 2 ? cellOf(b) : undefined }); if ([0, 1, 2, 3, 7, 9].includes(m[0])) o.marks.push({ move: m, kind: 'you', label: one ? 'Both' : 'You', cell: m[0] === 2 ? cellOf(m) : undefined }); if (m[0] === 1 && f.from < 255) o.arrow = [f.from, m[2]]; }
+  if (f && f.p === T.seat) { o.marks = []; const m = f.m, b = r && r.cmp && !r.same ? r.moves[1] : null, cellOf = m => m[0] === 2 ? v.lead[T.seat][m[1]] : at(m), one = b && cellOf(b) >= 0 && cellOf(b) === cellOf(m) && ![4, 5, 6, 8].includes(b[0]) && ![4, 5, 6, 8].includes(m[0]); const near = b && b[0] !== 4 && m[0] !== 4 && b[0] !== 5 && b[0] !== 6 && b[0] !== 8 && m[0] !== 8 && Math.abs(board.xy(cellOf(b))[1] - board.xy(cellOf(m))[1]) < 50 && Math.abs(board.xy(cellOf(b))[0] - board.xy(cellOf(m))[0]) < 250; if (b && !one) o.marks.push({ move: b, kind: 'alt', label: 'Program', below: near, cell: b[0] === 2 ? cellOf(b) : undefined }); if ([0, 1, 2, 3, 7, 9].includes(m[0])) o.marks.push({ move: m, kind: 'you', label: one ? 'Same square' : 'You', cell: m[0] === 2 ? cellOf(m) : undefined }); if (m[0] === 1 && f.from < 255) o.arrow = [f.from, m[2]]; }
   else if (f) { Object.assign(o, marksOf(f)); board.draw(views.get(i + 1), o); return; }
   board.draw(v, o);
 }
@@ -214,7 +218,7 @@ function trayReview() {
 function whyHtml(r) { const l = r && r.cmp ? why(r) : []; return l.length ? `<div class="why">${l.map(s => `<p>${s}</p>`).join('')}</div>` : ''; }
 function listReview() {
   const R = T.review, c = costly(R), all = R.done > R.n;
-  return whyHtml(R.r[R.at]) + `<div class="sub">${c.length ? 'Moves that cost most' : all ? 'No move clearly cost you' : 'Looking for costly moves'}</div>` + c.map(({ r, v }) => `<button class="wm ${R.at === r.i ? 'at' : ''}" data-do="rgo" data-v="${r.i}" id="wm${r.i}"><b>${cap(moveWords(r.moves[0]))}</b><span>Turn ${T.log[r.i].turn + 1}. Program: ${moveWords(r.moves[1])}</span><em>−${gap(r)}</em></button>`).join('') + (c.length ? '<div class="tn">Points of win chance lost, as the program judges it. The ± covers luck in the sampling, not the program’s own misjudgement.</div>' : '');
+  return whyHtml(R.r[R.at]) + `<div class="sub">${c.length ? 'Moves that cost most' : all ? 'No move clearly cost you' : 'Looking for costly moves'}</div>` + c.map(({ r, v }) => `<button class="wm ${R.at === r.i ? 'at' : ''}" data-do="rgo" data-v="${r.i}" id="wm${r.i}"><b>${cap(moveWords(r.moves[0]))}</b><span>Turn ${T.log[r.i].turn + 1}. Program: ${moveWords(r.moves[1])}</span><em>−${gap(r)}</em></button>`).join('') + (c.length ? `<div class="tn foot">Points of win chance lost, as the program judges it. “Tries” are ${LOOK.cmp} simulated games of four turns after each move, from what you knew. The ± covers luck in them, not the program’s own misjudgement.</div>` : '');
 }
 let geo = null;
 function drawChart() {
@@ -244,8 +248,8 @@ $('helpbody').innerHTML = `<div class="kinds">${[0, 1, 2, 3].map(c => `<div>${ic
 const live = () => { T.look = null; render(); };
 async function replay() { const run = T.run, end = T.n; T.busy = 'show'; for (let i = T.last; i < end && run === T.run && T.busy; i++) await step(i, run); if (run !== T.run) return; T.busy = ''; live(); }
 const acts = {
-  new: () => { $('newnote').hidden = !(T.log.length && !T.over); $('d-new').showModal(); $('b-start').focus(); }, help: () => $('d-help').showModal(), text: () => textBox(), paste: async () => { $('d-new').close(); const o = T.over; T.over = false; await textBox(); T.over = o; }, close: (v, b) => b.closest('dialog').close(),
-  start: async () => { const on = n => document.querySelector(`#d-new input[name=${n}]:checked`).value, first = on('first'), seat = first === 'me' ? 0 : first === 'program' ? 1 : Math.random() < .5 ? 0 : 1; $('d-new').close(); T.last = undefined; T.run++; begin(await E.call('start', { seat, level: on('level') })); },
+  new: () => { $('newnote').hidden = !(T.log.length && !T.over); $('d-new').showModal(); }, help: () => $('d-help').showModal(), text: () => textBox(), paste: async () => { $('d-new').close(); const o = T.over; T.over = false; await textBox(); T.over = o; }, close: (v, b) => b.closest('dialog').close(),
+  start: async () => { store.set('tigris-seen', '1'); const on = n => document.querySelector(`#d-new input[name=${n}]:checked`).value, first = on('first'), seat = first === 'me' ? 0 : first === 'program' ? 1 : Math.random() < .5 ? 0 : 1; $('d-new').close(); T.last = undefined; T.run++; begin(await E.call('start', { seat, level: on('level') })); },
   copy: async (v, b) => { let ok = false; try { await navigator.clipboard.writeText($('rec').value); ok = true; } catch { $('rec').focus(); $('rec').select(); try { ok = document.execCommand('copy'); } catch { } } b.textContent = ok ? 'Copied' : 'Selected, now copy it'; },
   read: async () => { const t = $('recin').value, was = T.busy; T.run++; try { const s = await E.call('read', t); $('d-text').close(); T.last = undefined; T.review = null; T.look = null; T.busy = ''; stopReview(); views.clear(); T.log = await E.call('log', 0); await sync(s); if (T.over) openReview(); else { render(); drive(); } } catch (e) { const o = T.over; T.over = false; await textBox(e.message, t); T.over = o; if (was) { T.hold = null; T.log = await E.call('log', 0); T.look = null; T.busy = ''; await sync(); drive(); } } },
   tile: (v, b) => { if (T.sel && T.sel.k === 'swap') { const i = +b.dataset.i; T.swap.has(i) ? T.swap.delete(i) : T.swap.add(i); T.err = ''; render(); } else choose({ k: 'tile', c: v, i: +b.dataset.i }); }, lead: v => choose({ k: 'lead', c: v }), cata: () => choose({ k: 'cata' }), swap: () => choose({ k: 'swap' }),
@@ -253,7 +257,7 @@ const acts = {
   ok: () => { if (T.sel && T.sel.k === 'swap') { const l = []; T.view.hand.forEach((n, c) => { for (let i = 0; i < n; i++) l.push(c); }); const n = [0, 0, 0, 0]; for (const i of T.swap) n[l[i]]++; commit([4, ...n]); } else if (T.ghost) commit(T.ghost); },
   sup: v => { T.sup = v; render(); }, support: () => commit([5, T.sup ?? 0, 0, 0, 0]), war: v => commit([6, v, 0, 0, 0]), mon: v => propose(T.legal.filter(m => m[0] === 7)[v]), nomon: () => commit([8, 0, 0, 0, 0]),
   cont: () => { if (T.hold) T.hold.go(); if (T.skip) T.skip.go(); }, look: async v => { if (T.busy) return; await viewAt(v + 1); T.look = v; render(); }, prev: () => acts.look(T.look - 1), next: () => acts.look(T.look + 1), live, replay,
-  review: openReview, rprev: () => go(T.review.at - 1), rnext: () => go(T.review.at + 1), rgo: v => { go(v); if (document.body.classList.contains('small')) scrollTo({ top: 0, behavior: 'smooth' }); }, leave: () => { T.review = null; stopReview(); logKey = ''; render(); }
+  review: openReview, rprev: () => go(T.review.at - 1), rnext: () => go(T.review.at + 1), rgo: v => { go(v); $('side').scrollTop = 0; if (document.body.classList.contains('small')) scrollTo({ top: 0, behavior: 'smooth' }); }, leave: () => { T.review = null; stopReview(); logKey = ''; render(); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) acts[b.dataset.do](+b.dataset.v, b); });
 document.addEventListener('keydown', e => { if (document.querySelector('dialog[open]')) return; if (e.key === 'Escape' && T.sel) acts.undo(); if (e.key === 'Enter' && document.activeElement === document.body && T.ghost && T.pv && !T.busy) acts.ok(); if (T.review && document.activeElement !== $('board')) { if (e.key === 'ArrowLeft') go(T.review.at - 1); if (e.key === 'ArrowRight') go(T.review.at + 1); } });

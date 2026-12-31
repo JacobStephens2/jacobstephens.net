@@ -86,7 +86,7 @@ function Engine(bytes, weights) {
       const played = G.moves[i], lines = S(x.think(i, budget, i + 11)), same = (a, b) => a.every((q, k) => q === b[k]);
       if (lines.length < 2) return r;
       const alt = lines[0][0], list = [played, ...lines.slice(0, 2).map(l => l[0]).filter(m => !same(m, played)).slice(0, 1)]; if (same(alt, played)) r.same = 1;
-      put(Uint8Array.from(list.flat())); r.moves = list; r.cmp = S(x.compare(i, list.length, cmp, i + 101, depth)); r.f = list.map(m => { const p = S(x.preview(i, ...m)); if (p) delete p.after; return p; });
+      put(Uint8Array.from(list.flat())); r.moves = list; r.vp = [v.vp[G.seat], v.vp[1 - G.seat]]; if (v.conflict) r.k = v.conflict; r.cmp = S(x.compare(i, list.length, cmp, i + 101, depth)); r.f = list.map(m => { const p = S(x.preview(i, ...m)); if (p) delete p.after; return p; });
       return r;
     },
     moves: () => { over(); return G.moves; }, seed: () => { over(); return G.seed; }
