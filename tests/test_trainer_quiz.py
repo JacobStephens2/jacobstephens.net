@@ -74,11 +74,13 @@ document.body.append(result);
             page.write_text(html.replace("</body>", probe_script + "</body>"), encoding="utf-8")
             result = subprocess.run(
                 [
-                    CHROME, "--headless", "--disable-gpu",
+                    CHROME, "--headless", "--disable-gpu", "--no-first-run",
+                    "--disable-background-networking", "--disable-component-update",
                     "--host-resolver-rules=MAP analytics.stephens.page ~NOTFOUND",
                     f"--user-data-dir={tmp}/profile", "--dump-dom", page.as_uri(),
                 ],
-                text=True, capture_output=True, check=True, timeout=30,
+                text=True, capture_output=True, check=True,
+                timeout=120,  # the first Chrome start on a CI machine has taken from 1 to over 30 seconds
             )
 
         match = re.search(r'<output id="probe-result">([^<]*)</output>', result.stdout)
