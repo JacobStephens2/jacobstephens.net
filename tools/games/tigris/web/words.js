@@ -61,8 +61,8 @@ function why(r) { // one or two reasons, from the position and from playing both
   else if (fb.starts && !fa.starts && (sgn > 0 ? b.fight > .4 : b.fight < .5)) first = `The program’s move starts ${start(fb)}, ${odds(b)}.`;
   else if (fa.starts && fb.starts && sgn * (b.fight - a.fight) > .08) first = `Your move starts ${start(fa)}, ${odds(a)}; the program’s starts ${start(fb)}, ${odds(b)}.`;
   if (!first && fa.tre[seat] !== fb.tre[seat] && sgn * (fb.tre[seat] - fa.tre[seat]) > 0) first = fb.tre[seat] > fa.tre[seat] ? `The program’s move takes ${pl(fb.tre[seat], 'treasure')} at once; yours takes ${fa.tre[seat] || 'none'}.` : `Your move takes ${pl(fa.tre[seat], 'treasure')} at once; the program’s takes ${fb.tre[seat] || 'none'}.`;
-  if (!first && m0 < 2 && sum(fa.gain[1 - seat]) > sum(fb.gain[1 - seat]) && sgn > 0) { const c = fa.gain[1 - seat].findIndex(x => x), low = r.vp[1][c] === Math.min(...r.vp[1]); first = `Your move gives Program ${pts(fa.gain[1 - seat])}${low ? ', its lowest colour' : ''}.`; }
-  if (!first && sgn > 0) { const c = [0, 1, 2, 3].find(c => fb.gain[seat][c] > fa.gain[seat][c] && r.vp[0][c] === Math.min(...r.vp[0])); if (c !== undefined && sum(r.vp[0]) > 0) first = `The program’s move scores ${fb.gain[seat][c]} ${CN[c]} at once, your lowest colour.`; }
+  if (!first && m0 < 2 && sum(fa.gain[1 - seat]) > sum(fb.gain[1 - seat]) && sgn > 0) { const c = fa.gain[1 - seat].findIndex(x => x), low = r.vp[1][c] === Math.min(...r.vp[1]); first = `Your move gives Program ${pts(fa.gain[1 - seat])}${low ? ', its lowest color' : ''}.`; }
+  if (!first && sgn > 0) { const c = [0, 1, 2, 3].find(c => fb.gain[seat][c] > fa.gain[seat][c] && r.vp[0][c] === Math.min(...r.vp[0])); if (c !== undefined && sum(r.vp[0]) > 0) first = `The program’s move scores ${fb.gain[seat][c]} ${CN[c]} at once, your lowest color.`; }
   for (let k = 0; k < 4; k++) {
     let d = a.lost[k] - b.lost[k]; if (sgn * d > .1) add((1 + weak(k)) * Math.abs(d), 'm' + k, `Your ${LN[k]} fell within four turns in`, a.lost[k], b.lost[k], pct);
     d = b.lost[4 + k] - a.lost[4 + k]; if (sgn * d > .1) add(1.7 * Math.abs(d), 't' + k, `Program’s ${LN[k]} fell within four turns in`, a.lost[4 + k], b.lost[4 + k], pct);
@@ -71,15 +71,15 @@ function why(r) { // one or two reasons, from the position and from playing both
     d = b.vp[k] - a.vp[k]; if (sgn * d > .5) add(.5 * weak(k) * Math.abs(d), 'm' + k, `In four turns you scored on average`, a.vp[k], b.vp[k], x => f1(x) + ' ' + CN[k]);
     d = a.vp[4 + k] - b.vp[4 + k]; if (sgn * d > 1) add(.3 * Math.abs(d), 't' + k, `In four turns Program scored on average`, a.vp[4 + k], b.vp[4 + k], x => f1(x) + ' ' + CN[k]);
   }
-  let d = b.low[0] - a.low[0]; if (sgn * d > .25) add(1.1 * Math.abs(d), 'low', 'Four turns on, your lowest colour averaged', a.low[0], b.low[0], f1);
-  d = a.low[1] - b.low[1]; if (sgn * d > .25) add(Math.abs(d), 'tlow', 'Four turns on, Program’s lowest colour averaged', a.low[1], b.low[1], f1);
+  let d = b.low[0] - a.low[0]; if (sgn * d > .25) add(1.1 * Math.abs(d), 'low', 'Four turns on, your lowest color averaged', a.low[0], b.low[0], f1);
+  d = a.low[1] - b.low[1]; if (sgn * d > .25) add(Math.abs(d), 'tlow', 'Four turns on, Program’s lowest color averaged', a.low[1], b.low[1], f1);
   d = b.tre[0] - a.tre[0]; if (sgn * d > .2) add(.9 * Math.abs(d), 'tre', 'In four turns you took on average', a.tre[0], b.tre[0], x => f1(x) + ' treasures');
   d = a.tre[1] - b.tre[1]; if (sgn * d > .2) add(.9 * Math.abs(d), 'ttre', 'In four turns Program took on average', a.tre[1], b.tre[1], x => f1(x) + ' treasures');
   d = b.inc[0] - a.inc[0]; if (sgn * d > .5) add(.6 * Math.abs(d), 'inc', 'In four turns monuments paid you on average', a.inc[0], b.inc[0], f1);
   d = a.inc[1] - b.inc[1]; if (sgn * d > .5) add(.5 * Math.abs(d), 'tinc', 'In four turns monuments paid Program on average', a.inc[1], b.inc[1], f1);
   S.sort((p, q) => q.w - p.w); const out = first ? [first] : [], used = new Set;
   for (const q of S) { if (out.length > 1 || q.w < .2) break; if (used.has(q.about)) continue; used.add(q.about); out.push(`${q.s}${q.pc ? ' of tries' : ''}, against ${q.y}${used.size > 1 ? '' : tail}.`); }
-  if (!out.length && !verdict(r).close) out.push('No single fight, leader or colour explains the gap.');
+  if (!out.length && !verdict(r).close) out.push('No single fight, leader or color explains the gap.');
   return out;
 }
 const gap = r => Math.abs(Math.round(100 * r.cmp[1].win) - Math.round(100 * r.cmp[0].win)) || 1; // as shown, so it agrees with the two figures beside it

@@ -31,7 +31,7 @@ inline std::vector<uint8_t> packNet(tnet::Net&n){using namespace tnet;std::vecto
 struct Player{
  bool search=true;
  struct Line{Move m;float win;float se;int visits;};
- std::unique_ptr<tnet::Net> own;const tnet::Net*net=nullptr;std::unique_ptr<Policy> pol;bool quickRoot=false;int K=12,depth=2,W=40;float n0=30,n1=60; // n0: weight in playouts of the evaluation's own judgement; n1: how fast the chooser's say fades
+ std::unique_ptr<tnet::Net> own;const tnet::Net*net=nullptr;std::unique_ptr<Policy> pol;bool quickRoot=false,early=true;int K=12,depth=2,W=40;float n0=30,n1=60; // n0: weight in playouts of the evaluation's own judgement; n1: how fast the chooser's say fades
  bool load(const uint8_t*data,size_t n){own=std::make_unique<tnet::Net>();net=nullptr;if(!readNet(*own,data,n)){own.reset();return false;}attach(own.get());return true;}
  void attach(const tnet::Net*n){net=n;pol=std::make_unique<Policy>(n);}
  float win(const State&s,int p){if(s.ph==OVER)return s.result(p);return tnet::sigm(net->logit(s,p,s.hand[p]));}
@@ -46,6 +46,8 @@ struct Player{
   for(auto&a:c)judge(a);std::stable_sort(c.begin(),c.end(),by);if((int)c.size()>K)c.resize(K);
   int alive=c.size(),rounds=0;for(int a=alive;a>1;a=(a+1)/2)rounds++;
   if(search&&budget>0&&alive>1)for(int i=0;i<rounds;i++){int each=std::max(1,budget/rounds/alive);for(int j=0;j<each;j++){State x=s;x.determinize(p,r);for(int k=0;k<alive;k++){State y=x;y.apply(c[k].m);double z=roll(y,p,depth);c[k].sum+=z;c[k].sq+=z*z;c[k].n++;}}
-   for(int k=0;k<alive;k++)judge(c[k]);std::stable_sort(c.begin(),c.begin()+alive,by);alive=(alive+1)/2;}
+   for(int k=0;k<alive;k++)judge(c[k]);std::stable_sort(c.begin(),c.begin()+alive,by);
+   if(early&&alive>1&&c[0].n>=60){auto e2=[](const C&a){double m=a.sum/a.n;return std::max(0.0,a.sq/a.n-m*m)/a.n;};double gap=c[0].sum/c[0].n;double o=-1;for(int k=1;k<alive;k++)o=std::max(o,c[k].sum/c[k].n+3*std::sqrt(e2(c[0])+e2(c[k])));if(gap>o)break;} // clearly best: stop early
+   alive=(alive+1)/2;}
   for(auto&a:c){Line l{a.m,tnet::sigm(a.q),0.5f,a.n};if(a.n){double m=a.sum/a.n;l.win=m;l.se=a.n>1?std::sqrt(std::max(0.0,a.sq/a.n-m*m)/(a.n-1)):.5;}out.push_back(l);}return out;}
 };

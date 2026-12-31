@@ -9,7 +9,7 @@
 using namespace std;using namespace tnet;
 struct Sample{State s;u8 h[4];u8 p;float y,mg;};
 struct PSample{State s;vector<float> q;};
-struct Seq{vector<Sample> x;vector<float> v;};
+struct Seq{vector<Sample> x;vector<float> v;vector<char> mx;}; // mx: the value was the best of many, so it leans high and is not taught from
 static double now(){return chrono::duration<double>(chrono::steady_clock::now().time_since_epoch()).count();}
 static double evalCal[2][10],evalN[10],evalLL,evalCnt;static mutex mtx;
 
@@ -18,11 +18,11 @@ static void play(const Net*n,u64 seed,double lam,double eps,int per,vector<Sampl
  GreedyBot gb(seed*3+1,HAND(),.1);Seq q[2];int guard=0;State t;u8 k[4];
  while(s.ph!=OVER&&guard++<3000){int p=s.toMove();Move m;float v=0;
   if(boot)m=gb.pick(s);else{bool fu=s.ph==ACTION&&r.u()<full;int i=po.best(s,fu);if(fu)pout.push_back({s,po.q});if(po.mv.size()>1&&r.u()<eps){float T=r.u()<.2?1.0f:.25f;float mx=po.q[i];double tot=0;for(float x:po.q)tot+=exp((x-mx)/T);double u=r.u()*tot;for(size_t j=0;j<po.q.size();j++){u-=exp((po.q[j]-mx)/T);if(u<=0){i=j;break;}}}m=po.mv[i];v=po.mv.size()>1?sigm(po.q[i]):-1;}
-  auto add=[&](const State&a,int w,const u8*h,float val){Sample z;z.s=a;memcpy(z.h,h,4);z.p=w;q[w].x.push_back(z);q[w].v.push_back(boot?0:val>=0?val:sigm(n->logit(a,w,h)));};
+  auto add=[&](const State&a,int w,const u8*h,float val){Sample z;z.s=a;memcpy(z.h,h,4);z.p=w;q[w].x.push_back(z);q[w].v.push_back(boot?0:val>=0?val:sigm(n->logit(a,w,h)));q[w].mx.push_back(val>=0);};
   if(s.ph==ACTION&&s.left==2)add(s,p,s.hand[p],-1);
   after(s,m,p,t,k);if(t.ph!=OVER){add(t,p,k,v);add(t,1-p,t.hand[1-p],-1);}s=t;}
  if(s.ph!=OVER)return;int f[2][4];s.finalSorted(0,f[0]);s.finalSorted(1,f[1]);
- for(int w=0;w<2;w++){float z=s.result(w),mg=max(-2.f,min(2.f,(f[w][0]-f[1-w][0])/4.f));float G=z;int T=q[w].x.size();for(int i=T-1;i>=0;i--){q[w].x[i].mg=mg;q[w].x[i].y=G;G=lam*G+(1-lam)*q[w].v[i];}
+ for(int w=0;w<2;w++){float z=s.result(w),mg=max(-2.f,min(2.f,(f[w][0]-f[1-w][0])/4.f));float G=z;int T=q[w].x.size();for(int i=T-1;i>=0;i--){q[w].x[i].mg=mg;q[w].x[i].y=G;if(!q[w].mx[i])G=lam*G+(1-lam)*q[w].v[i];}
   if(measure){lock_guard<mutex> g(mtx);for(int i=0;i<T;i++){float v=q[w].v[i];int b=min(9,(int)(v*10));evalN[b]++;evalCal[0][b]+=v;evalCal[1][b]+=z;evalLL-=z*log(v+1e-7)+(1-z)*log(1-v+1e-7);evalCnt++;}}
   for(int i=0;i<per/2&&T;i++)out.push_back(q[w].x[r.below(T)]);}}
 // games played with search: its win chances and its ranking of moves are the teaching signal
@@ -69,16 +69,19 @@ struct Trainer{unique_ptr<Net> n,m,v,avg;vector<unique_ptr<Net>> g;int nt;long s
     float ad=st<2000?.99f:.9995f;for(size_t j=a;j<b;j++){float gr=0;for(int q=0;q<nt;q++){gr+=Gs[q][j];Gs[q][j]=0;}gr*=inv;M[j]=.9f*M[j]+.1f*gr;V[j]=.999f*V[j]+.001f*gr*gr;W[j]-=lrk*(j>=bA&&j<bB?.15f:1.f)*(M[j]*c1/(sqrtf(V[j]*c2)+1e-7f)+1e-3f*W[j]);A[j]=ad*A[j]+(1-ad)*W[j];}wait();}});
   step+=steps;pl=ph=0;for(int i=0;i<nt;i++){pl+=Lp[i]/(steps*(bs/nt/8)*nt);ph+=Hp[i]/(steps*(bs/nt/8)*nt);}double s=0;for(double x:L)s+=x;return s/(steps*(bs/nt*nt));}
 };
+// searched games are appended to a file so a stopped run can go on with them
+static void dump(const string&f,const vector<Sample>&a,const vector<PSample>&b){FILE*o=fopen(f.c_str(),"ab");if(!o)return;uint32_t h[3]={0x58444154u,(uint32_t)a.size(),(uint32_t)b.size()};fwrite(h,12,1,o);fwrite(a.data(),sizeof(Sample),a.size(),o);for(auto&s:b){fwrite(&s.s,sizeof(State),1,o);uint16_t n=s.q.size(),k=0;for(float x:s.q)k+=x>-39;fwrite(&n,2,1,o);fwrite(&k,2,1,o);for(uint16_t i=0;i<n;i++)if(s.q[i]>-39){fwrite(&i,2,1,o);fwrite(&s.q[i],4,1,o);}}fclose(o);}
+static void undump(const string&f,vector<Sample>&a,vector<PSample>&b){FILE*o=fopen(f.c_str(),"rb");if(!o)return;uint32_t h[3];while(fread(h,12,1,o)==1&&h[0]==0x58444154u){size_t z=a.size();a.resize(z+h[1]);if(fread(a.data()+z,sizeof(Sample),h[1],o)!=h[1]){a.resize(z);break;}bool ok=true;for(uint32_t i=0;ok&&i<h[2];i++){PSample s;uint16_t n,k;ok=fread(&s.s,sizeof(State),1,o)==1&&fread(&n,2,1,o)==1&&fread(&k,2,1,o)==1;if(!ok)break;s.q.assign(n,-40);while(k--){uint16_t j;float x;if(fread(&j,2,1,o)!=1||fread(&x,4,1,o)!=1||j>=n){ok=false;break;}s.q[j]=x;}if(ok)b.push_back(s);}if(!ok)break;}fclose(o);}
 static void save(const Net&n,const string&f){FILE*o=fopen((f+".tmp").c_str(),"wb");fwrite(&n,sizeof n,1,o);fclose(o);rename((f+".tmp").c_str(),f.c_str());}
 const int BS=3072;
-int main(int ac,char**av){string out=av[1];double secs=atof(av[2]);int nt=atoi(av[3]);u64 seed=atoll(av[4]);string st=ac>5?av[5]:"-";double lr0=ac>6?atof(av[6]):1e-3,lam=ac>7?atof(av[7]):.95;int G=ac>8?atoi(av[8]):3000,GX=ac>9?atoi(av[9]):0,NX=ac>10?atoi(av[10]):60;double fx=ac>11?atof(av[11]):.3;string xf=ac>12?av[12]:"";vector<Sample> BX;vector<PSample> PX;long gamesX=0;
+int main(int ac,char**av){string out=av[1];double secs=atof(av[2]);int nt=atoi(av[3]);u64 seed=atoll(av[4]);string st=ac>5?av[5]:"-";double lr0=ac>6?atof(av[6]):1e-3,lam=ac>7?atof(av[7]):.95;int G=ac>8?atoi(av[8]):3000,GX=ac>9?atoi(av[9]):0,NX=ac>10?atoi(av[10]):60;double fx=ac>11?atof(av[11]):.3;string xf=ac>12?av[12]:"";vector<Sample> BX;vector<PSample> PX;long gamesX=0;if(!xf.empty()){undump(xf,BX,PX);printf("%zu searched positions, %zu searched choices loaded\n",BX.size(),PX.size());fflush(stdout);}
  bool polOld=false;int polReady=0;Trainer T(nt);bool boot=st=="-";if(!boot){FILE*f=fopen(st.c_str(),"rb");if(!f)return 1;size_t got=fread(T.n.get(),1,sizeof(Net),f);fclose(f);polOld=got<sizeof(Net);if(polOld)T.initP();*T.avg=*T.n;}
  vector<Sample> B;vector<PSample> PB;size_t cap=5000000,pos=0,ppos=0;double t0=now();long games=0;u64 gs=seed*100000000ull;
- for(int it=0;now()-t0<secs;it++){bool bt=boot&&it==0;int g=bt?6000:G;double fr=(now()-t0)/secs;double lr=bt?1e-3:lr0*(fr<.5?1:pow(.05,(fr-.5)*2));vector<vector<Sample>> o(nt);vector<vector<PSample>> po(nt);double full=polOld&&polReady<2?1.01:.12;if(it)g=max(g,G);if(polOld&&polReady<2)g=G/5;polReady++;atomic<int> nx{0};evalLL=evalCnt=0;memset(evalCal,0,sizeof evalCal);memset(evalN,0,sizeof evalN);double a=now();
-  T.par([&](int id){int i;while((i=nx++)<g)play(T.avg.get(),gs+i,bt?1:lam,.08,bt?200:160,o[id],po[id],full,bt,!bt);});gs+=g;games+=g;if(GX&&!bt){vector<vector<Sample>> ox(nt);vector<vector<PSample>> px(nt);nx=0;T.par([&](int id){int i;while((i=nx++)<GX)playX(T.avg.get(),gs+i,NX,ox[id],px[id]);});gs+=GX;gamesX+=GX;for(auto&v:ox)BX.insert(BX.end(),v.begin(),v.end());for(auto&v:px)PX.insert(PX.end(),v.begin(),v.end());if(BX.size()>3000000)BX.erase(BX.begin(),BX.begin()+500000);if(PX.size()>700000)PX.erase(PX.begin(),PX.begin()+100000);}double b=now();size_t add=0;for(auto&v:o)for(auto&s:v){add++;if(B.size()<cap)B.push_back(s);else{B[pos]=s;pos=(pos+1)%cap;}}
+ for(int it=0;now()-t0<secs;it++){bool bt=boot&&it==0;int g=bt?6000:G;double fr=(now()-t0)/secs;double lr=bt?1e-3:lr0*(fr<.5?1:pow(.05,(fr-.5)*2));vector<vector<Sample>> o(nt);vector<vector<PSample>> po(nt);double full=polOld&&polReady<2?1.01:.12;if(it)g=max(g,G);else if(GX&&!bt)g=G*3;if(polOld&&polReady<2)g=G/5;polReady++;atomic<int> nx{0};evalLL=evalCnt=0;memset(evalCal,0,sizeof evalCal);memset(evalN,0,sizeof evalN);double a=now();
+  T.par([&](int id){int i;while((i=nx++)<g)play(T.avg.get(),gs+i,bt?1:lam,.08,bt?200:160,o[id],po[id],full,bt,!bt);});gs+=g;games+=g;if(GX&&!bt){vector<vector<Sample>> ox(nt);vector<vector<PSample>> px(nt);nx=0;T.par([&](int id){int i;while((i=nx++)<GX)playX(T.avg.get(),gs+i,NX,ox[id],px[id]);});gs+=GX;gamesX+=GX;if(!xf.empty())for(int i=0;i<nt;i++)dump(xf,ox[i],px[i]);for(auto&v:ox)BX.insert(BX.end(),v.begin(),v.end());for(auto&v:px)PX.insert(PX.end(),v.begin(),v.end());if(BX.size()>3000000)BX.erase(BX.begin(),BX.begin()+500000);if(PX.size()>700000)PX.erase(PX.begin(),PX.begin()+100000);}double b=now();size_t add=0;for(auto&v:o)for(auto&s:v){add++;if(B.size()<cap)B.push_back(s);else{B[pos]=s;pos=(pos+1)%cap;}}
   for(auto&v:po)for(auto&s:v){if(PB.size()<600000)PB.push_back(s);else{PB[ppos]=s;ppos=(ppos+1)%600000;}}
   if(boot&&it==4){/* drop the greedy games */B.erase(B.begin(),B.begin()+min(B.size()/2,(size_t)1000000));pos=0;}
-  double L=T.train(B,PB,BX,PX,fx,polOld&&it<2?800:(bt?1:2)*add/BS,BS,lr,seed+it);save(*T.avg,out);
+  double L=T.train(B,PB,BX,PX,fx,polOld&&it<2?800:(bt?1:GX?3:2)*add/BS,BS,lr,seed+it);save(*T.avg,out);
   printf("it %d t %.0f games %ld+%ld gen %.1fs train %.1fs lr %.5f trainloss %.4f pol %.3f top12 %.3f fresh ll %.4f cal",it,now()-t0,games,gamesX,b-a,now()-b,lr,L,T.pl,T.ph,evalCnt?evalLL/evalCnt:0);for(int i=0;i<10;i++)if(evalN[i])printf(" %.0f/%.0f",100*evalCal[0][i]/evalN[i],100*evalCal[1][i]/evalN[i]);puts("");fflush(stdout);
   if(it%20==19)save(*T.avg,out+"."+to_string(it+1));}
 }

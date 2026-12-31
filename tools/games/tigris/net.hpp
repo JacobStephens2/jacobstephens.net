@@ -64,7 +64,7 @@ inline void features(const State&s,int p,const u8*h,Feat&f){
  for(int c=0;c<4;c++)s.tile[c].each([&](int x){f.on(ND+c*N+x);});s.flip.each([&](int x){f.on(ND+4*N+x);});s.cat.each([&](int x){f.on(ND+5*N+x);});s.tr.each([&](int x){f.on(ND+6*N+x);});
  for(int c=0;c<4;c++){if(s.on(p,c))f.on(ND+(7+c)*N+s.lcell[p][c]);if(s.on(o,c))f.on(ND+(11+c)*N+s.lcell[o][c]);}
 }
-const int HP=64,TB=24,LBK=24,RT=0,RL=4*N,RC=8*N,RW=9*N,RS=RW+4,LT=RS+3,LL=LT+4*TB,LC=LL+4*LBK,LX=LC+10,NROW=LX+36,HE=32;
+const int HP=64,TB=24,LBK=24,RT=0,RL=4*N,RC=8*N,RW=9*N,RS=RW+4,LT=RS+3,LL=LT+4*TB,LC=LL+4*LBK,LX=LC+10,NROW=LX+36,HE=32,NPB=(NROW+15)/16*16;
 const int H1=256,H2=32,H3=32,NO=2; // outputs: win logit, expected margin in lowest colour (training aid)
 // local facts about each move, as rows of the move chooser
 struct Rows{int n=0;uint16_t r[32];void on(int i){r[n++]=i;}};
@@ -95,9 +95,9 @@ struct MoveFacts{const State&s;int p,o;BB lk,ks[8],n1[8],ring[8],td[4],cor[4],ld
   else if(m.t==CATA){int x=m.a;f.on(RC+x);f.on(LC);for(int c=0;c<4;c++)if(s.tile[c].has(x)){f.on(LC+1+c);if(c==R)for(int q=0;q<2;q++)for(int l=0;l<4;l++){int w=q?o:p;if(s.on(w,l)&&ST.nbc[x].has(s.lcell[w][l])&&!td[1].has(s.lcell[w][l])){f.on(q?LC+5:LC+6);break;}}}
    for(int i=0;i<nk;i++)if(ks[i].has(x)){int dg=(ST.nbc[x]&ks[i]).count();f.on(LX+24+std::min(dg,3));for(int c=0;c<4;c++)if(s.tile[c].has(x)){if(mem[i]>>c&1)f.on(LX+28+c);if(mem[i]>>(4+c)&1)f.on(LX+32+c);}f.on((mem[i]&15)==0?LC+7:(mem[i]>>4)==0?LC+8:LC+9);break;}}}
 };
-struct Net{ // plain float parameters, contiguous
- float w1[NI][H1],b1[H1],w2[H1][H2],b2[H2],w3[H2][H3],b3[H3],w4[H3][NO],b4[NO];
- float w5[H1][HP],b5[HP],pr[NROW][HP],pb[NROW],er[NROW][HE],ea[HP][HE],eb[HE],eu[HE]; // move chooser: one row per move kind and cell, plus rows for local facts
+struct alignas(64) Net{ // plain float parameters, contiguous
+ float w1[NI][H1],b1[H1],w2[H1][H2],b2[H2],w3[H2][H3],b3[H3],w4[H3][NO],b4[16];
+ float w5[H1][HP],b5[HP],pr[NROW][HP],pb[NPB],er[NROW][HE],ea[HP][HE],eb[HE],eu[HE]; // move chooser: one row per move kind and cell, plus rows for local facts
  static constexpr size_t count(){return sizeof(Net)/4;}
  float*raw(){return (float*)w1;}
  struct Tape{alignas(64) float a1[H1],a2[H2],a3[H3],out[NO];};
