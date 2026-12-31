@@ -14,3 +14,17 @@ Fixed opponents: greedy (`learned`), SearchBot 80, SearchBot 600 (bots.hpp).
 | gen 2 (TD on 66,000 more games + 1,800 searched games) | net v gen 1c net | 400 | 64.0% | 2.4 | 0.05 |
 | gen 2 | think 200 v think 200 with gen 1c weights | 80 | 63.7% | 5.0 | 33 |
 | gen 2 | net, chooser weight 0.6 v 0.3 | 600 | 44.2% | 1.7 | 0.05 |
+| gen 2 | think 240, old search, v SearchBot 600 (stopped at 60 of 200) | 60 | 83.3% | 4.3 | 45 |
+| gen 2b (same run, 114,000 games) | net v gen 2 net | 1000 | 53.4% | 1.4 | 0.05 |
+
+## The candidate list (gen 2 weights)
+On 40 self-play positions with the win chance between 12% and 88%, the best move by look-ahead over all legal moves was outside the 12 candidates in 20, costing more than 2 points in 13. In 21 positions where the search's own choice looked worse by more than 2 points (mean gap 6.6), playing both moves to the end of the game (300 games each) gave a mean gap of 6.5, so the gap is not an artefact of the evaluation.
+Fix: score every legal move, give a wide list a few playouts first, trust the evaluation less against playouts.
+Win chance given up per decision against the best known move, 60 fixed positions, same net (`tune.cpp`, reference = 800 fresh playouts of the best five):
+
+| playouts | old search | new search |
+|---|---|---|
+| 0 | 6.1 (se 1.1) | |
+| 400 | 3.7 (0.5) | 1.4 (0.3) |
+| 1,600 | 2.6 (0.4) | 0.6 (0.2) |
+

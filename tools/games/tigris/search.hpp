@@ -31,7 +31,7 @@ inline std::vector<uint8_t> packNet(tnet::Net&n){using namespace tnet;std::vecto
 struct Player{
  bool search=true;
  struct Line{Move m;float win;float se;int visits;};
- std::unique_ptr<tnet::Net> own;const tnet::Net*net=nullptr;std::unique_ptr<Policy> pol;bool quickRoot=false,early=true;int K=12,depth=2,W=40;float n0=30,n1=60; // n0: weight in playouts of the evaluation's own judgement; n1: how fast the chooser's say fades
+ std::unique_ptr<tnet::Net> own;const tnet::Net*net=nullptr;std::unique_ptr<Policy> pol;bool quickRoot=false,early=true;int K=12,depth=2;bool sized=true;float n0=5,n1=3; // n0: weight in playouts of the evaluation's own judgement; n1: how fast the chooser's say fades
  bool load(const uint8_t*data,size_t n){own=std::make_unique<tnet::Net>();net=nullptr;if(!readNet(*own,data,n)){own.reset();return false;}attach(own.get());return true;}
  void attach(const tnet::Net*n){net=n;pol=std::make_unique<Policy>(n);}
  float win(const State&s,int p){if(s.ph==OVER)return s.result(p);return tnet::sigm(net->logit(s,p,s.hand[p]));}
@@ -39,14 +39,22 @@ struct Player{
  float roll(State s,int p,int d){int end=s.turns+d,g=0;while(s.ph!=OVER&&(s.turns<end||s.ph!=ACTION)&&g++<200)s.apply(pol->pick(s));return win(s,p);}
  struct C{Move m;float q=0,pr=0;double sum=0,sq=0;int n=0;float S=0;};
  std::vector<C> c; // candidates of the last search, best first
- std::vector<Line> think(const State&s0,int budget,u64 seed){std::vector<Line> out;c.clear();if(s0.ph==OVER)return out;int p=s0.toMove();Rng r(seed);State s=s0;s.determinize(p,r);Policy&P=*pol;
-  if(quickRoot)fastMoves(s,P.mv);else s.moves(P.mv,true);if(P.mv.size()>1)P.prune(s,W);else P.pri.assign(1,0);P.score(s,p);for(size_t i=0;i<P.mv.size();i++)c.push_back({P.mv[i],P.q[i],P.pri[i]});
+ // Search: score every legal move with the evaluation; give a wide list (picked by evaluation and chooser together, by either alone,
+ // and in training some at random) a few playouts each; then halve the list again and again. All moves in a round meet the same hidden tiles.
+ int wide=48,first=4,dice=0;float n0w=3,n1w=2; // with sized set, K, wide and first follow the budget
+ std::vector<Line> think(const State&s0,int budget,u64 seed){std::vector<Line> out;c.clear();if(s0.ph==OVER)return out;int p=s0.toMove();Rng r(seed);State s=s0;s.determinize(p,r);Policy&P=*pol;if(sized){K=budget<300?8:budget<1000?12:20;wide=std::min(100,budget/13);first=budget<300?2:budget<1000?3:4;}
+  if(quickRoot)fastMoves(s,P.mv);else s.moves(P.mv,true);if(P.mv.size()>1&&s.ph==ACTION)P.prior(s,p);else P.pri.assign(P.mv.size(),0);P.score(s,p);for(size_t i=0;i<P.mv.size();i++)c.push_back({P.mv[i],P.q[i],P.pri[i]});
   float mp=-1e9;for(auto&a:c)mp=std::max(mp,a.pr);
-  auto judge=[&](C&a){double m=(a.sum+n0*tnet::sigm(a.q))/(a.n+n0);m=std::min(.999,std::max(.001,m));a.S=std::log(m/(1-m))+P.alpha*(a.pr-mp)*n1/(n1+a.n);};auto by=[](const C&a,const C&b){return a.S>b.S;};
-  for(auto&a:c)judge(a);std::stable_sort(c.begin(),c.end(),by);if((int)c.size()>K)c.resize(K);
+  auto judge=[&](C&a,float w0,float w1){double m=(a.sum+w0*tnet::sigm(a.q))/(a.n+w0);m=std::min(.999,std::max(.001,m));a.S=std::log(m/(1-m))+P.alpha*(a.pr-mp)*w1/(w1+a.n);};auto by=[](const C&a,const C&b){return a.S>b.S;};
+  for(auto&a:c)judge(a,n0,n1);std::stable_sort(c.begin(),c.end(),by);bool go=search&&budget>0&&c.size()>1;
+  auto round=[&](int m,int each){for(int j=0;j<each;j++){State x=s;x.determinize(p,r);for(int k=0;k<m;k++){State y=x;y.apply(c[k].m);double z=roll(y,p,depth);c[k].sum+=z;c[k].sq+=z*z;c[k].n++;}}};
+  int M=wide;if(go&&M>K&&(int)c.size()>K&&budget>=M*first*2&&s.ph==ACTION){int m=std::min((int)c.size(),M),h=std::min(m,std::max(K,M/2));size_t rest=c.size();auto pull=[&](auto better){int z=h;for(size_t i=h;i<rest;i++)if(better(c[i],c[z]))z=i;std::swap(c[h],c[z]);h++;};
+    int d=dice;for(int i=0;h<m;i++){if(d>0){d--;std::swap(c[h],c[h+r.below(rest-h)]);h++;}else if(i&1)pull([](const C&a,const C&b){return a.pr>b.pr;});else pull([](const C&a,const C&b){return a.q>b.q;});}
+    round(m,first);budget-=m*first;for(int i=0;i<m;i++)judge(c[i],n0w,n1w);std::stable_sort(c.begin(),c.begin()+m,by);}
+  if((int)c.size()>K)c.resize(K);
   int alive=c.size(),rounds=0;for(int a=alive;a>1;a=(a+1)/2)rounds++;
-  if(search&&budget>0&&alive>1)for(int i=0;i<rounds;i++){int each=std::max(1,budget/rounds/alive);for(int j=0;j<each;j++){State x=s;x.determinize(p,r);for(int k=0;k<alive;k++){State y=x;y.apply(c[k].m);double z=roll(y,p,depth);c[k].sum+=z;c[k].sq+=z*z;c[k].n++;}}
-   for(int k=0;k<alive;k++)judge(c[k]);std::stable_sort(c.begin(),c.begin()+alive,by);
+  if(go)for(int i=0;i<rounds;i++){round(alive,std::max(1,budget/rounds/alive));
+   for(int k=0;k<alive;k++)judge(c[k],n0,n1);std::stable_sort(c.begin(),c.begin()+alive,by);
    if(early&&alive>1&&c[0].n>=60){auto e2=[](const C&a){double m=a.sum/a.n;return std::max(0.0,a.sq/a.n-m*m)/a.n;};double gap=c[0].sum/c[0].n;double o=-1;for(int k=1;k<alive;k++)o=std::max(o,c[k].sum/c[k].n+3*std::sqrt(e2(c[0])+e2(c[k])));if(gap>o)break;} // clearly best: stop early
    alive=(alive+1)/2;}
   for(auto&a:c){Line l{a.m,tnet::sigm(a.q),0.5f,a.n};if(a.n){double m=a.sum/a.n;l.win=m;l.se=a.n>1?std::sqrt(std::max(0.0,a.sq/a.n-m*m)/(a.n-1)):.5;}out.push_back(l);}return out;}
