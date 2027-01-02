@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tigris &amp; Euphrates</title>
+<meta name="claude:search" content="A two-player Tigris and Euphrates board game against a computer opponent, with a large illustrated river-valley board, tiles, leaders, wars, revolts, monuments and treasures. After the game it reviews every move, with a win-chance line and the moves that cost most. A strategy board game with game analysis, like a chess site's game review.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:'Playfair Display';src:url(%%PLAYFAIR%%) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(%%INTER400%%) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(%%INTER600%%) format('woff2');font-weight:600 800;font-display:swap}
+%%STYLE%%
+</style></head><body>
+<header><h1>Tigris &amp; Euphrates</h1><nav><button id="b-new" data-do="new">New<i> game</i></button><button id="b-text" data-do="text"><i>Game </i>record</button><button id="b-help" data-do="help">Pieces</button></nav></header>
+<main id="main">
+ <section id="chart" aria-label="Win chance" hidden></section>
+ <div id="boardbox"><svg id="board" tabindex="0" role="application" aria-label="Board. Arrow keys move, Enter chooses."></svg></div>
+ <aside id="side"><section id="scores" aria-label="Scores"></section><section id="tray"></section><section id="log" aria-label="Moves"></section></aside>
+</main>
+<p id="live" class="sr" aria-live="polite"></p>
+<dialog id="d-new" aria-labelledby="dn"><div id="f-new"><h2 id="dn">New game</h2>
+ <fieldset><legend>Program</legend><label><input type="radio" name="level" id="lv-easy" value="easy"><span><b>Easy</b>Sees only some of its moves</span></label><label><input type="radio" name="level" id="lv-strong" value="strong" checked autofocus><span><b>Strong</b>Answers at once</span></label><label><input type="radio" name="level" id="lv-best" value="strongest"><span><b>Strongest</b>Looks ahead, about a second a move</span></label></fieldset>
+ <fieldset class="row"><legend>Who starts</legend><label><input type="radio" name="first" id="fs-me" value="me" checked><span><b>You</b></span></label><label><input type="radio" name="first" id="fs-pr" value="program"><span><b>Program</b></span></label><label><input type="radio" name="first" id="fs-any" value="any"><span><b>Chance</b></span></label></fieldset>
+ <p class="note" id="newnote" hidden style="margin-bottom:12px">This replaces the game you are playing.</p><div class="acts"><button class="go" type="button" data-do="start" id="b-start">Start</button><button type="button" data-do="paste" id="b-paste">Review a game record</button><button type="button" data-do="close" id="b-newx" class="quiet">Cancel</button></div></div></dialog>
+<dialog id="d-text" aria-labelledby="dt"><h2 id="dt">Game record</h2><div id="textbody"></div></dialog>
+<dialog id="d-help" aria-labelledby="dh"><h2 id="dh">Pieces</h2><div id="helpbody"></div><div class="acts"><button data-do="close" id="b-helpx" class="go">Close</button></div></dialog>
+<script type="text/plain" id="wasm">%%WASM%%</script><script type="text/plain" id="weights">%%WEIGHTS%%</script><script>const PLAYER = "%%PLAYER%%";</script>
+<script>
+%%ENGINE%%
+%%ART%%
+%%WORDS%%
+%%APP%%
+</script></body></html>
