@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+  <title id="title">Tourbot Help Agent and the Known issues board</title>
+  <desc id="desc">Example workflow for a bug report. The Help Agent drafts a report, a staff member confirms the preview, and thirdshift triages the GitHub issue. Staff answer questions in Known issues. A fix stays in progress until it reaches production.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#32644c"/>
+    </marker>
+    <style>
+      .label { font-size: 22px; font-weight: 700; letter-spacing: 3px }
+      .step { font-size: 34px; font-weight: 700; fill: #153628 }
+      .copy { font-size: 25px; fill: #365144 }
+      .icon { fill: none; stroke: #215239; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round }
+      .arrow { fill: none; stroke: #32644c; stroke-width: 5; marker-end: url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1200" height="760" fill="#eff4ee"/>
+  <text x="50" y="63" class="label" fill="#38634d">TOURBOT HELP AGENT</text>
+  <text x="1150" y="63" text-anchor="end" class="label" fill="#38634d">EXAMPLE BUG REPORT</text>
+  <text x="48" y="135" font-size="56" font-family="Georgia, serif" font-weight="bold" fill="#142e22">From a staff question to a live fix</text>
+
+  <g fill="#fff" stroke="#bdcec3" stroke-width="2">
+    <rect x="48" y="183" width="328" height="252" rx="22"/>
+    <rect x="436" y="183" width="328" height="252" rx="22"/>
+    <rect x="824" y="183" width="328" height="252" rx="22"/>
+  </g>
+  <path class="arrow" d="M385 309h40"/>
+  <path class="arrow" d="M773 309h40"/>
+  <path class="arrow" d="M988 435v53"/>
+  <g class="icon">
+    <path d="M88 216h44a8 8 0 0 1 8 8v25a8 8 0 0 1-8 8h-23l-20 15v-15h-1a8 8 0 0 1-8-8v-25a8 8 0 0 1 8-8Z M95 232h30 M95 243h19"/>
+    <rect x="468" y="213" width="48" height="57" rx="7"/>
+    <path d="M480 230h24 M480 241h12 M496 255l9 9 21-24"/>
+    <path d="M867 228v29 M907 228v5q0 12-12 12h-16 M889 235l-11 10 11 10"/>
+    <circle cx="867" cy="220" r="8"/><circle cx="867" cy="265" r="8"/><circle cx="907" cy="220" r="8"/>
+  </g>
+  <g class="step">
+    <text x="78" y="319">Help Agent</text>
+    <text x="466" y="319">Staff review</text>
+    <text x="854" y="319">thirdshift</text>
+  </g>
+  <g class="copy">
+    <text x="78" y="367">Draft a report from<tspan x="78" dy="34">the conversation.</tspan></text>
+    <text x="466" y="367">Check the preview<tspan x="466" dy="34">and confirm filing.</tspan></text>
+    <text x="854" y="367">Triage the issue<tspan x="854" dy="34">on GitHub.</tspan></text>
+  </g>
+
+  <rect x="48" y="500" width="1104" height="220" rx="22" fill="#153f30"/>
+  <text x="86" y="555" font-size="36" font-weight="700" fill="#fff">Known issues</text>
+  <text x="1112" y="553" text-anchor="end" font-size="26" fill="#d0e5d9">“Why won’t my receipt upload?”</text>
+  <path d="M154 618H1032" stroke="#8db7a2" stroke-width="5"/>
+  <g stroke="#153f30" stroke-width="6" fill="#cce7d4">
+    <circle cx="154" cy="618" r="15"/>
+    <circle cx="418" cy="618" r="15" fill="#ffda89"/>
+    <circle cx="737" cy="618" r="15"/>
+    <circle cx="1032" cy="618" r="23" fill="#b1edb6"/>
+  </g>
+  <path d="m1023 618 6 6 12-13" fill="none" stroke="#153f30" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g text-anchor="middle" font-size="25" font-weight="600" fill="#fff">
+    <text x="154" y="681">Reported</text>
+    <text x="418" y="681">Waiting on info</text>
+    <text x="737" y="681">Being worked on</text>
+    <text x="1032" y="681">Fixed</text>
+  </g>
+</svg>

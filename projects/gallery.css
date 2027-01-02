@@ -1,0 +1,130 @@
+body {
+    max-width: 68rem;
+}
+
+body > .title {
+    margin: 2.2rem auto 0.65rem;
+    font-size: clamp(2.7rem, 6vw, 4rem);
+}
+
+main > p {
+    max-width: 62ch;
+    margin: 1.15rem auto 1rem;
+    text-align: center;
+    line-height: 1.45;
+}
+
+main nav p {
+    max-width: none;
+    margin: 0.5rem auto;
+    text-align: center;
+    font: 500 0.94rem/1.8 "Work Sans", sans-serif;
+}
+
+.archive-section-heading {
+    margin: 2rem 0 1.15rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--accent);
+    font-size: 2.1rem;
+}
+
+.project-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 2rem 1.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.project-gallery > li {
+    max-width: none;
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+.project-gallery li > a {
+    display: block;
+    font-size: 1.45rem;
+    font-weight: 500;
+    line-height: 1.15;
+    text-decoration: none;
+}
+
+.project-gallery li > a:hover,
+.project-gallery li > a:focus-visible {
+    text-decoration: underline;
+}
+
+.project-gallery img {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 1.56;
+    object-fit: cover;
+    margin-bottom: 0.85rem;
+    border: 1px solid var(--accent-soft);
+    border-radius: 5px;
+}
+
+.project-gallery .align-left {
+    object-position: left center;
+}
+
+.project-gallery .project-description {
+    display: block;
+    margin-top: 0.38rem;
+    color: var(--ink-soft);
+}
+
+main details {
+    margin: 1.3rem 0;
+    padding: 0.9rem 0;
+    border-block: 1px solid var(--accent-soft);
+}
+
+main summary {
+    font: 500 1rem "Work Sans", sans-serif;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+@media (max-width: 42.5rem) {
+    body {
+        padding-inline: 1rem;
+    }
+
+    main > p {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 40rem) {
+    .archive-section-heading {
+        margin-bottom: 0;
+    }
+
+    .project-gallery {
+        display: block;
+    }
+
+    .project-gallery > li {
+        display: flow-root;
+        padding-block: 1rem;
+        border-bottom: 1px solid var(--accent-soft);
+    }
+
+    .project-gallery li > a {
+        display: inline;
+        font-size: 1.32rem;
+    }
+
+    .project-gallery img {
+        float: left;
+        width: 34%;
+        aspect-ratio: 1.45;
+        margin: 0 0.9rem 0.4rem 0;
+    }
+}
