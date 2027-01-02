@@ -22,7 +22,6 @@
   <meta data-react-helmet="true" name="twitter:description" content="A web designing board game player" />
   <script
     type="module">const e = "undefined" != typeof HTMLImageElement && "loading" in HTMLImageElement.prototype; e && document.body.addEventListener("load", (function (e) { if (void 0 === e.target.dataset.mainImage) return; if (void 0 === e.target.dataset.gatsbyImageSsr) return; const t = e.target; let a = null, n = t; for (; null === a && n;)void 0 !== n.parentNode.dataset.gatsbyImageWrapper && (a = n.parentNode), n = n.parentNode; const o = a.querySelector("[data-placeholder-image]"), r = new Image; r.src = t.currentSrc, r.decode().catch((() => { })).then((() => { t.style.opacity = 1, o && (o.style.opacity = 0, o.style.transition = "opacity 500ms linear") })) }), !0);</script>
-  <link rel="preconnect dns-prefetch" href="https://www.google-analytics.com" />
   <link rel="icon" href="/favicon-32x32.png?v=91a7ecdf3a763105403a045c4e841c56" type="image/png" />
   <link rel="manifest" href="/manifest.webmanifest" crossorigin="anonymous" />
   <meta name="theme-color" content="#fafac8" />
