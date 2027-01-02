@@ -7,14 +7,14 @@
     <script src="/styles/theme.js"></script>
     <meta name="theme-color" content="#fef9ee">
     <title>Projects | Jacob Stephens' Blog</title>
-    <meta name="description" content="A broader archive of personal and independent projects by Jacob Stephens.">
+    <meta name="description" content="Jacob Stephens’ apps, games, engineering experiments and websites. Try an interactive workout sheet, explore a sample meal or sit down to a card game.">
     <meta property="og:title" content="Projects">
-    <meta property="og:description" content="A broader archive of personal and independent projects by Jacob Stephens.">
+    <meta property="og:description" content="Jacob Stephens’ apps, games, engineering experiments and websites. Try an interactive workout sheet, explore a sample meal or sit down to a card game.">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:creator" content="Jacob Stephens">
     <meta name="twitter:title" content="Projects">
-    <meta name="twitter:description" content="A broader archive of personal and independent projects by Jacob Stephens.">
+    <meta name="twitter:description" content="Jacob Stephens’ apps, games, engineering experiments and websites. Try an interactive workout sheet, explore a sample meal or sit down to a card game.">
     <!-- Umami (self-hosted) - analytics + session replay -->
     <script defer src="https://analytics.stephens.page/script.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
     <script defer src="https://analytics.stephens.page/recorder.js" data-website-id="6ccf4831-217e-4f4e-ba19-1bfed01b6d84"></script>
@@ -27,76 +27,179 @@
     <h1 class="title">Projects</h1>
     <p class="center"><a href="/">Home</a></p>
 
-    <p>This page is the broader project archive. The selected front-door version lives on <a href="https://stephens.page/portfolio.html">stephens.page/portfolio.html</a>. This list is meant to be more complete, including personal tools, experiments, applications, and sites that matter to me even when they are not the tightest professional case studies.</p>
+    <main>
+        <p>I kept my workouts on graph paper. My sister used a spreadsheet, a water tracker and screenshots to keep up with a 75-day challenge. Those became Quadrille and Drome. Here are the apps, games and websites I’ve built and some of the problems that got me started.</p>
 
-    <h2 class="archive-section-heading">Curated Personal Projects</h2>
-    <ul>
-        <li>
-            <a href="https://chart35.com/creighton/">Chart35</a><br>
-            Fertility charting app for the Creighton Model, with more than 200 accounts. It works offline on web, iOS, Android, Mac, and Windows, encrypts synced charts on the device, and lets couples share one chart. Formerly Creighton Cycle Tracker. &middot; <a href="https://github.com/JacobStephens2/chart35-showcase">GitHub</a>
-        </li>
-        <li>
-            <a href="https://nightloch.com/">Nightloch</a><br>
-            Accountability software for someone who has chosen to stop looking at pornography. It shows their partners when Tor, a hidden window, or a stopped monitor gets around their other tools on a Mac. An Android app is in early testing. &middot; <a href="https://github.com/JacobStephens2/nightloch">GitHub</a>
-        </li>
-        <li>
-            <a href="https://thirdshift.app/">thirdshift</a><br>
-            Open-source tool that takes GitHub issues through coding agents, review, and tests to pull requests. &middot; <a href="https://github.com/JacobStephens2/thirdshift">GitHub</a>
-        </li>
-        <li>
-            <a href="https://fareloch.app/">Fareloch</a><br>
-            Self-hosted nutrition tracker built as an alternative to MyFitnessPal, with barcode scanning, recipe management, food APIs, charts, and exports. Formerly Macros Tracker. &middot; <a href="https://github.com/JacobStephens2/fareloch">GitHub</a>
-        </li>
-        <li>
-            <a href="https://github.com/JacobStephens2/magisterium-mcp-server">Magisterium MCP Server</a><br>
-            MCP server that exposes Magisterium API content to assistant workflows with citations. Archived.
-        </li>
-        <li>
-            <a href="https://github.com/JacobStephens2/wedding-platform">Wedding Platform</a><br>
-            Full-stack wedding site with RSVP flows, guest management, registry tracking, travel information, uploads, and admin tooling.
-        </li>
-    </ul>
+        <nav aria-label="Projects">
+            <p><a href="#apps">Apps</a> &middot; <a href="#games">Games</a> &middot; <a href="#engineering">Developer tools and experiments</a> &middot; <a href="#sites">Websites</a></p>
+        </nav>
 
-    <h2 class="archive-section-heading">Applications and Tools</h2>
-    <ul>
-        <li>
-            <a href="https://bountywell.com/">Bountywell</a><br>
-            Offline-first Catholic food and wellness checklist with customizable plans and optional sync. Formerly Daily Dozen. &middot; <a href="https://github.com/JacobStephens2/bountywell">GitHub</a>
-        </li>
-        <li>
-            <a href="https://horarium.us/">Horarium</a><br>
-            PWA for a parish men's group to track prayer, fasting, almsgiving, and fraternity through a shared rule of life. Formerly Exodus 40 Lite. &middot; <a href="https://github.com/JacobStephens2/horarium">GitHub</a>
-        </li>
-        <li>
-            <a href="https://channelzeronews.app/">Channel Zero News</a><br>
-            Interactive party game with player submissions, host controls, and live performance support. &middot; <a href="https://github.com/JacobStephens2/channel-zero-news">GitHub</a>
-        </li>
-        <li>
-            <a href="https://keeplore.app/">Keeplore</a><br>
-            Tracks what you own and when you last used it, following the Minimalists' 90/90 rule, to help you decide what to let go. Formerly Artifact. &middot; <a href="https://github.com/JacobStephens2/keeplore">GitHub</a>
-        </li>
-    </ul>
+        <h2 class="archive-section-heading" id="apps">Apps</h2>
+        <ul>
+            <li>
+                <a href="https://quadrille.app/about/">Quadrille</a><br>
+                <span class="project-description">Try the paper log. Change the weight and reps for a set of bench press, then log it to start the rest timer. In the app, group lifts into supersets and reuse them next week. &middot; <a href="https://quadrille.app/api/workouts/v1/guide">Workout API</a> &middot; <a href="https://github.com/JacobStephens2/quadrille">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://fareloch.app/about/">Fareloch</a><br>
+                <span class="project-description">How much protein is left for lunch? Adjust a serving in the <a href="https://fareloch.app/about/#demo">sample day</a>. The diary also handles recipes, barcodes and photos you review before saving. Formerly Macros Tracker. &middot; <a href="https://fareloch.app/agents.md">API guide</a> &middot; <a href="https://github.com/JacobStephens2/fareloch">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://drome.day/">Drome</a><br>
+                <span class="project-description">My sister’s day often ended after midnight. In this 75-day challenge tracker, you decide when a day ends. Jerome the camel fills up as you drink water. &middot; <a href="https://github.com/JacobStephens2/drome">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://chart35.com/creighton/">Chart35</a><br>
+                <span class="project-description">A Creighton Model fertility chart that works offline. Couples can share a chart through separate accounts. The app encrypts synced charts on the device. Formerly Creighton Cycle Tracker. &middot; <a href="https://stephens.page/blog/a-privacy-first-fertility-chart-encrypted-on-your-device/">Case study</a> &middot; <a href="https://github.com/JacobStephens2/chart35-showcase">Public showcase</a></span>
+            </li>
+            <li>
+                <a href="https://nightloch.com/">Nightloch</a><br>
+                <span class="project-description">Accountability software that tells partners about gaps in monitoring without sending pictures of the screen. The Mac beta is free, and Android is in early testing. &middot; <a href="https://github.com/JacobStephens2/nightloch">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://keeplore.app/">Keeplore</a><br>
+                <span class="project-description">I want to know which games get played and which ones I keep suggesting. Keeplore records both and tracks when I last used the rest of what I own. Formerly Artifact. &middot; <a href="https://keeplore.app/api-docs">API guide</a> &middot; <a href="https://github.com/JacobStephens2/keeplore">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://askaround.cards/">Ask Around</a><br>
+                <span class="project-description">Questions for two people or a whole table. Flip a card to see the reading behind the question, or share it with a QR code.</span>
+            </li>
+            <li>
+                <a href="https://cascade.stephens.page/">Cascade</a><br>
+                <span class="project-description">I wanted a waterfall I could take from one device to another. Play the recording or switch on a waterfall made as you listen. &middot; <a href="https://cascade.stephens.page/apps/">Get the apps</a> &middot; <a href="https://cascade.stephens.page/architecture/">One Rust core</a> &middot; <a href="https://github.com/JacobStephens2/cascade">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://github.com/JacobStephens2/sotto">Sotto</a><br>
+                <span class="project-description">I built a narrator for long Markdown documents. The web service turns them into MP3s on my server. The Android version can read aloud entirely on the phone. &middot; <a href="https://github.com/JacobStephens2/sotto-android">Android</a></span>
+            </li>
+            <li>
+                <a href="https://bountywell.com/">Bountywell</a><br>
+                <span class="project-description">A Catholic food and wellness checklist with custom plans, offline use and optional sync. Formerly Daily Dozen. &middot; <a href="https://github.com/JacobStephens2/bountywell">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://horarium.us/">Horarium</a><br>
+                <span class="project-description">A daily rule of life for a parish men’s group, with prayer, fasting, almsgiving and fraternity. Formerly Exodus 40 Lite. &middot; <a href="https://github.com/JacobStephens2/horarium">GitHub</a></span>
+            </li>
+        </ul>
 
-    <h2 class="archive-section-heading">Sites and Supporting Projects</h2>
-    <ul>
-        <li>
-            <a href="https://stephens.page/resume/">Resume Website</a><br>
-            A focused resume site with a simpler, performance-conscious presentation. &middot; <a href="https://github.com/JacobStephens2/stephens.page">GitHub</a>
-        </li>
-        <li>
-            <a href="https://jacobstephens.net/">Personal Blog</a><br>
-            This site: essays, project notes, research, and writing across several seasons of life. &middot; <a href="https://github.com/JacobStephens2/jacobstephens.net">GitHub</a>
-        </li>
-        <li>
-            <a href="https://games.stephens.page/">Game Catalog</a><br>
-            <span class="project-description">A collection of games to browse and play.</span>
-        </li>
-    </ul>
+        <h2 class="archive-section-heading" id="games">Games</h2>
+        <ul>
+            <li>
+                <a href="https://games.stephens.page/">Game Catalog</a><br>
+                <span class="project-description">Browse by genre, controls or how a game was built. The catalog also includes shared tools for simulations and scripted playtests. &middot; <a href="https://github.com/JacobStephens2/games">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://arcade.stephens.page/">Arcade Studio</a><br>
+                <span class="project-description">Original browser games. Try raising a wreck with pinball flippers in <a href="https://arcade.stephens.page/sunk-cost/">Sunk Cost</a>.</span>
+            </li>
+            <li>
+                <a href="https://cards.stephens.page/">The Card Room</a><br>
+                <span class="project-description">Learn 304 traditional card games and regional variants with interactive lessons. Play offline against the computer or <a href="https://cards.stephens.page/online.html">invite friends to a table</a>.</span>
+            </li>
+            <li>
+                <a href="https://ferry.stephens.page/">Until the River Freezes</a><br>
+                <span class="project-description">Four neighbors, two spare seats in your boat and three Sundays before the river freezes. Who do you take home together?</span>
+            </li>
+            <li>
+                <a href="https://thereish.app/party/">Biscuits and Accusations</a><br>
+                <span class="project-description">Five party games for three to eight people. Use a TV and your phones, or pass one phone around the room. &middot; <a href="https://github.com/JacobStephens2/thereish/blob/master/docs/party-pack.md">How the games work</a></span>
+            </li>
+            <li>
+                <a href="https://thereish.app/game">Thereish</a><br>
+                <span class="project-description">Find a word that connects two far-apart words. A language model grades everyone’s answers. &middot; <a href="https://stephens.page/blog/the-machine-grades-it-never-rules/">How scoring works</a> &middot; <a href="https://github.com/JacobStephens2/thereish">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://clave.dance/">Clave</a><br>
+                <span class="project-description">A two-player card game about dancing salsa. One player leads and the other follows through a song, eight counts at a time. &middot; <a href="https://github.com/JacobStephens2/clave">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://clowderandcrest.com/">Clowder &amp; Crest</a><br>
+                <span class="project-description">Recruit cats and run a medieval guild across seven chapters and 15 minigames. &middot; <a href="https://github.com/JacobStephens2/clowder-and-crest">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://github.com/JacobStephens2/channel-zero-news">The Channel 0 News</a><br>
+                <span class="project-description">A party game with a host, player submissions and a shared news broadcast. &middot; <a href="https://channelzeronews.app/">Realtime test client</a></span>
+            </li>
+            <li>
+                <a href="https://publiccity.stephens.page/">The Public City</a><br>
+                <span class="project-description">Govern Philadelphia from its founding. Weigh district petitions against the city budget and the public’s trust. &middot; <a href="https://github.com/JacobStephens2/the-public-city">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://games.stephens.page/copper-vale/">Copper Vale</a><br>
+                <span class="project-description">Two line crews, a power grid to rebuild and a rival company working against you. The whole match lasts 100 seconds. &middot; <a href="https://github.com/JacobStephens2/copper-vale">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://wire.stephens.page/">Wire Report</a><br>
+                <span class="project-description">A real-time tactics game on OpenStreetMap terrain. Play solo, challenge a friend or study a replay.</span>
+            </li>
+            <li>
+                <a href="https://codex.stephens.page/">Codex: Card-Time Strategy</a><br>
+                <span class="project-description">My unofficial adaptation of David Sirlin’s card game, with offline solo play and online duels.</span>
+            </li>
+            <li>
+                <a href="https://long-night.stephens.page/">The Long Night</a><br>
+                <span class="project-description">A Godot prototype for Mac. Defend a glacier gate against three sentries. Caleb Hallowell led the idea and playtesting.</span>
+            </li>
+            <li>
+                <a href="https://range.stephens.page/">Practical Range</a><br>
+                <span class="project-description">I built the same 3D range in Three.js, Bevy, Unity and Unreal Engine. The project page collects the playable versions and code.</span>
+            </li>
+        </ul>
 
-    <h2 class="archive-section-heading">Notes</h2>
-    <p>Some of these are polished products, some are operational tools, and some are meaningful because they solved a real problem for me or for a small group of people. Over time I expect this page to grow into a better cross-reference between projects, posts, and related code.</p>
+        <h2 class="archive-section-heading" id="engineering">Developer tools and experiments</h2>
+        <ul>
+            <li>
+                <a href="https://thirdshift.app/">thirdshift</a><br>
+                <span class="project-description">A Rust tool that takes GitHub issues through implementation, review and CI to pull requests. I use it on its own codebase. &middot; <a href="https://stephens.page/blog/one-mind-to-build-one-blind-mind-to-break/">Workflow trials</a> &middot; <a href="https://github.com/JacobStephens2/thirdshift">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://agent-crash-test.stephens.page/">Agent Crash Test</a><br>
+                <span class="project-description">If a command finishes just before an agent crashes, will it remember? I compare receipts from completed steps with the session history after restart.</span>
+            </li>
+            <li>
+                <a href="https://vaultedagent.com/">vaulted-agent</a><br>
+                <span class="project-description">Launch coding agents with credentials from a vault. I can review the list of references each agent needs alongside the code. &middot; <a href="https://github.com/JacobStephens2/vaulted-agent">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://scheduler.stephens.page/">Voice Agent Scheduling</a><br>
+                <span class="project-description">A phone assistant checks my calendar, reads the time back and waits for confirmation before booking. &middot; <a href="https://github.com/JacobStephens2/voice-agent-scheduling">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://muxboard.dev/">muxboard</a><br>
+                <span class="project-description">Find and reattach to long-running tmux sessions across multiple machines. &middot; <a href="https://github.com/JacobStephens2/muxboard">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://github.com/JacobStephens2/magisterium-mcp-server">Magisterium MCP Server</a><br>
+                <span class="project-description">An archived experiment in giving assistants access to Magisterium material with citations.</span>
+            </li>
+        </ul>
 
-    <p class="center footer">&copy; 2025 <a href="https://jacobstephens.net">Jacob Stephens</a> |
+        <h2 class="archive-section-heading" id="sites">Websites</h2>
+        <ul>
+            <li>
+                <a href="https://stephens.page/portfolio.html#product-sites">Interactive product sites</a><br>
+                <span class="project-description">How I designed the first few minutes with Quadrille, Fareloch and The Card Room. See <a href="https://stephens.page/apps.html">screenshots and downloads</a>.</span>
+            </li>
+            <li>
+                <a href="https://stephens.page/portfolio.html#client-work">Client websites</a><br>
+                <span class="project-description">Magazine subscriptions for <a href="https://chestercounty-life.com/">Chester County Life</a>, menus and quotes for <a href="https://wadadliflarecatering.com/">Wadadli Flare Catering</a> and mentoring inquiries for <a href="https://coachscall.org/">Coach’s Call</a>.</span>
+            </li>
+            <li>
+                <a href="https://github.com/JacobStephens2/wedding-platform">Wedding Platform</a><br>
+                <span class="project-description">A reusable wedding site for invitations, RSVPs, seating charts, a registry and guest photos.</span>
+            </li>
+            <li>
+                <a href="https://stephens.page/">Professional site</a><br>
+                <span class="project-description">My <a href="https://stephens.page/portfolio.html">portfolio</a>, <a href="https://stephens.page/resume/">resume</a> and <a href="https://stephens.page/blog/">engineering blog</a>, where you can run many of the experiments in the articles. &middot; <a href="https://github.com/JacobStephens2/stephens.page">GitHub</a></span>
+            </li>
+            <li>
+                <a href="https://jacobstephens.net/">Personal blog</a><br>
+                <span class="project-description">This site, where I publish essays, research, fiction and poetry. &middot; <a href="https://github.com/JacobStephens2/jacobstephens.net">GitHub</a></span>
+            </li>
+        </ul>
+    </main>
+
+    <p class="center footer">&copy; 2027 <a href="https://jacobstephens.net">Jacob Stephens</a> |
         <a href="/privacy-policy">Privacy Policy</a>
     </p>
 </body>
